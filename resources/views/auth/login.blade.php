@@ -36,19 +36,9 @@
 
     <div class="flex min-h-full items-center justify-center px-5 py-10">
       <div class="w-full max-w-[380px]">
-        <div class="mb-8 lg:hidden">
-          <div class="flex items-center gap-3">
-            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-700 text-sm font-bold text-white">B</div>
-            <div>
-              <div class="text-[17px] font-bold text-ink-900">BAGASTA</div>
-              <div class="text-xs text-ink-500">Satu Portal, Semua Layanan</div>
-            </div>
-          </div>
-        </div>
-
         <div class="rounded-2xl border border-border-200 bg-white p-6 shadow-sm sm:p-8">
-          <h2 class="text-xl font-bold text-ink-900">Masuk ke BAGASTA</h2>
-          <p class="mt-1 text-sm text-ink-500">Gunakan akun pegawai untuk mengakses portal.</p>
+          <h2 class="text-center text-xl font-bold text-ink-900">Masuk ke BAGASTA</h2>
+          <p class="mt-1 text-center text-sm text-ink-500">Gunakan akun pegawai untuk mengakses portal.</p>
 
           <form method="POST" action="{{ route('login') }}" class="mt-6 space-y-5">
             @csrf

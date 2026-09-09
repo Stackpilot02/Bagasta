@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->bigInteger('employee_id')->nullable()->after('id');
+            $table->unsignedBigInteger('employee_id')->nullable()->after('id');
             $table->boolean('is_active')->default(true)->after('password');
             $table->timestamp('last_login_at')->nullable()->after('is_active');
             $table->softDeletes();

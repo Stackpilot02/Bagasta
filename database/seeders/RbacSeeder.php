@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Domain\Employee\Models\Employee;
 use App\Domain\Employee\Models\Team;
+use App\Domain\Finance\Models\BudgetYear;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -139,6 +140,11 @@ class RbacSeeder extends Seeder
 
             $user->assignRole('Super Admin');
         });
+
+        BudgetYear::query()->updateOrCreate(
+            ['year' => (int) now()->format('Y')],
+            ['initial_ceiling' => 0]
+        );
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
     }
