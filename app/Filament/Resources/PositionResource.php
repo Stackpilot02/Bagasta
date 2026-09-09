@@ -19,14 +19,18 @@ class PositionResource extends Resource
 {
     protected static ?string $model = Position::class;
 
+    protected static ?string $modelLabel = 'Jabatan';
+
+    protected static ?string $pluralModelLabel = 'Jabatan';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('code')->required()->maxLength(50),
-            TextInput::make('name')->required(),
-            Toggle::make('is_active')->default(true),
+            TextInput::make('code')->label('Kode')->required()->maxLength(50),
+            TextInput::make('name')->label('Nama Jabatan')->required(),
+            Toggle::make('is_active')->label('Aktif')->default(true),
         ]);
     }
 
@@ -34,9 +38,9 @@ class PositionResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('code')->searchable(),
-                TextColumn::make('name')->searchable(),
-                IconColumn::make('is_active')->boolean(),
+                TextColumn::make('code')->label('Kode')->searchable(),
+                TextColumn::make('name')->label('Nama Jabatan')->searchable(),
+                IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

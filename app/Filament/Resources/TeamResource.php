@@ -20,15 +20,19 @@ class TeamResource extends Resource
 {
     protected static ?string $model = Team::class;
 
+    protected static ?string $modelLabel = 'Tim';
+
+    protected static ?string $pluralModelLabel = 'Tim / Unit Kerja';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('code')->required()->maxLength(50),
-            TextInput::make('name')->required(),
-            Textarea::make('description'),
-            Toggle::make('is_active')->default(true),
+            TextInput::make('code')->label('Kode')->required()->maxLength(50),
+            TextInput::make('name')->label('Nama Tim')->required(),
+            Textarea::make('description')->label('Deskripsi'),
+            Toggle::make('is_active')->label('Aktif')->default(true),
         ]);
     }
 
@@ -36,9 +40,9 @@ class TeamResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('code')->searchable(),
-                TextColumn::make('name')->searchable(),
-                IconColumn::make('is_active')->boolean(),
+                TextColumn::make('code')->label('Kode')->searchable(),
+                TextColumn::make('name')->label('Nama Tim')->searchable(),
+                IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

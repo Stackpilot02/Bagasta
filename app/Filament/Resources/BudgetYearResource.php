@@ -18,14 +18,18 @@ class BudgetYearResource extends Resource
 {
     protected static ?string $model = BudgetYear::class;
 
+    protected static ?string $modelLabel = 'Tahun Anggaran';
+
+    protected static ?string $pluralModelLabel = 'Tahun Anggaran';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Keuangan';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('year')->numeric()->required(),
-            TextInput::make('initial_ceiling')->numeric()->prefix('Rp')->required(),
-            Textarea::make('notes'),
+            TextInput::make('year')->label('Tahun')->numeric()->required(),
+            TextInput::make('initial_ceiling')->label('Pagu Awal')->numeric()->prefix('Rp')->required(),
+            Textarea::make('notes')->label('Catatan'),
         ]);
     }
 
@@ -33,9 +37,9 @@ class BudgetYearResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('year')->sortable(),
-                TextColumn::make('initial_ceiling')->money('IDR'),
-                TextColumn::make('notes')->limit(60),
+                TextColumn::make('year')->label('Tahun')->sortable(),
+                TextColumn::make('initial_ceiling')->label('Pagu Awal')->money('IDR'),
+                TextColumn::make('notes')->label('Catatan')->limit(60),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

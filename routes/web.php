@@ -17,8 +17,12 @@ use App\Livewire\Portal\Finance\FinanceDashboard;
 use App\Livewire\Portal\Generator\OvertimeReportGenerator;
 use App\Livewire\Portal\Helpdesk\HelpdeskIndex;
 use App\Livewire\Portal\Performance\PerformanceIndex;
+use App\Livewire\Portal\PlanningLegal\PlanningLegalIndex;
 use App\Livewire\Portal\Search\GlobalSearch;
 use App\Livewire\Portal\Supply\SupplyIndex;
+use App\Livewire\Portal\System\RolePermissionIndex;
+use App\Livewire\Portal\System\SettingsIndex;
+use App\Livewire\Portal\System\UserListIndex;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -34,6 +38,7 @@ Route::middleware('auth')->group(function () {
     Route::get('kepegawaian', EmployeeDirectory::class)->name('employee.directory');
     Route::get('bmn', AssetIndex::class)->name('asset.index');
     Route::get('perlengkapan', SupplyIndex::class)->name('supply.index');
+    Route::get('perencanaan-hukum', PlanningLegalIndex::class)->name('planning-legal.index');
     Route::get('arsip', ArchiveIndex::class)->name('archive.index');
     Route::get('persuratan', CorrespondenceIndex::class)->name('correspondence.index');
 
@@ -45,6 +50,9 @@ Route::middleware('auth')->group(function () {
     Route::get('generator/lembur', OvertimeReportGenerator::class)->name('generator.overtime');
     Route::get('search', GlobalSearch::class)->name('search.global');
     Route::get('audit-log', AuditLogIndex::class)->name('audit-log.index');
+    Route::get('users', UserListIndex::class)->name('users.index');
+    Route::get('roles', RolePermissionIndex::class)->name('roles.index');
+    Route::get('settings', SettingsIndex::class)->name('settings.index');
 
     Route::get('files/{file}/download', [FileDownloadController::class, 'download'])->name('files.download');
 

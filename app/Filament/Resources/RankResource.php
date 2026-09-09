@@ -17,13 +17,17 @@ class RankResource extends Resource
 {
     protected static ?string $model = Rank::class;
 
+    protected static ?string $modelLabel = 'Pangkat';
+
+    protected static ?string $pluralModelLabel = 'Pangkat';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('code')->required()->maxLength(50),
-            TextInput::make('name')->required(),
+            TextInput::make('code')->label('Kode')->required()->maxLength(50),
+            TextInput::make('name')->label('Nama Pangkat')->required(),
         ]);
     }
 
@@ -31,8 +35,8 @@ class RankResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('code')->searchable(),
-                TextColumn::make('name')->searchable(),
+                TextColumn::make('code')->label('Kode')->searchable(),
+                TextColumn::make('name')->label('Nama Pangkat')->searchable(),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

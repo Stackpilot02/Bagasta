@@ -60,7 +60,7 @@ class HelpdeskIndex extends Component
 
         return view('livewire.portal.helpdesk.helpdesk-index', [
             'categories' => HelpdeskCategory::query()->where('is_active', true)->orderBy('name')->get(),
-            'employees' => Employee::query()->where('is_active', true)->orderBy('full_name')->get(),
+            'employees' => Employee::query()->where('is_active', true)->orderBy('name')->get(),
             'tickets' => HelpdeskTicket::query()->with('category', 'requester', 'assignedTo')->latest()->limit(50)->get(),
         ])->layout('components.layouts.portal', ['title' => 'Helpdesk']);
     }

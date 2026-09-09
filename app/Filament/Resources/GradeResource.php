@@ -17,13 +17,17 @@ class GradeResource extends Resource
 {
     protected static ?string $model = Grade::class;
 
+    protected static ?string $modelLabel = 'Golongan';
+
+    protected static ?string $pluralModelLabel = 'Golongan';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('code')->required()->unique(ignoreRecord: true),
-            TextInput::make('name'),
+            TextInput::make('code')->label('Kode Golongan')->required()->unique(ignoreRecord: true),
+            TextInput::make('name')->label('Nama / Deskripsi Golongan'),
         ]);
     }
 
@@ -31,8 +35,8 @@ class GradeResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('code')->searchable(),
-                TextColumn::make('name')->searchable(),
+                TextColumn::make('code')->label('Kode Golongan')->searchable(),
+                TextColumn::make('name')->label('Nama Golongan')->searchable(),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

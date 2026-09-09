@@ -41,6 +41,7 @@ test.describe('BAGASTA End-to-End Suite', () => {
       { url: '/kepegawaian', titleText: 'Direktori Pegawai' },
       { url: '/bmn', titleText: 'Barang Milik Negara (BMN)' },
       { url: '/perlengkapan', titleText: 'Perlengkapan & Rumah Tangga' },
+      { url: '/perencanaan-hukum', titleText: 'Perencanaan & Produk Hukum' },
       { url: '/persuratan', titleText: 'Persuratan' },
       { url: '/arsip', titleText: 'Arsip Digital' },
       { url: '/dokumentasi', titleText: 'Dokumentasi Kegiatan' },
@@ -50,6 +51,9 @@ test.describe('BAGASTA End-to-End Suite', () => {
       { url: '/pengumuman', titleText: 'Pengumuman' },
       { url: '/helpdesk', titleText: 'Helpdesk' },
       { url: '/audit-log', titleText: 'Audit Log' },
+      { url: '/users', titleText: 'Manajemen Pengguna' },
+      { url: '/roles', titleText: 'Role & Hak Akses' },
+      { url: '/settings', titleText: 'Pengaturan Sistem' },
       { url: '/search', titleText: 'Pencarian' },
     ];
 

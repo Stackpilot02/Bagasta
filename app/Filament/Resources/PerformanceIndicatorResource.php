@@ -22,17 +22,21 @@ class PerformanceIndicatorResource extends Resource
 {
     protected static ?string $model = PerformanceIndicator::class;
 
+    protected static ?string $modelLabel = 'Indikator Kinerja Utama (IKU)';
+
+    protected static ?string $pluralModelLabel = 'Indikator Kinerja Utama (IKU)';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Kinerja';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            Select::make('strategic_target_id')->relationship('strategicTarget', 'code')->getOptionLabelFromRecordUsing(fn ($record) => $record->code.' - '.$record->name)->searchable()->preload()->required()->live()->afterStateUpdated(fn ($state, $set) => $set('year', $state ? StrategicTarget::find($state)?->year : null)),
-            TextInput::make('year')->numeric()->required(),
-            TextInput::make('code')->required(),
-            Textarea::make('name')->required(),
-            TextInput::make('sort_order')->numeric()->default(0),
-            Toggle::make('is_active')->default(true),
+            Select::make('strategic_target_id')->label('Sasaran Strategis')->relationship('strategicTarget', 'code')->getOptionLabelFromRecordUsing(fn ($record) => $record->code.' - '.$record->name)->searchable()->preload()->required()->live()->afterStateUpdated(fn ($state, $set) => $set('year', $state ? StrategicTarget::find($state)?->year : null)),
+            TextInput::make('year')->label('Tahun')->numeric()->required(),
+            TextInput::make('code')->label('Kode IKU')->required(),
+            Textarea::make('name')->label('Nama Indikator Kinerja')->required(),
+            TextInput::make('sort_order')->label('Urutan')->numeric()->default(0),
+            Toggle::make('is_active')->label('Aktif')->default(true),
         ]);
     }
 
@@ -41,9 +45,9 @@ class PerformanceIndicatorResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('strategicTarget.code')->label('Sasaran'),
-                TextColumn::make('code')->searchable(),
-                TextColumn::make('name')->searchable()->limit(60),
-                IconColumn::make('is_active')->boolean(),
+                TextColumn::make('code')->label('Kode IKU')->searchable(),
+                TextColumn::make('name')->label('Nama IKU')->searchable()->limit(60),
+                IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

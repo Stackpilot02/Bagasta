@@ -21,27 +21,31 @@ class EmployeeResource extends Resource
 {
     protected static ?string $model = Employee::class;
 
+    protected static ?string $modelLabel = 'Pegawai';
+
+    protected static ?string $pluralModelLabel = 'Pegawai';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Kepegawaian';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('nip')->required()->maxLength(30),
-            TextInput::make('old_nip')->maxLength(30),
-            TextInput::make('name')->required()->maxLength(200),
-            Select::make('team_id')->relationship('team', 'name')->searchable()->preload(),
-            Select::make('position_id')->relationship('position', 'name')->searchable()->preload(),
-            Select::make('rank_id')->relationship('rank', 'name')->searchable()->preload(),
-            Select::make('grade_id')->relationship('grade', 'name')->searchable()->preload(),
-            TextInput::make('email')->email()->maxLength(255),
-            TextInput::make('phone')->tel()->maxLength(50),
-            Select::make('employment_status')->options(['PNS' => 'PNS', 'CPNS' => 'CPNS', 'PPNPN' => 'PPNPN'])->required(),
-            DatePicker::make('birth_date'),
-            DatePicker::make('cpns_start_date'),
-            DatePicker::make('pns_start_date'),
-            DatePicker::make('rank_start_date'),
-            DatePicker::make('retirement_date'),
-            Toggle::make('is_active')->default(true),
+            TextInput::make('nip')->label('NIP')->required()->maxLength(30),
+            TextInput::make('old_nip')->label('NIP Lama')->maxLength(30),
+            TextInput::make('name')->label('Nama Lengkap')->required()->maxLength(200),
+            Select::make('team_id')->label('Tim / Unit')->relationship('team', 'name')->searchable()->preload(),
+            Select::make('position_id')->label('Jabatan')->relationship('position', 'name')->searchable()->preload(),
+            Select::make('rank_id')->label('Pangkat')->relationship('rank', 'name')->searchable()->preload(),
+            Select::make('grade_id')->label('Golongan')->relationship('grade', 'name')->searchable()->preload(),
+            TextInput::make('email')->label('Email')->email()->maxLength(255),
+            TextInput::make('phone')->label('Nomor Telepon / HP')->tel()->maxLength(50),
+            Select::make('employment_status')->label('Status Kepegawaian')->options(['PNS' => 'PNS', 'CPNS' => 'CPNS', 'PPNPN' => 'PPNPN'])->required(),
+            DatePicker::make('birth_date')->label('Tanggal Lahir'),
+            DatePicker::make('cpns_start_date')->label('TMT CPNS'),
+            DatePicker::make('pns_start_date')->label('TMT PNS'),
+            DatePicker::make('rank_start_date')->label('TMT Golongan/Pangkat'),
+            DatePicker::make('retirement_date')->label('Perkiraan Pensiun'),
+            Toggle::make('is_active')->label('Aktif')->default(true),
         ]);
     }
 
@@ -49,12 +53,12 @@ class EmployeeResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('nip')->searchable(),
-                TextColumn::make('name')->searchable(),
-                TextColumn::make('team.name'),
-                TextColumn::make('position.name'),
-                TextColumn::make('employment_status'),
-                IconColumn::make('is_active')->boolean(),
+                TextColumn::make('nip')->label('NIP')->searchable(),
+                TextColumn::make('name')->label('Nama Pegawai')->searchable(),
+                TextColumn::make('team.name')->label('Tim / Unit'),
+                TextColumn::make('position.name')->label('Jabatan'),
+                TextColumn::make('employment_status')->label('Status'),
+                IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

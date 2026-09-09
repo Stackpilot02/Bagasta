@@ -20,17 +20,21 @@ class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
+    protected static ?string $modelLabel = 'Pengguna';
+
+    protected static ?string $pluralModelLabel = 'Pengguna';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Sistem';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('username')->required()->unique(ignoreRecord: true),
-            TextInput::make('email')->email()->unique(ignoreRecord: true),
-            TextInput::make('password')->password()->required(fn (string $operation): bool => $operation === 'create')->hidden(fn (string $operation): bool => $operation === 'edit'),
-            Select::make('employee_id')->relationship('employee', 'name')->searchable()->preload(),
-            Toggle::make('is_active')->default(true),
-            Select::make('roles')->relationship('roles', 'name')->multiple()->preload(),
+            TextInput::make('username')->label('Nama Pengguna (Username)')->required()->unique(ignoreRecord: true),
+            TextInput::make('email')->label('Email')->email()->unique(ignoreRecord: true),
+            TextInput::make('password')->label('Kata Sandi')->password()->required(fn (string $operation): bool => $operation === 'create')->hidden(fn (string $operation): bool => $operation === 'edit'),
+            Select::make('employee_id')->label('Tautkan ke Pegawai')->relationship('employee', 'name')->searchable()->preload(),
+            Toggle::make('is_active')->label('Status Aktif')->default(true),
+            Select::make('roles')->label('Hak Akses / Peran')->relationship('roles', 'name')->multiple()->preload(),
         ]);
     }
 
@@ -38,11 +42,11 @@ class UserResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('username')->searchable(),
-                TextColumn::make('email')->searchable(),
-                TextColumn::make('employee.name')->searchable(),
-                IconColumn::make('is_active')->boolean(),
-                TextColumn::make('roles.name')->badge(),
+                TextColumn::make('username')->label('Username')->searchable(),
+                TextColumn::make('email')->label('Email')->searchable(),
+                TextColumn::make('employee.name')->label('Nama Pegawai')->searchable(),
+                IconColumn::make('is_active')->label('Aktif')->boolean(),
+                TextColumn::make('roles.name')->label('Peran / Role')->badge(),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);

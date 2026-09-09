@@ -39,7 +39,7 @@ class GlobalSearch extends Component
         $results = [];
 
         if (auth()->user()->can('pegawai.view')) {
-            $results[] = Employee::query()->where('full_name', 'like', $term)->limit(5)->get()->map(fn ($e) => ['type' => 'Pegawai', 'name' => $e->full_name, 'id' => $e->id])->all();
+            $results[] = Employee::query()->where('name', 'like', $term)->limit(5)->get()->map(fn ($e) => ['type' => 'Pegawai', 'name' => $e->name, 'id' => $e->id])->all();
         }
         if (auth()->user()->can('arsip.view')) {
             $results[] = Archive::query()->where('title', 'like', $term)->limit(5)->get()->map(fn ($a) => ['type' => 'Arsip', 'name' => $a->title, 'id' => $a->id])->all();

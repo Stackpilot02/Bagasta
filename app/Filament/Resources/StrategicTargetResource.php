@@ -20,16 +20,20 @@ class StrategicTargetResource extends Resource
 {
     protected static ?string $model = StrategicTarget::class;
 
+    protected static ?string $modelLabel = 'Sasaran Strategis';
+
+    protected static ?string $pluralModelLabel = 'Sasaran Strategis';
+
     protected static string|\UnitEnum|null $navigationGroup = 'Kinerja';
 
     public static function form(Schema $schema): Schema
     {
         return $schema->components([
-            TextInput::make('year')->numeric()->required(),
-            TextInput::make('code')->required(),
-            Textarea::make('name')->required(),
-            TextInput::make('sort_order')->numeric()->default(0),
-            Toggle::make('is_active')->default(true),
+            TextInput::make('year')->label('Tahun')->numeric()->required(),
+            TextInput::make('code')->label('Kode Sasaran')->required(),
+            Textarea::make('name')->label('Nama Sasaran Strategis')->required(),
+            TextInput::make('sort_order')->label('Urutan Tampil')->numeric()->default(0),
+            Toggle::make('is_active')->label('Aktif')->default(true),
         ]);
     }
 
@@ -37,10 +41,10 @@ class StrategicTargetResource extends Resource
     {
         return $table
             ->columns([
-                TextColumn::make('year')->sortable(),
-                TextColumn::make('code')->searchable(),
-                TextColumn::make('name')->searchable()->limit(60),
-                IconColumn::make('is_active')->boolean(),
+                TextColumn::make('year')->label('Tahun')->sortable(),
+                TextColumn::make('code')->label('Kode')->searchable(),
+                TextColumn::make('name')->label('Nama Sasaran')->searchable()->limit(60),
+                IconColumn::make('is_active')->label('Aktif')->boolean(),
             ])
             ->recordActions([EditAction::make()])
             ->toolbarActions([BulkActionGroup::make([DeleteBulkAction::make()])]);
