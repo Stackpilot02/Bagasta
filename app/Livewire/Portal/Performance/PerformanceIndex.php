@@ -66,10 +66,7 @@ class PerformanceIndex extends Component
 
     public function boot(): void
     {
-        $ownsData = ! auth()->user()->hasPermissionTo('kinerja.view_all');
-        if ($ownsData) {
-            $this->teamLeaderId = auth()->user()->employee_id;
-        } elseif ($this->teamLeaderId === null) {
+        if (! auth()->user()->hasPermissionTo('kinerja.view_all')) {
             $this->teamLeaderId = auth()->user()->employee_id;
         }
     }
@@ -79,7 +76,7 @@ class PerformanceIndex extends Component
         $this->year = (int) date('Y');
         $this->quarter = (int) ceil((int) date('n') / 3);
 
-        if (auth()->check()) {
+        if (auth()->check() && ! auth()->user()->hasPermissionTo('kinerja.view_all')) {
             $this->teamLeaderId = auth()->user()->employee_id;
         }
     }

@@ -10,6 +10,8 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             RbacSeeder::class,
+            EmployeeExcelSeeder::class,
+            PerformanceTwIiExcelSeeder::class,
         ]);
     }
 }

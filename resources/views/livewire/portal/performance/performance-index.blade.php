@@ -341,22 +341,25 @@
             @forelse($this->viewingEntry->evidences as $evidence)
             <div class="flex items-center justify-between rounded-lg border border-border-200 p-3">
               <div class="flex items-center gap-3 min-w-0">
-                @if(in_array(strtolower($evidence->file->extension), ['jpg', 'jpeg', 'png', 'gif']))
+                @if($evidence->external_url)
+                <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-blue-50 text-blue-600">
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 010 5.656l-3 3a4 4 0 01-5.656-5.656l1.5-1.5m3.5-1.5a4 4 0 010-5.656l3-3a4 4 0 015.656 5.656l-1.5 1.5" /></svg>
+                </div>
+                @elseif(in_array(strtolower($evidence->file->extension ?? ''), ['jpg', 'jpeg', 'png', 'gif']))
                 <div class="h-10 w-10 shrink-0 overflow-hidden rounded border border-border-200">
                   <img src="{{ route('performance.evidence.download', $evidence->id) }}" alt="" class="h-full w-full object-cover" />
                 </div>
                 @else
                 <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded bg-red-50 text-red-600">
-                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 012-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                 </div>
                 @endif
                 <div class="min-w-0">
-                  <div class="truncate text-sm font-medium text-ink-800">{{ $evidence->file->original_name }}</div>
-                  <div class="text-xs text-ink-400">{{ strtoupper($evidence->file->extension) }}</div>
+                  <div class="truncate text-sm font-medium text-ink-800">{{ $evidence->external_url ? ($evidence->title ?: 'Bukti dukung eksternal') : $evidence->file?->original_name }}</div>
+                  <div class="truncate text-xs text-ink-400">{{ $evidence->external_url ?: strtoupper($evidence->file?->extension ?? '') }}</div>
                 </div>
-              </div>
-              <div class="flex shrink-0 gap-1">
-                <a href="{{ route('performance.evidence.download', $evidence->id) }}" class="inline-flex items-center justify-center rounded-lg p-1.5 text-primary-600 hover:bg-primary-50 hover:text-primary-800" title="Download">
+              </div> <div class="flex shrink-0 gap-1">
+                <a href="{{ $evidence->external_url ?: route('performance.evidence.download', $evidence->id) }}" @if($evidence->external_url) target="_blank" rel="noopener" @endif class="inline-flex items-center justify-center rounded-lg p-1.5 text-primary-600 hover:bg-primary-50 hover:text-primary-800" title="{{ $evidence->external_url ? 'Buka tautan' : 'Download' }}">
                   <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                 </a>
                 <button type="button" wire:click="deleteEvidence({{ $evidence->id }})" onclick="return confirm('Hapus bukti ini?')" class="inline-flex items-center justify-center rounded-lg p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700" title="Hapus">

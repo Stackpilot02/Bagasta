@@ -32,11 +32,33 @@ class EmployeeDirectory extends Component
             ->get();
     }
 
+    public function getStatisticsProperty(): array
+    {
+        $employees = Employee::query()
+            ->where('is_active', true)
+            ->where('nip', '!=', '000000000000000000')
+            ->get();
+        $total = $employees->count();
+        $male = $employees->where('gender', 'L')->count();
+        $female = $employees->where('gender', 'P')->count();
+
+        return [
+            'total' => $total,
+            'male' => $male,
+            'female' => $female,
+            'malePercentage' => $total ? round($male / $total * 100) : 0,
+            'femalePercentage' => $total ? round($female / $total * 100) : 0,
+            'education' => $employees->filter->education->countBy('education')->sortDesc(),
+            'employmentStatus' => $employees->countBy('employment_status')->sortDesc(),
+        ];
+    }
+
     public function getEmployeesProperty()
     {
         return Employee::query()
             ->with(['team', 'position', 'rank', 'grade'])
             ->where('is_active', true)
+            ->where('nip', '!=', '000000000000000000')
             ->when($this->teamId, fn ($q) => $q->where('team_id', $this->teamId))
             ->when($this->search !== '', function ($q) {
                 $term = '%'.$this->search.'%';
@@ -55,7 +77,7 @@ class EmployeeDirectory extends Component
         return view('livewire.portal.employee.employee-directory')
             ->layout('components.layouts.portal', [
                 'title' => 'Direktori Pegawai',
-                'subtitle' => 'Data induk pegawai BAGASTA',
+                'subtitle' => 'Data induk pegawai BPS Kabupaten Padang Lawas',
             ]);
     }
 }
