@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
-  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  @livewireStyles
   @stack('styles')
 </head>
 <body class="h-full font-sans text-ink-800 antialiased">
@@ -179,6 +179,7 @@
     </div>
   </div>
 
+  @livewireScripts
   @stack('scripts')
 </body>
 </html>
