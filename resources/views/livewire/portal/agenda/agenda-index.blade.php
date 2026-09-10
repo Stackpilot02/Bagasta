@@ -25,33 +25,77 @@
     </div>
 
     <div class="mt-5 grid grid-cols-7 border-y border-border-200 text-center text-xs font-semibold uppercase tracking-wider text-ink-400">
-      @foreach(['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $dayName)
-        <div class="py-3">{{ $dayName }}</div>
+      @foreach(['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'] as $i => $dayName)
+        <div class="py-3 {{ $i >= 5 ? 'text-rose-500 font-bold bg-rose-50/40' : '' }}">{{ $dayName }}</div>
       @endforeach
     </div>
 
     <div class="grid grid-cols-7 divide-x divide-y divide-border-200 border-b border-border-200 text-sm">
-      @foreach($calendarDays as $day)
+      @foreach($calendarDays as $index => $day)
+        @php
+          $isWeekend = ($index % 7) >= 5;
+        @endphp
         <button
           type="button"
           wire:click="selectDate('{{ $day['date'] }}')"
-          class="min-h-28 bg-white p-2 text-left transition-colors hover:bg-surface-100 focus:z-10 focus:outline-none focus:ring-2 focus:ring-primary-500 {{ $day['isSelected'] ? 'bg-primary-50 ring-1 ring-inset ring-primary-500' : '' }} {{ ! $day['isCurrentMonth'] ? 'text-ink-400' : 'text-ink-800' }}"
+          class="group relative min-h-28 p-2 text-left transition-all duration-150 focus:z-10 focus:outline-none focus:ring-2 focus:ring-primary-500
+            {{ ! $day['isCurrentMonth'] ? 'bg-surface-100/40 text-ink-400 opacity-60' : ($isWeekend ? 'bg-rose-50/20 text-ink-800' : 'bg-white text-ink-800') }}
+            {{ $day['hasEvents'] && $day['isCurrentMonth'] ? 'hover:bg-primary-50/30' : 'hover:bg-surface-100' }}
+            {{ $day['isSelected'] ? '!bg-primary-50/80 ring-2 ring-inset ring-primary-600 shadow-sm' : '' }}"
         >
-          <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-semibold {{ $day['isToday'] ? 'bg-primary-700 text-white' : '' }}">
-            {{ $day['dayNumber'] }}
-          </span>
+          <div class="flex items-center justify-between">
+            <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg text-xs font-semibold
+              {{ $day['isToday'] ? 'bg-primary-700 text-white shadow-sm ring-2 ring-primary-300' : ($day['isSelected'] ? 'font-bold text-primary-900' : '') }}
+              {{ $isWeekend && ! $day['isToday'] && $day['isCurrentMonth'] ? 'text-rose-600' : '' }}">
+              {{ $day['dayNumber'] }}
+            </span>
+
+            @if($day['hasEvents'])
+              <div class="flex items-center gap-1">
+                @foreach($day['categoryDots'] as $cat)
+                  <span class="inline-block h-2 w-2 rounded-full {{ $categoryMeta[$cat]['dot'] ?? 'bg-primary-500' }} ring-1 ring-white" title="{{ $categoryMeta[$cat]['label'] ?? $cat }}"></span>
+                @endforeach
+                @if($day['eventCount'] > 1)
+                  <span class="ml-0.5 rounded bg-primary-100 px-1 py-0.2 text-[10px] font-bold text-primary-800 tabular-nums">
+                    {{ $day['eventCount'] }}
+                  </span>
+                @endif
+              </div>
+            @endif
+          </div>
+
           <div class="mt-2 space-y-1">
             @foreach($day['events']->take(2) as $event)
-              <div class="truncate rounded-md px-2 py-1 text-[11px] font-medium {{ match($event->category) { 'rapat' => 'bg-primary-50 text-primary-700', 'pelatihan' => 'bg-indigo-50 text-indigo-700', 'deadline' => 'bg-rose-50 text-rose-700', 'pendataan' => 'bg-teal-50 text-teal-700', 'perjalanan_dinas' => 'bg-amber-50 text-amber-700', default => 'bg-surface-100 text-ink-600' } }}">
-                {{ $event->starts_at->format('H:i') }} {{ $event->title }}
+              <div class="truncate rounded-md px-1.5 py-0.5 text-[11px] font-medium shadow-2xs border border-black/5 {{ match($event->category) {
+                'rapat' => 'bg-primary-100 text-primary-800 border-primary-200',
+                'pelatihan' => 'bg-violet-100 text-violet-800 border-violet-200',
+                'deadline' => 'bg-rose-100 text-rose-800 border-rose-200',
+                'pendataan' => 'bg-teal-100 text-teal-800 border-teal-200',
+                'perjalanan_dinas' => 'bg-amber-100 text-amber-800 border-amber-200',
+                'kegiatan_pimpinan' => 'bg-indigo-100 text-indigo-800 border-indigo-200',
+                default => 'bg-surface-100 text-ink-700 border-border-200'
+              } }}">
+                <span class="font-mono text-[10px] font-bold opacity-80">{{ $event->starts_at->format('H:i') }}</span>
+                <span>{{ $event->title }}</span>
               </div>
             @endforeach
             @if($day['events']->count() > 2)
-              <div class="px-2 text-[11px] font-medium text-ink-500">+{{ $day['events']->count() - 2 }} agenda</div>
+              <div class="px-1 text-[10px] font-semibold text-primary-700">+{{ $day['events']->count() - 2 }} agenda lainnya</div>
             @endif
           </div>
         </button>
       @endforeach
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border-200 pt-3 text-xs text-ink-500">
+      <span class="font-semibold text-ink-700">Kategori:</span>
+      <div class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-primary-500"></span> Rapat</div>
+      <div class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-violet-500"></span> Pelatihan</div>
+      <div class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-teal-500"></span> Pendataan</div>
+      <div class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span> Perjalanan Dinas</div>
+      <div class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span> Deadline</div>
+      <div class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-indigo-500"></span> Pimpinan</div>
+      <div class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-ink-400"></span> Umum</div>
     </div>
   </div>
 

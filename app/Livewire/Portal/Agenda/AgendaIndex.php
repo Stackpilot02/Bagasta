@@ -172,17 +172,32 @@ class AgendaIndex extends Component
 
         $eventsByDate = $eventsInRange->groupBy(fn ($e) => $e->starts_at->format('Y-m-d'));
 
+        $categoryMeta = [
+            'rapat' => ['tint' => 'bg-primary-50', 'dot' => 'bg-primary-500', 'text' => 'bg-primary-50 text-primary-700', 'label' => 'Rapat'],
+            'pelatihan' => ['tint' => 'bg-violet-50', 'dot' => 'bg-violet-500', 'text' => 'bg-violet-50 text-violet-700', 'label' => 'Pelatihan'],
+            'deadline' => ['tint' => 'bg-rose-50', 'dot' => 'bg-rose-500', 'text' => 'bg-rose-50 text-rose-700', 'label' => 'Deadline'],
+            'pendataan' => ['tint' => 'bg-teal-50', 'dot' => 'bg-teal-500', 'text' => 'bg-teal-50 text-teal-700', 'label' => 'Pendataan'],
+            'perjalanan_dinas' => ['tint' => 'bg-amber-50', 'dot' => 'bg-amber-500', 'text' => 'bg-amber-50 text-amber-700', 'label' => 'Perjalanan Dinas'],
+            'kegiatan_pimpinan' => ['tint' => 'bg-indigo-50', 'dot' => 'bg-indigo-500', 'text' => 'bg-indigo-50 text-indigo-700', 'label' => 'Kegiatan Pimpinan'],
+            'umum' => ['tint' => 'bg-surface-100', 'dot' => 'bg-ink-400', 'text' => 'bg-surface-100 text-ink-600', 'label' => 'Umum'],
+        ];
+
         $calendarDays = [];
         $period = CarbonPeriod::create($startGrid, $endGrid);
         foreach ($period as $date) {
             $dateStr = $date->format('Y-m-d');
+            $dayEvents = $eventsByDate->get($dateStr, collect());
+            $dayCats = $dayEvents->pluck('category')->unique()->values()->all();
             $calendarDays[] = [
                 'date' => $dateStr,
                 'dayNumber' => (int) $date->format('j'),
                 'isCurrentMonth' => (int) $date->format('n') === $this->month,
                 'isToday' => $date->isToday(),
                 'isSelected' => $dateStr === $this->selectedDate,
-                'events' => $eventsByDate->get($dateStr, collect()),
+                'events' => $dayEvents,
+                'hasEvents' => $dayEvents->isNotEmpty(),
+                'categoryDots' => array_slice($dayCats, 0, 4),
+                'eventCount' => $dayEvents->count(),
             ];
         }
 
@@ -203,6 +218,7 @@ class AgendaIndex extends Component
             'selectedDateCarbon' => $selectedDateCarbon,
             'selectedDateEvents' => $selectedDateEvents,
             'upcomingEvents' => $upcomingEvents,
+            'categoryMeta' => $categoryMeta,
         ])->layout('components.layouts.portal', ['title' => 'Agenda']);
     }
 }
