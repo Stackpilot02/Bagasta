@@ -17,7 +17,7 @@
   <div class="rounded-2xl border border-border-200 bg-white shadow-sm overflow-hidden">
     <div class="overflow-x-auto">
       <table class="min-w-full divide-y divide-border-200 text-sm text-left">
-        <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
+        <thead class="bg-surface-100 text-xs font-semibold text-ink-600">
           <tr>
             <th class="px-6 py-3.5">Kode</th>
             <th class="px-6 py-3.5">Nama Barang</th>
@@ -29,7 +29,7 @@
         </thead>
         <tbody class="divide-y divide-border-200 bg-white">
           @forelse($this->items as $item)
-            <tr class="hover:bg-gray-50 transition-colors">
+            <tr class="hover:bg-surface-100 transition-colors">
               <td class="px-6 py-4 font-mono text-xs text-ink-600">{{ $item->code }}</td>
               <td class="px-6 py-4 font-medium text-ink-900">{{ $item->name }}</td>
               <td class="px-6 py-4 text-ink-700">{{ $item->unit }}</td>
@@ -107,7 +107,7 @@
             <label class="block text-xs font-medium text-ink-500">Catatan</label>
             <textarea wire:model="notes" rows="2" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
           </div>
-          <div class="flex justify-end gap-3 pt-4 border-t border-gray-100">
+          <div class="flex justify-end gap-3 pt-4 border-t border-border-200">
             <button type="button" wire:click="closeForm" class="rounded-lg border px-4 py-2 text-sm text-ink-700">Batal</button>
             <button type="submit" class="rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white">Simpan</button>
           </div>

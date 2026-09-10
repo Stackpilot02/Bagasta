@@ -56,35 +56,43 @@
     </div>
   </div>
 
-  @if (! $summary)
-    <div class="rounded-2xl border border-dashed border-border-200 bg-app-bg p-8 text-center text-sm text-ink-500">
-      Belum ada data anggaran untuk tahun {{ $selectedYear }}. Hubungi admin keuangan untuk mengisi data awal.
+  <div class="relative">
+    <div wire:loading.flex wire:target="selectedYear, refreshSummary" class="absolute inset-0 z-20 items-center justify-center bg-white/70 backdrop-blur-[1px] rounded-2xl min-h-[300px]">
+      <div class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-ink-700 shadow-md border border-border-200">
+        <svg class="h-4 w-4 animate-spin text-primary-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+        <span>Memuat data anggaran...</span>
+      </div>
     </div>
-  @else
+
+    @if (! $summary)
+      <div class="rounded-2xl border border-dashed border-border-200 bg-surface-100 p-8 text-center text-sm text-ink-500">
+        Belum ada data anggaran untuk tahun {{ $selectedYear }}. Hubungi admin keuangan untuk mengisi data awal.
+      </div>
+    @else
     <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
       <section class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6">
         <p class="text-sm text-ink-500">Pagu Awal</p>
-        <p class="mt-1 text-xl font-bold text-ink-900">Rp {{ number_format($summary['initial_ceiling'], 2, ',', '.') }}</p>
+        <p class="mt-1 font-mono text-xl font-bold tabular-nums text-ink-900">Rp {{ number_format($summary['initial_ceiling'], 2, ',', '.') }}</p>
       </section>
 
       <section class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6">
         <p class="text-sm text-ink-500">Pagu Setelah Revisi</p>
-        <p class="mt-1 text-xl font-bold text-ink-900">Rp {{ number_format($summary['current_ceiling'], 2, ',', '.') }}</p>
+        <p class="mt-1 font-mono text-xl font-bold tabular-nums text-ink-900">Rp {{ number_format($summary['current_ceiling'], 2, ',', '.') }}</p>
         <p class="mt-1 text-xs text-ink-500">Revisi ke-{{ $summary['latest_revision_number'] ?? '-' }}</p>
       </section>
 
       <section class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6">
         <p class="text-sm text-ink-500">Realisasi</p>
-        <p class="mt-1 text-xl font-bold text-ink-900">Rp {{ number_format($summary['total_realizations'], 2, ',', '.') }}</p>
+        <p class="mt-1 font-mono text-xl font-bold tabular-nums text-ink-900">Rp {{ number_format($summary['total_realizations'], 2, ',', '.') }}</p>
         <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-100">
-          <div class="h-full rounded-full bg-primary-600" style="width: {{ min(100.0, (float) $summary['realization_percentage']) }}%"></div>
+          <div class="h-full rounded-full bg-primary-600 transition-all duration-500" style="--realization-width: {{ min(100.0, (float) $summary['realization_percentage']) }}%; width: var(--realization-width)"></div>
         </div>
-        <p class="mt-2 text-xs text-ink-500">{{ number_format($summary['realization_percentage'], 2, ',', '.') }}% dari pagu aktif</p>
+        <p class="mt-2 font-mono text-xs tabular-nums text-ink-500">{{ number_format($summary['realization_percentage'], 2, ',', '.') }}% dari pagu aktif</p>
       </section>
 
       <section class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6">
         <p class="text-sm text-ink-500">Sisa Anggaran</p>
-        <p class="mt-1 text-xl font-bold text-ink-900">Rp {{ number_format($summary['remaining_budget'], 2, ',', '.') }}</p>
+        <p class="mt-1 font-mono text-xl font-bold tabular-nums text-ink-900">Rp {{ number_format($summary['remaining_budget'], 2, ',', '.') }}</p>
       </section>
     </div>
 
@@ -243,6 +251,7 @@
       </div>
     </div>
   @endif
+  </div>
 
   @if ($showRevisionModal)
     <div class="relative z-50" x-data="{ open: true }" x-show="open" x-cloak>

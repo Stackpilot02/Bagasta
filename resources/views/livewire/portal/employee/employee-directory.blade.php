@@ -207,7 +207,7 @@
   <div class="rounded-2xl border border-border-200 bg-white shadow-sm overflow-hidden">
     <div class="overflow-x-auto">
       <table class="min-w-full divide-y divide-border-200 text-sm text-left">
-        <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
+        <thead class="bg-surface-100 text-xs font-semibold text-ink-600">
           <tr>
             <th class="px-6 py-3.5">Pegawai</th>
             <th class="px-6 py-3.5">NIP</th>
@@ -219,7 +219,7 @@
         </thead>
         <tbody class="divide-y divide-border-200 bg-white">
           @forelse($this->employees as $emp)
-            <tr class="hover:bg-gray-50 transition-colors">
+            <tr class="hover:bg-surface-100 transition-colors">
               <td class="px-6 py-4 font-medium text-ink-900">
                 <div class="flex items-center gap-3">
                   <span class="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">

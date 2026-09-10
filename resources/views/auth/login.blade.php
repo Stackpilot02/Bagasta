@@ -1,16 +1,13 @@
 <!doctype html>
-<html lang="id" class="h-full bg-white">
+<html lang="id" class="h-full bg-app-bg">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Masuk — {{ config('app.name', 'BAGASTA') }}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="relative h-full font-sans antialiased">
-  <div class="grid min-h-full lg:grid-cols-[320px_1fr]">
+  <div class="grid min-h-full lg:grid-cols-[minmax(360px,440px)_1fr]">
     <div class="relative hidden overflow-hidden bg-primary-700 text-white lg:flex lg:flex-col lg:justify-between p-10">
       <div class="relative z-10">
         <div class="flex items-center gap-3">
@@ -23,14 +20,14 @@
       </div>
 
       <div class="relative z-10 max-w-sm">
-        <h1 class="text-2xl font-bold leading-tight">Portal Layanan Internal BPS Kabupaten Padang Lawas</h1>
-        <p class="mt-3 text-sm text-primary-100">Akses terpadu untuk kepegawaian, keuangan, kinerja, dokumen, dan layanan kantor lainnya dalam satu akun.</p>
+        <h1 class="text-2xl font-bold leading-tight tracking-tight">Portal Layanan Internal BPS Kabupaten Padang Lawas</h1>
+        <p class="mt-3 text-sm leading-relaxed text-primary-100">Akses terpadu untuk kepegawaian, keuangan, kinerja, dokumen, dan layanan kantor lainnya dalam satu akun.</p>
       </div>
 
       <div class="pointer-events-none absolute inset-0 z-0">
-        <div class="absolute -left-20 top-1/2 h-[520px] w-[520px] -translate-y-1/2 rounded-full border border-white/10"></div>
-        <div class="absolute -left-10 top-1/2 h-[360px] w-[360px] -translate-y-1/2 rounded-full border border-white/10"></div>
-        <div class="absolute left-10 top-1/2 h-[200px] w-[200px] -translate-y-1/2 rounded-full border border-white/10"></div>
+        <div class="absolute -left-24 top-1/2 h-[560px] w-[560px] -translate-y-1/2 rounded-full border border-white/10"></div>
+        <div class="absolute -left-12 top-1/2 h-[400px] w-[400px] -translate-y-1/2 rounded-full border border-white/10"></div>
+        <div class="absolute left-12 top-1/2 h-[220px] w-[220px] -translate-y-1/2 rounded-full border border-white/10"></div>
       </div>
     </div>
 

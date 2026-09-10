@@ -67,10 +67,16 @@
     </div>
   </div>
 
-  <div class="rounded-2xl border border-border-200 bg-white shadow-sm">
+  <div class="rounded-2xl border border-border-200 bg-white shadow-sm relative">
+    <div wire:loading.flex wire:target="year, quarter, teamLeaderId, strategicTargetId, performanceIndicatorId, search" class="absolute inset-0 z-20 items-center justify-center bg-white/70 backdrop-blur-[1px] rounded-2xl">
+      <div class="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-medium text-ink-700 shadow-md border border-border-200">
+        <svg class="h-4 w-4 animate-spin text-primary-600" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>
+        <span>Memuat data kinerja...</span>
+      </div>
+    </div>
     <div class="overflow-x-auto">
       <table class="min-w-full divide-y divide-border-200 text-sm text-left">
-        <thead class="bg-gray-50 text-xs font-semibold text-gray-600">
+        <thead class="bg-surface-100 text-xs font-semibold text-ink-600">
           <tr>
             <th class="px-4 py-3">No/Kode</th>
             <th class="px-4 py-3">Sasaran Strategis</th>
@@ -87,7 +93,7 @@
         </thead>
         <tbody class="divide-y divide-border-200 bg-white">
           @forelse($this->entries as $entry)
-          <tr wire:click="openDetail({{ $entry->id }})" class="cursor-pointer hover:bg-gray-50 transition-colors">
+          <tr wire:click="openDetail({{ $entry->id }})" class="cursor-pointer hover:bg-surface-100 transition-colors duration-150">
             <td class="px-4 py-3 font-medium text-ink-800">
               <div class="max-w-[120px] truncate" title="{{ $entry->strategicTarget->code }}">{{ $entry->strategicTarget->code }}</div>
             </td>
@@ -115,15 +121,15 @@
                 <span class="inline-block rounded-full bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-800">{{ Str::words($pic->name, 1, '.') }}</span>
                 @endforeach
                 @if($entry->pics->count() > 2)
-                <span class="inline-block rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600">+{{ $entry->pics->count() - 2 }}</span>
+                <span class="inline-block rounded-md bg-surface-100 px-2 py-0.5 text-xs font-medium text-ink-600">+{{ $entry->pics->count() - 2 }}</span>
                 @endif
               </div>
             </td>
-            <td class="px-4 py-3 whitespace-nowrap text-ink-700">
+            <td class="px-4 py-3 whitespace-nowrap font-mono text-xs tabular-nums text-ink-700">
               {{ $entry->follow_up_deadline ? $entry->follow_up_deadline->format('d/m/Y') : '-' }}
             </td>
             <td class="px-4 py-3 text-ink-700">
-              <span class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">
+              <span class="inline-flex items-center gap-1 rounded-md bg-surface-100 px-2 py-0.5 text-xs font-medium text-ink-700">
                 <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" /></svg>
                 {{ $entry->evidences->count() }}
               </span>
@@ -159,7 +165,7 @@
         </tbody>
       </table>
     </div>
-    <div class="border-t border-gray-100 px-4 py-3">
+    <div class="border-t border-border-200 px-4 py-3">
       {{ $this->entries->links() }}
     </div>
   </div>
@@ -169,7 +175,7 @@
   <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900/40 backdrop-blur-sm" wire:click.self="closeFormAction">
     <div class="flex min-h-full items-center justify-center p-4" wire:click.self="closeFormAction">
       <div class="relative w-full max-w-4xl rounded-2xl border border-border-200 bg-white p-6 shadow-2xl" wire:click.stop>
-        <div class="mb-6 flex items-center justify-between border-b border-gray-100 pb-4">
+        <div class="mb-6 flex items-center justify-between border-b border-border-200 pb-4">
           <h2 class="text-lg font-semibold text-ink-900">{{ $editingEntryId ? 'Edit Kinerja' : 'Tambah Kinerja Baru' }}</h2>
           <button type="button" wire:click="closeFormAction" class="rounded-lg p-1.5 text-ink-400 hover:bg-surface-100 hover:text-ink-800">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -234,7 +240,7 @@
             <div class="max-h-40 space-y-1 overflow-y-auto rounded-lg border border-border-200 p-3">
               @foreach($this->pics as $pic)
               <label wire:key="pic-{{ $pic->id }}" class="flex items-center gap-2 text-sm text-ink-700">
-                <input type="checkbox" wire:model="formPics" value="{{ $pic->id }}" class="rounded border-gray-300 text-primary-600 focus:ring-primary-500" />
+                <input type="checkbox" wire:model="formPics" value="{{ $pic->id }}" class="rounded border-border-300 text-primary-600 focus:ring-primary-500" />
                 {{ $pic->name }} <span class="text-xs text-ink-400">({{ $pic->nip }})</span>
               </label>
               @endforeach
@@ -249,7 +255,7 @@
             @error('newEvidenceFiles') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
           </div>
 
-          <div class="flex justify-end gap-3 border-t border-gray-100 pt-4">
+          <div class="flex justify-end gap-3 border-t border-border-200 pt-4">
             <button type="button" wire:click="closeFormAction" class="rounded-lg border border-border-200 bg-white px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100">Batal</button>
             <button type="submit" wire:loading.attr="disabled" class="rounded-lg bg-primary-700 px-5 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-800 disabled:opacity-50">
               <span wire:loading.remove wire:target="saveEntry">Simpan</span>
@@ -267,7 +273,7 @@
   <div class="fixed inset-0 z-50 overflow-hidden bg-ink-900/40 backdrop-blur-sm" wire:click.self="closeDetail">
     <div class="absolute inset-y-0 right-0 flex w-full max-w-2xl" wire:click.stop>
       <div class="h-full w-full bg-white shadow-2xl flex flex-col">
-        <div class="flex items-center justify-between border-b border-gray-100 px-6 py-4">
+        <div class="flex items-center justify-between border-b border-border-200 px-6 py-4">
           <h2 class="text-lg font-semibold text-ink-900">Detail Kinerja</h2>
           <button type="button" wire:click="closeDetail" class="rounded-lg p-1.5 text-ink-400 hover:bg-surface-100 hover:text-ink-800">
             <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
@@ -275,7 +281,7 @@
         </div>
 
         <div class="flex-1 overflow-y-auto p-6 space-y-6">
-          <div class="rounded-lg bg-gray-50 p-4">
+          <div class="rounded-lg bg-surface-100 p-4">
             <dl class="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <dt class="font-medium text-ink-500">No/Kode</dt>
@@ -373,7 +379,7 @@
           </div>
         </div>
 
-        <div class="border-t border-gray-100 px-6 py-4">
+        <div class="border-t border-border-200 px-6 py-4">
           <div class="flex justify-end gap-3">
             <button type="button" wire:click="openEditForm({{ $this->viewingEntry->id }})" class="inline-flex items-center gap-2 rounded-lg border border-border-200 bg-white px-4 py-2 text-sm font-medium text-ink-700 shadow-sm hover:bg-surface-100">
               <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>

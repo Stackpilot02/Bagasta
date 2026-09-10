@@ -1,17 +1,15 @@
 <!doctype html>
-<html lang="id" class="h-full bg-app-bg">
+<html lang="id" class="h-full bg-app-bg scroll-smooth">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ $title ?? config('app.name', 'BAGASTA') }}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   @livewireStyles
   @stack('styles')
 </head>
 <body class="h-full font-sans text-ink-800 antialiased">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[9999] focus:rounded-lg focus:bg-primary-700 focus:px-4 focus:py-2 focus:text-sm focus:text-white focus:outline-none">Loncat ke konten</a>
   <div class="relative min-h-full" x-data="{ openSidebar: false, openUserMenu: false }">
     <div
       x-show="openSidebar"
@@ -30,52 +28,52 @@
       class="fixed inset-y-0 left-0 z-50 flex w-[240px] flex-col border-r border-border-200 bg-white transition-transform duration-200 ease-out lg:translate-x-0"
     >
       <div class="flex h-16 items-center gap-3 border-b border-border-200 px-5">
-        <div class="flex h-8 w-8 items-center justify-center rounded-lg bg-primary-700 text-xs font-bold text-white">B</div>
+        <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-700 text-sm font-bold tracking-tight text-white">B</div>
         <div class="min-w-0">
-          <div class="truncate text-[15px] font-semibold text-ink-900">BAGASTA</div>
-          <div class="truncate text-xs text-ink-500">Satu Portal, Semua Layanan</div>
+          <div class="truncate text-[15px] font-semibold tracking-tight text-ink-900">BAGASTA</div>
+          <div class="truncate text-[11px] text-ink-400">Satu Portal, Semua Layanan</div>
         </div>
       </div>
 
       <nav class="flex-1 overflow-y-auto px-3 py-4">
         <ul class="space-y-0.5 text-sm font-medium">
           <li>
-            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-600 hover:bg-surface-100 hover:text-ink-800">
-              <x-heroicon-o-home class="h-5 w-5 shrink-0" />
+            <a href="{{ route('dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('dashboard') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}">
+              <x-heroicon-o-home class="h-[18px] w-[18px] shrink-0" />
               Dashboard
             </a>
           </li>
         </ul>
 
-        <div class="mt-6 mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-400">Layanan</div>
+        <div class="mt-6 mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-ink-400">Layanan</div>
         <ul class="space-y-0.5 text-sm font-medium">
-          <li><a href="{{ route('employee.directory') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('employee.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-users class="h-5 w-5 shrink-0" /> Kepegawaian</a></li>
-          <li><a href="{{ route('finance.dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('finance.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-banknotes class="h-5 w-5 shrink-0" /> Keuangan</a></li>
-          <li><a href="{{ route('performance.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('performance.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-chart-bar class="h-5 w-5 shrink-0" /> Kinerja Pegawai</a></li>
-          <li><a href="{{ route('asset.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('asset.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-cube class="h-5 w-5 shrink-0" /> BMN</a></li>
-          <li><a href="{{ route('supply.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('supply.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-building-office-2 class="h-5 w-5 shrink-0" /> Perlengkapan & Rumah Tangga</a></li>
-          <li><a href="{{ route('planning-legal.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('planning-legal.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-scale class="h-5 w-5 shrink-0" /> Perencanaan & Hukum</a></li>
-          <li><a href="{{ route('correspondence.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('correspondence.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-envelope class="h-5 w-5 shrink-0" /> Persuratan</a></li>
-          <li><a href="{{ route('archive.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('archive.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-archive-box class="h-5 w-5 shrink-0" /> Arsip</a></li>
-          <li><a href="{{ route('documentation.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('documentation.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-photo class="h-5 w-5 shrink-0" /> Dokumentasi</a></li>
+          <li><a href="{{ route('employee.directory') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('employee.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-users class="h-[18px] w-[18px] shrink-0" /> Kepegawaian</a></li>
+          <li><a href="{{ route('finance.dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('finance.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-banknotes class="h-[18px] w-[18px] shrink-0" /> Keuangan</a></li>
+          <li><a href="{{ route('performance.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('performance.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-chart-bar class="h-[18px] w-[18px] shrink-0" /> Kinerja Pegawai</a></li>
+          <li><a href="{{ route('asset.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('asset.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-cube class="h-[18px] w-[18px] shrink-0" /> BMN</a></li>
+          <li><a href="{{ route('supply.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('supply.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-building-office-2 class="h-[18px] w-[18px] shrink-0" /> Perlengkapan & Rumah Tangga</a></li>
+          <li><a href="{{ route('planning-legal.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('planning-legal.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-scale class="h-[18px] w-[18px] shrink-0" /> Perencanaan & Hukum</a></li>
+          <li><a href="{{ route('correspondence.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('correspondence.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-envelope class="h-[18px] w-[18px] shrink-0" /> Persuratan</a></li>
+          <li><a href="{{ route('archive.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('archive.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-archive-box class="h-[18px] w-[18px] shrink-0" /> Arsip</a></li>
+          <li><a href="{{ route('documentation.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('documentation.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-photo class="h-[18px] w-[18px] shrink-0" /> Dokumentasi</a></li>
         </ul>
 
-        <div class="mt-6 mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-400">Tools</div>
+        <div class="mt-6 mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-ink-400">Tools</div>
         <ul class="space-y-0.5 text-sm font-medium">
-          <li><a href="{{ route('generator.overtime') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('generator.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-document-duplicate class="h-5 w-5 shrink-0" /> BAGASTA Generator</a></li>
-          <li><a href="{{ route('document-center.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('document-center.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-folder class="h-5 w-5 shrink-0" /> Pusat Dokumen</a></li>
-          <li><a href="{{ route('agenda.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('agenda.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-calendar class="h-5 w-5 shrink-0" /> Agenda</a></li>
-          <li><a href="{{ route('announcement.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('announcement.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-megaphone class="h-5 w-5 shrink-0" /> Pengumuman</a></li>
-          <li><a href="{{ route('helpdesk.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('helpdesk.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-lifebuoy class="h-5 w-5 shrink-0" /> Helpdesk</a></li>
+          <li><a href="{{ route('generator.overtime') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('generator.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-document-duplicate class="h-[18px] w-[18px] shrink-0" /> BAGASTA Generator</a></li>
+          <li><a href="{{ route('document-center.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('document-center.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-folder class="h-[18px] w-[18px] shrink-0" /> Pusat Dokumen</a></li>
+          <li><a href="{{ route('agenda.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('agenda.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-calendar class="h-[18px] w-[18px] shrink-0" /> Agenda</a></li>
+          <li><a href="{{ route('announcement.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('announcement.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-megaphone class="h-[18px] w-[18px] shrink-0" /> Pengumuman</a></li>
+          <li><a href="{{ route('helpdesk.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('helpdesk.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-lifebuoy class="h-[18px] w-[18px] shrink-0" /> Helpdesk</a></li>
         </ul>
 
         @canany(['system.manage_users', 'system.manage_roles', 'system.manage_permissions', 'system.view_audit_log'])
-          <div class="mt-6 mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-ink-400">Sistem</div>
+          <div class="mt-6 mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-ink-400">Sistem</div>
           <ul class="space-y-0.5 text-sm font-medium">
-            <li><a href="{{ route('users.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('users.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-user-group class="h-5 w-5 shrink-0" /> Pengguna</a></li>
-            <li><a href="{{ route('roles.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('roles.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-key class="h-5 w-5 shrink-0" /> Role & Permission</a></li>
-            <li><a href="{{ route('audit-log.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('audit-log.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-clock class="h-5 w-5 shrink-0" /> Audit Log</a></li>
-            <li><a href="{{ route('settings.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 {{ request()->routeIs('settings.*') ? 'bg-surface-100 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-cog-6-tooth class="h-5 w-5 shrink-0" /> Pengaturan</a></li>
+            <li><a href="{{ route('users.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('users.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-user-group class="h-[18px] w-[18px] shrink-0" /> Pengguna</a></li>
+            <li><a href="{{ route('roles.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('roles.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-key class="h-[18px] w-[18px] shrink-0" /> Role & Permission</a></li>
+            <li><a href="{{ route('audit-log.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('audit-log.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-clock class="h-[18px] w-[18px] shrink-0" /> Audit Log</a></li>
+            <li><a href="{{ route('settings.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('settings.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-cog-6-tooth class="h-[18px] w-[18px] shrink-0" /> Pengaturan</a></li>
           </ul>
         @endcanany
       </nav>
@@ -134,9 +132,9 @@
               x-transition:leave-end="opacity-0 scale-95"
               class="absolute right-0 z-50 mt-2 w-56 origin-top-right rounded-xl border border-border-200 bg-white py-1 shadow-sm"
             >
-              <a href="#" class="flex items-center gap-2 px-3 py-2 text-sm text-ink-700 hover:bg-surface-100">
+              <span class="flex items-center gap-2 px-3 py-2 text-sm text-ink-400" aria-disabled="true">
                 <x-heroicon-o-user class="h-4 w-4 text-ink-400" /> Profil
-              </a>
+              </span>
               <form method="POST" action="{{ route('logout') }}">
                 @csrf
                 <button type="submit" class="flex w-full items-center gap-2 px-3 py-2 text-sm text-danger hover:bg-surface-100">
