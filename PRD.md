@@ -98,6 +98,15 @@ Dashboard personal dan dashboard pimpinan.
 - agenda kantor;
 - indikator administratif penting.
 
+**Dashboard Eksekutif (Perbaikan, Desember 2026):**
+- panel Pagu & Realisasi pada baris hero (pagu, sisa, persentase), ditampilkan hanya saat data anggaran tersedia;
+- rangkaian KPI utama di baris terlengkap: Pegawai Aktif, Arsip Digital, Template Aktif, Agenda Hari Ini, Entri Kinerja, Komposisi Pegawai;
+- baris utama dengan kolom kiri (Panel Komposisi Pegawai — PNS/PPPK/CPNS/Lainnya — plus Panel Akses Cepat 7 Modul Prioritas) dan kolom kanan (Panel Agenda Hari Ini — data riil dari `agenda_events` untuk hari ini, Panel Pengumuman Terbaru — data riil dari `announcements` yang terbit dan belum expired);
+- sapaan sambutan khusus pengguna (nama pegawai, jika tersedia);
+- tidak ada kemampuan grafik baru, tetap tanpa dependensi library tambahan;
+- data pegawai riil dari `Daftar Pegawai KONDISI MEI 2026.xls` (konversi ke xlsx, seeder baru `EmployeeMei2026Seeder`);
+- impor pegawai tidak membuat akun login baru (file tersebut tidak memiliki kolom email).
+
 ---
 
 ### 5.2 Kepegawaian
