@@ -479,3 +479,59 @@ Target utama:
 ## 8. Definition of Done BAGASTA 1.0
 
 BAGASTA 1.0 dianggap siap ketika seluruh modul blueprint tersedia, role dan permission berfungsi, dashboard transparansi anggaran dapat digunakan, lembar kerja triwulanan dapat diisi dan diekspor ke Word, arsip/dokumen terkelola, dan generator laporan lembur telah berjalan end-to-end.
+
+---
+
+## 9. Milestone Aksi Perubahan (Aditif — November 2026)
+
+Bagian ini ditambahkan berdasarkan dokumen **Milestone Bagasta** dari Kasubag dan menjadi acuan prioritas resmi pengembangan. Ketentuan pada bagian sebelumnya tetap berlaku; bagian ini mengatur urutan dan tenggat pelaksanaan.
+
+### 9.1 Jangka Pendek (9 November 2026 – 9 Januari 2027)
+
+Fokus: penuntasan fondasi sistem dan **7 modul layanan utama**.
+
+1. Dashboard Eksekutif
+2. Kepegawaian
+3. Keuangan (Transparansi Anggaran)
+4. Perencanaan dan Hukum
+5. Arsip Digital
+6. BAGASTA Generator
+7. Pusat Dokumen
+
+Kriteria keberhasilan:
+
+- ketujuh modul tersedia dan dapat diakses sesuai hak akses;
+- setiap modul memiliki konten informasi dan dokumen awal;
+- fitur utama berfungsi sesuai spesifikasi, termasuk unggah dokumen pada Arsip Digital serta template dan pembuatan dokumen otomatis pada BAGASTA Generator;
+- tersedia dokumentasi tangkapan layar setiap modul dan panduan penggunaan BAGASTA 1.0;
+- terlaksana uji coba internal, sosialisasi, dan perbaikan bug.
+
+| Tahap | Tanggal | Output |
+|---|---|---|
+| Tim efektif aksi perubahan | 9–13 Nov 2026 | SK tim, notulen rapat |
+| Rencana kerja & anggaran | 16–17 Nov 2026 | Rencana kerja tim |
+| Identifikasi kebutuhan sistem & basis data | 18–20 Nov 2026 | Dokumen analisis 7 modul |
+| SOP & pangkalan data | 23–27 Nov 2026 | Master berkas, draft SOP |
+| Pembangunan portal 1.0 | 30 Nov – 15 Des 2026 | Portal 7 modul + konten + panduan teknis |
+| Uji coba internal & sosialisasi | 16–17 Des 2026 | Laporan uji coba, dokumentasi |
+| Uji operasional & perbaikan bug | 18–25 Des 2026 | Sistem stabil |
+| Monitoring & laporan akhir | 28 Des 2026 – 9 Jan 2027 | Laporan Aksi Perubahan |
+
+**Tenggat fungsional pengembangan: 13 Desember 2026.**
+
+### 9.2 Jangka Menengah (Januari – Juni 2027)
+
+- Integrasi penuh 10 modul pendukung: Kinerja Pegawai, BMN, Perlengkapan & Rumah Tangga, Persuratan, Dokumentasi Kegiatan, Agenda Kantor, Pengumuman, Helpdesk Internal, Global Search, Audit Log.
+- Digitalisasi pengisian Lembar Kerja Kinerja Triwulanan tahun 2027 oleh seluruh Ketua Tim (April 2027).
+- Survei indeks kepuasan pegawai semester pertama tahun 2027 (Mei–Juni 2027).
+
+### 9.3 Jangka Panjang (Juli 2027 – Desember 2028)
+
+- Audit internal berkala kepatuhan kearsipan digital.
+- Diseminasi dan replikasi modul ke BPS Kabupaten/Kota lain di Sumatera Utara.
+
+### 9.4 Dampak pada Prioritas Implementasi
+
+- Pekerjaan redesign tampilan menyeluruh ditunda sampai BAGASTA 1.0 dinyatakan selesai; redesign hanya diterapkan pada halaman yang dibangun ulang dalam 7 modul prioritas.
+- Modul di luar 7 prioritas tetap dipertahankan, tetapi penyempurnaannya masuk jangka menengah.
+- Ketersediaan data anggaran, dokumen kepegawaian, arsip, dan template dokumen menjadi prasyarat konten awal dan harus disediakan oleh unit terkait.
