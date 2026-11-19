@@ -268,7 +268,7 @@ class PerformanceIndex extends Component
     public function saveEntry(): void
     {
         $teamLeaderId = (int) auth()->user()->employee_id;
-        $userId = auth()->id() ? (int) auth()->id() : null;
+        $userId = auth()->user()->getKey();
 
         $this->validate([
             'formTargetId' => 'required',

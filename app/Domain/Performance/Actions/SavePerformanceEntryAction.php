@@ -101,7 +101,7 @@ class SavePerformanceEntryAction
                         'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
                         'extension' => strtolower($file->getClientOriginalExtension()),
                         'size_bytes' => $file->getSize() ?? 0,
-                        'uploaded_by' => $userId ?? auth()->id(),
+                        'uploaded_by' => $userId ?? auth()->user()?->getKey(),
                     ]);
 
                     $entry->evidences()->create([

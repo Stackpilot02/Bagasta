@@ -99,7 +99,7 @@ class SupplyIndex extends Component
             'employee_id' => $this->employeeId ?: null,
             'reference' => $this->reference ?: null,
             'notes' => $this->notes ?: null,
-            'created_by' => auth()->id(),
+            'created_by' => auth()->user()->getKey(),
         ]);
 
         $this->closeForm();

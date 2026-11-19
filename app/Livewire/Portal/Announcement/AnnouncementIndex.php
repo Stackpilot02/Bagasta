@@ -32,7 +32,7 @@ class AnnouncementIndex extends Component
             'priority' => $data['priority'],
             'publish_at' => now(),
             'expires_at' => $data['expiresAt'] ?: null,
-            'created_by' => auth()->id(),
+            'created_by' => auth()->user()->getKey(),
         ]);
 
         $this->reset('title', 'body', 'expiresAt');
