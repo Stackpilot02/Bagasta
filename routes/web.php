@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function () {
     Route::get('helpdesk', HelpdeskIndex::class)->name('helpdesk.index');
     Route::get('dokumentasi', DocumentationIndex::class)->name('documentation.index');
     Route::get('pusat-dokumen', DocumentCenterIndex::class)->name('document-center.index');
+    Route::get('pusat-dokumen/{template}/download', [FileDownloadController::class, 'documentTemplate'])->name('document-center.download');
     Route::get('generator/lembur', OvertimeReportGenerator::class)->name('generator.overtime');
     Route::get('search', GlobalSearch::class)->name('search.global');
     Route::get('audit-log', AuditLogIndex::class)->name('audit-log.index');

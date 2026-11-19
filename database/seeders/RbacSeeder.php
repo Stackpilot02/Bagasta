@@ -84,8 +84,8 @@ class RbacSeeder extends Seeder
             'Admin BMN' => array_values(array_unique([...$pegawai, 'bmn.view', 'bmn.manage'])),
             'Admin Perlengkapan/Rumah Tangga' => array_values(array_unique([...$pegawai, 'perlengkapan.view', 'perlengkapan.manage'])),
             'Admin Perencanaan & Hukum' => array_values(array_unique([...$pegawai, 'perencanaan_hukum.view', 'perencanaan_hukum.manage'])),
-            'Admin Persuratan/Arsip' => array_values(array_unique([...$pegawai, 'persuratan.manage', 'arsip.delete', 'arsip.manage'])),
-            'Admin Dokumentasi' => array_values(array_unique([...$pegawai, 'dokumentasi.manage'])),
+            'Admin Persuratan/Arsip' => array_values(array_unique([...$pegawai, 'persuratan.manage', 'arsip.delete', 'arsip.manage', 'generator.manage'])),
+            'Admin Dokumentasi' => array_values(array_unique([...$pegawai, 'dokumentasi.manage', 'generator.manage'])),
             'Pimpinan' => [
                 'pegawai.view',
                 'keuangan.view',
