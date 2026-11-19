@@ -215,6 +215,7 @@
             <th class="px-6 py-3.5">Jabatan</th>
             <th class="px-6 py-3.5">Pangkat / Gol.</th>
             <th class="px-6 py-3.5">Kontak</th>
+            <th class="px-6 py-3.5 text-right">Aksi</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-border-200 bg-white">
@@ -245,10 +246,17 @@
                 <div>{{ $emp->email ?? '-' }}</div>
                 <div class="text-ink-400">{{ $emp->phone ?? '' }}</div>
               </td>
+              <td class="px-6 py-4 text-right">
+                @can('pegawai.manage')
+                  <button type="button" wire:click="openDocuments({{ $emp->id }})" class="inline-flex items-center gap-1.5 rounded-lg border border-border-200 bg-white px-2.5 py-1.5 text-xs font-medium text-ink-700 transition-colors hover:bg-surface-100 hover:text-primary-700">
+                    <x-heroicon-o-folder-open class="h-3.5 w-3.5" /> Dokumen
+                  </button>
+                @endcan
+              </td>
             </tr>
           @empty
             <tr>
-              <td colspan="6" class="px-6 py-12 text-center text-sm text-ink-400">
+              <td colspan="7" class="px-6 py-12 text-center text-sm text-ink-400">
                 Tidak ada data pegawai yang cocok dengan kriteria pencarian.
               </td>
             </tr>
@@ -260,4 +268,96 @@
       {{ $this->employees->links() }}
     </div>
   </div>
+
+  @if($showDocuments)
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900/40 backdrop-blur-sm" wire:click.self="closeDocuments">
+      <div class="flex min-h-full items-center justify-center p-4">
+        <div class="relative w-full max-w-2xl rounded-2xl border border-border-200 bg-white p-6 shadow-2xl">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <h2 class="text-lg font-semibold text-ink-900">Dokumen Pegawai</h2>
+              <p class="mt-1 text-sm text-ink-500">{{ $this->documentEmployee?->name }} &middot; {{ $this->documentEmployee?->nip }}</p>
+            </div>
+            <button type="button" wire:click="closeDocuments" class="rounded-lg p-1.5 text-ink-400 hover:bg-surface-100 hover:text-ink-700">
+              <x-heroicon-o-x-mark class="h-5 w-5" />
+            </button>
+          </div>
+
+          <div class="mt-4 overflow-hidden rounded-xl border border-border-200">
+            <table class="min-w-full divide-y divide-border-200 text-sm text-left">
+              <thead class="bg-surface-100 text-xs font-semibold text-ink-600">
+                <tr>
+                  <th class="px-4 py-2.5">Jenis</th>
+                  <th class="px-4 py-2.5">Nomor</th>
+                  <th class="px-4 py-2.5">Tanggal</th>
+                  <th class="px-4 py-2.5">Masa Berlaku</th>
+                  <th class="px-4 py-2.5 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-200 bg-white">
+                @forelse($this->documents as $document)
+                  <tr>
+                    <td class="px-4 py-2.5 font-medium text-ink-900">{{ $document->document_type }}</td>
+                    <td class="px-4 py-2.5 text-ink-600">{{ $document->document_number ?? '-' }}</td>
+                    <td class="px-4 py-2.5 text-ink-600">{{ $document->document_date?->format('d/m/Y') ?? '-' }}</td>
+                    <td class="px-4 py-2.5 text-ink-600">{{ $document->valid_until?->format('d/m/Y') ?? '-' }}</td>
+                    <td class="px-4 py-2.5 text-right">
+                      <div class="flex items-center justify-end gap-2">
+                        <a href="{{ route('files.download', $document->file) }}" class="rounded-lg border border-border-200 px-2 py-1 text-xs font-medium text-ink-700 hover:bg-surface-100">Unduh</a>
+                        <button type="button" wire:click="deleteDocument({{ $document->id }})" wire:confirm="Hapus dokumen ini?" class="rounded-lg border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Hapus</button>
+                      </div>
+                    </td>
+                  </tr>
+                @empty
+                  <tr>
+                    <td colspan="5" class="px-4 py-8 text-center text-sm text-ink-400">Belum ada dokumen untuk pegawai ini.</td>
+                  </tr>
+                @endforelse
+              </tbody>
+            </table>
+          </div>
+
+          <form wire:submit="saveDocument" class="mt-5 space-y-3 border-t border-border-200 pt-5">
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label class="mb-1 block text-xs font-medium text-ink-500">Jenis Dokumen *</label>
+                <input type="text" wire:model="documentType" placeholder="Contoh: SK, KTP, Ijazah" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                @error('documentType') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+              </div>
+              <div>
+                <label class="mb-1 block text-xs font-medium text-ink-500">Nomor Dokumen</label>
+                <input type="text" wire:model="documentNumber" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                @error('documentNumber') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+              </div>
+              <div>
+                <label class="mb-1 block text-xs font-medium text-ink-500">Tanggal Dokumen</label>
+                <input type="date" wire:model="documentDate" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                @error('documentDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+              </div>
+              <div>
+                <label class="mb-1 block text-xs font-medium text-ink-500">Masa Berlaku</label>
+                <input type="date" wire:model="validUntil" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                @error('validUntil') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+              </div>
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Catatan</label>
+              <textarea wire:model="documentNotes" rows="2" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
+              @error('documentNotes') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Berkas (PDF, JPG, PNG, DOC/DOCX, maks 10 MB) *</label>
+              <input type="file" wire:model="documentFile" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+              <div wire:loading wire:target="documentFile" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
+              @error('documentFile') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <div class="flex items-center justify-end gap-2">
+              <button type="button" wire:click="closeDocuments" class="rounded-lg border border-border-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100">Tutup</button>
+              <button type="submit" class="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800">Simpan Dokumen</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  @endif
 </div>

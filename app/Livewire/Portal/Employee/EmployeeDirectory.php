@@ -3,19 +3,41 @@
 namespace App\Livewire\Portal\Employee;
 
 use App\Domain\Employee\Models\Employee;
+use App\Domain\Employee\Models\EmployeeDocument;
 use App\Domain\Employee\Models\Team;
+use App\Domain\Shared\Models\File;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 class EmployeeDirectory extends Component
 {
+    use WithFileUploads;
     use WithPagination;
 
     public string $search = '';
 
     public ?int $teamId = null;
+
+    public bool $showDocuments = false;
+
+    public ?int $documentEmployeeId = null;
+
+    public string $documentType = '';
+
+    public ?string $documentNumber = null;
+
+    public ?string $documentDate = null;
+
+    public ?string $validUntil = null;
+
+    public ?string $documentNotes = null;
+
+    public $documentFile;
 
     protected $queryString = ['search', 'teamId'];
 
@@ -72,6 +94,102 @@ class EmployeeDirectory extends Component
             ->paginate(15);
     }
 
+    public function getDocumentEmployeeProperty(): ?Employee
+    {
+        if (! $this->documentEmployeeId) {
+            return null;
+        }
+
+        return Employee::find($this->documentEmployeeId);
+    }
+
+    public function getDocumentsProperty()
+    {
+        if (! $this->documentEmployeeId) {
+            return collect();
+        }
+
+        return EmployeeDocument::query()
+            ->with('file')
+            ->where('employee_id', $this->documentEmployeeId)
+            ->orderByDesc('document_date')
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    public function openDocuments(int $employeeId): void
+    {
+        Employee::findOrFail($employeeId);
+
+        $this->resetDocumentForm();
+        $this->documentEmployeeId = $employeeId;
+        $this->showDocuments = true;
+    }
+
+    public function closeDocuments(): void
+    {
+        $this->showDocuments = false;
+        $this->resetDocumentForm();
+    }
+
+    public function saveDocument(): void
+    {
+        abort_unless(auth()->user()->hasPermissionTo('pegawai.manage'), 403, 'Akses ditolak.');
+
+        $this->validate([
+            'documentEmployeeId' => 'required|integer|exists:employees,id',
+            'documentType' => 'required|string|max:100',
+            'documentNumber' => 'nullable|string|max:100',
+            'documentDate' => 'nullable|date',
+            'validUntil' => 'nullable|date|after_or_equal:documentDate',
+            'documentNotes' => 'nullable|string|max:1000',
+            'documentFile' => 'required|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
+        ]);
+
+        $storagePath = $this->documentFile->store('employee-documents', 'local');
+
+        $file = File::create([
+            'uuid' => (string) Str::uuid(),
+            'original_name' => $this->documentFile->getClientOriginalName(),
+            'storage_disk' => 'local',
+            'storage_path' => $storagePath,
+            'mime_type' => $this->documentFile->getMimeType() ?? 'application/octet-stream',
+            'extension' => strtolower($this->documentFile->getClientOriginalExtension()),
+            'size_bytes' => $this->documentFile->getSize() ?? 0,
+            'uploaded_by' => auth()->user()->getKey(),
+        ]);
+
+        EmployeeDocument::create([
+            'employee_id' => $this->documentEmployeeId,
+            'document_type' => $this->documentType,
+            'document_number' => $this->documentNumber ?: null,
+            'document_date' => $this->documentDate ?: null,
+            'valid_until' => $this->validUntil ?: null,
+            'file_id' => $file->id,
+            'notes' => $this->documentNotes ?: null,
+        ]);
+
+        $this->resetDocumentForm();
+        $this->dispatch('toast', message: 'Dokumen pegawai berhasil disimpan.');
+    }
+
+    public function deleteDocument(int $id): void
+    {
+        abort_unless(auth()->user()->hasPermissionTo('pegawai.manage'), 403, 'Akses ditolak.');
+
+        $document = EmployeeDocument::with('file')->findOrFail($id);
+        $file = $document->file;
+
+        $document->delete();
+
+        if ($file) {
+            Storage::disk($file->storage_disk)->delete($file->storage_path);
+            $file->delete();
+        }
+
+        $this->dispatch('toast', message: 'Dokumen pegawai berhasil dihapus.');
+    }
+
     public function render(): View
     {
         return view('livewire.portal.employee.employee-directory')
@@ -79,5 +197,16 @@ class EmployeeDirectory extends Component
                 'title' => 'Direktori Pegawai',
                 'subtitle' => 'Data induk pegawai BPS Kabupaten Padang Lawas',
             ]);
+    }
+
+    private function resetDocumentForm(): void
+    {
+        $this->documentType = '';
+        $this->documentNumber = null;
+        $this->documentDate = null;
+        $this->validUntil = null;
+        $this->documentNotes = null;
+        $this->documentFile = null;
+        $this->resetErrorBag();
     }
 }
