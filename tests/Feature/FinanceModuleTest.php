@@ -13,6 +13,8 @@ use App\Domain\Finance\Services\BudgetSummaryService;
 use App\Livewire\Portal\Finance\FinanceDashboard;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\PermissionRegistrar;
@@ -210,5 +212,33 @@ class FinanceModuleTest extends TestCase
         $summary = (new BudgetSummaryService)->getSummaryForYear(2026);
         $this->assertSame(75_000_000.0, $summary['total_realizations']);
         $this->assertSame(35_000_000.0, $summary['remaining_budget']);
+    }
+
+    public function test_revision_can_be_saved_with_document(): void
+    {
+        $this->createBudgetDataset();
+        Storage::fake('local');
+
+        $admin = User::factory()->create(['username' => 'finance_admin']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        Permission::findOrCreate('keuangan.manage', 'web');
+        $admin->givePermissionTo('keuangan.manage');
+
+        $activity = BudgetActivity::first();
+
+        Livewire::actingAs($admin)->test(FinanceDashboard::class)
+            ->call('openRevisionModal')
+            ->set('revisionActivityId', (string) $activity->id)
+            ->set('revisionDate', now()->addDays(2)->toDateString())
+            ->set('revisionTitle', 'Revisi Anggaran TW IV')
+            ->set('revisionAmount', '1000000')
+            ->set('revisionDocument', UploadedFile::fake()->create('revisi.pdf', 200, 'application/pdf'))
+            ->call('submitRevision')
+            ->assertHasNoErrors();
+
+        $revision = BudgetRevision::where('title', 'Revisi Anggaran TW IV')->firstOrFail();
+
+        $this->assertNotNull($revision->document_file_id);
+        Storage::disk('local')->assertExists($revision->documentFile->storage_path);
     }
 }
