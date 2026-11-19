@@ -67,6 +67,11 @@
                       Unduh
                     </a>
                   @endif
+                  @can('arsip.manage')
+                    <button type="button" wire:click="openEdit({{ $arc->id }})" class="inline-flex items-center gap-1 rounded border border-border-200 px-2.5 py-1 text-xs font-medium text-ink-700 hover:bg-surface-100">
+                      Edit
+                    </button>
+                  @endcan
                   @canany(['arsip.delete', 'arsip.manage'])
                     <button type="button" wire:click="delete({{ $arc->id }})" onclick="return confirm('Hapus arsip ini?')" class="p-1 text-red-500 hover:text-red-700">
                       <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -94,7 +99,7 @@
   <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900/40 backdrop-blur-sm" wire:click.self="closeForm">
     <div class="flex min-h-full items-center justify-center p-4">
       <div class="relative w-full max-w-lg rounded-2xl border border-border-200 bg-white p-6 shadow-2xl">
-        <h2 class="mb-4 text-lg font-semibold text-ink-900">Upload Arsip Baru</h2>
+        <h2 class="mb-4 text-lg font-semibold text-ink-900">{{ $editingId ? 'Ubah Arsip' : 'Upload Arsip Baru' }}</h2>
         <form wire:submit="save" class="space-y-4">
           <div>
             <label class="block text-xs font-medium text-ink-500">Kategori *</label>
@@ -124,8 +129,10 @@
             <textarea wire:model="description" rows="2" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
           </div>
           <div>
-            <label class="block text-xs font-medium text-ink-500">File Dokumen *</label>
-            <input type="file" wire:model="fileUpload" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" required />
+            <label class="block text-xs font-medium text-ink-500">File Dokumen {{ $editingId ? '(kosongkan bila tidak diganti)' : '*' }}</label>
+            <input type="file" wire:model="fileUpload" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.zip" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+            <div wire:loading wire:target="fileUpload" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
+            @error('fileUpload') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
           </div>
           <div class="flex justify-end gap-3 pt-4 border-t border-border-200">
             <button type="button" wire:click="closeForm" class="rounded-lg border px-4 py-2 text-sm text-ink-700">Batal</button>

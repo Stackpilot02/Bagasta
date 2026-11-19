@@ -1,0 +1,105 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Archive\Models\Archive;
+use App\Domain\Archive\Models\ArchiveCategory;
+use App\Domain\Shared\Models\File;
+use App\Livewire\Portal\Archive\ArchiveIndex;
+use App\Models\User;
+use Database\Seeders\RbacSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ArchiveManagementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected User $manager;
+
+    protected ArchiveCategory $category;
+
+    protected Archive $archive;
+
+    protected string $oldPath;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->seed(RbacSeeder::class);
+        Storage::fake('local');
+
+        $this->manager = User::factory()->create(['username' => 'admin_arsip']);
+        $this->manager->assignRole('Admin Persuratan/Arsip');
+
+        $this->category = ArchiveCategory::create(['code' => 'UMUM', 'name' => 'Umum']);
+
+        $this->oldPath = 'archives/lama.pdf';
+        Storage::disk('local')->put($this->oldPath, 'dummy');
+
+        $file = File::create([
+            'uuid' => (string) Str::uuid(),
+            'original_name' => 'lama.pdf',
+            'storage_disk' => 'local',
+            'storage_path' => $this->oldPath,
+            'mime_type' => 'application/pdf',
+            'extension' => 'pdf',
+            'size_bytes' => 5,
+            'uploaded_by' => $this->manager->id,
+        ]);
+
+        $this->archive = Archive::create([
+            'archive_category_id' => $this->category->id,
+            'title' => 'Arsip Lama',
+            'document_number' => '001/2026',
+            'file_id' => $file->id,
+            'created_by' => $this->manager->id,
+        ]);
+    }
+
+    public function test_manager_can_edit_archive_and_replace_file(): void
+    {
+        Livewire::actingAs($this->manager)->test(ArchiveIndex::class)
+            ->call('openEdit', $this->archive->id)
+            ->set('title', 'Judul Arsip Baru')
+            ->set('fileUpload', UploadedFile::fake()->create('baru.pdf', 100, 'application/pdf'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('archives', [
+            'id' => $this->archive->id,
+            'title' => 'Judul Arsip Baru',
+        ]);
+        Storage::disk('local')->assertMissing($this->oldPath);
+        Storage::disk('local')->assertExists($this->archive->fresh()->file->storage_path);
+    }
+
+    public function test_delete_archive_removes_file_from_disk(): void
+    {
+        $path = $this->archive->file->storage_path;
+
+        Livewire::actingAs($this->manager)->test(ArchiveIndex::class)
+            ->call('delete', $this->archive->id);
+
+        $this->assertDatabaseMissing('archives', ['id' => $this->archive->id]);
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_archive_rejects_executable_file(): void
+    {
+        Livewire::actingAs($this->manager)->test(ArchiveIndex::class)
+            ->call('openCreate')
+            ->set('formCategoryId', $this->category->id)
+            ->set('title', 'Arsip Berbahaya')
+            ->set('fileUpload', UploadedFile::fake()->create('virus.exe', 100, 'application/x-msdownload'))
+            ->call('save')
+            ->assertHasErrors('fileUpload');
+
+        $this->assertDatabaseCount('archives', 1);
+    }
+}
