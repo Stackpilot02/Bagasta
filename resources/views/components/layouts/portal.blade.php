@@ -47,24 +47,52 @@
 
         <div class="mt-6 mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-ink-400">Layanan</div>
         <ul class="space-y-0.5 text-sm font-medium">
+          @canany(['pegawai.view', 'pegawai.manage'])
           <li><a href="{{ route('employee.directory') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('employee.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-users class="h-[18px] w-[18px] shrink-0" /> Kepegawaian</a></li>
+          @endcanany
+          @can('keuangan.view')
           <li><a href="{{ route('finance.dashboard') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('finance.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-banknotes class="h-[18px] w-[18px] shrink-0" /> Keuangan</a></li>
+          @endcan
+          @canany(['kinerja.view_own', 'kinerja.view_all'])
           <li><a href="{{ route('performance.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('performance.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-chart-bar class="h-[18px] w-[18px] shrink-0" /> Kinerja Pegawai</a></li>
+          @endcanany
+          @can('bmn.view')
           <li><a href="{{ route('asset.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('asset.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-cube class="h-[18px] w-[18px] shrink-0" /> BMN</a></li>
+          @endcan
+          @can('perlengkapan.view')
           <li><a href="{{ route('supply.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('supply.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-building-office-2 class="h-[18px] w-[18px] shrink-0" /> Perlengkapan & Rumah Tangga</a></li>
+          @endcan
+          @can('perencanaan_hukum.view')
           <li><a href="{{ route('planning-legal.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('planning-legal.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-scale class="h-[18px] w-[18px] shrink-0" /> Perencanaan & Hukum</a></li>
+          @endcan
+          @canany(['persuratan.view', 'persuratan.manage'])
           <li><a href="{{ route('correspondence.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('correspondence.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-envelope class="h-[18px] w-[18px] shrink-0" /> Persuratan</a></li>
+          @endcanany
+          @can('arsip.view')
           <li><a href="{{ route('archive.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('archive.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-archive-box class="h-[18px] w-[18px] shrink-0" /> Arsip</a></li>
+          @endcan
+          @can('dokumentasi.view')
           <li><a href="{{ route('documentation.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('documentation.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-photo class="h-[18px] w-[18px] shrink-0" /> Dokumentasi</a></li>
+          @endcan
         </ul>
 
         <div class="mt-6 mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-ink-400">Tools</div>
         <ul class="space-y-0.5 text-sm font-medium">
+          @can('generator.use')
           <li><a href="{{ route('generator.overtime') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('generator.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-document-duplicate class="h-[18px] w-[18px] shrink-0" /> BAGASTA Generator</a></li>
+          @endcan
+          @canany(['generator.use', 'generator.manage'])
           <li><a href="{{ route('document-center.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('document-center.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-folder class="h-[18px] w-[18px] shrink-0" /> Pusat Dokumen</a></li>
+          @endcanany
+          @can('agenda.view')
           <li><a href="{{ route('agenda.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('agenda.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-calendar class="h-[18px] w-[18px] shrink-0" /> Agenda</a></li>
+          @endcan
+          @can('pengumuman.view')
           <li><a href="{{ route('announcement.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('announcement.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-megaphone class="h-[18px] w-[18px] shrink-0" /> Pengumuman</a></li>
+          @endcan
+          @can('helpdesk.view')
           <li><a href="{{ route('helpdesk.index') }}" class="flex items-center gap-3 rounded-lg px-3 py-2 transition-colors duration-150 {{ request()->routeIs('helpdesk.*') ? 'bg-primary-50 font-semibold text-primary-700' : 'text-ink-600 hover:bg-surface-100 hover:text-ink-800' }}"><x-heroicon-o-lifebuoy class="h-[18px] w-[18px] shrink-0" /> Helpdesk</a></li>
+          @endcan
         </ul>
 
         @canany(['system.manage_users', 'system.manage_roles', 'system.manage_permissions', 'system.view_audit_log'])
