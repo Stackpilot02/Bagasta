@@ -4,6 +4,7 @@ namespace App\Livewire\Portal\Employee;
 
 use App\Domain\Employee\Models\Employee;
 use App\Domain\Employee\Models\EmployeeDocument;
+use App\Domain\Employee\Models\SimpegImport;
 use App\Domain\Employee\Models\Team;
 use App\Domain\Shared\Models\File;
 use Illuminate\Contracts\View\View;
@@ -22,6 +23,8 @@ class EmployeeDirectory extends Component
     public string $search = '';
 
     public ?int $teamId = null;
+
+    public ?int $selectedImportId = null;
 
     public bool $showDocuments = false;
 
@@ -115,6 +118,55 @@ class EmployeeDirectory extends Component
             ->orderByDesc('document_date')
             ->orderByDesc('id')
             ->get();
+    }
+
+    public function getSimpegImportsProperty()
+    {
+        if (! auth()->user()->hasPermissionTo('pegawai.manage')) {
+            return collect();
+        }
+
+        return SimpegImport::query()
+            ->orderByDesc('id')
+            ->limit(10)
+            ->get();
+    }
+
+    public function getSelectedImportProperty(): ?SimpegImport
+    {
+        if (! $this->selectedImportId || ! auth()->user()->hasPermissionTo('pegawai.manage')) {
+            return null;
+        }
+
+        return SimpegImport::find($this->selectedImportId);
+    }
+
+    public function getSelectedImportIssuesProperty()
+    {
+        if (! $this->selectedImport) {
+            return collect();
+        }
+
+        return $this->selectedImport->issues()
+            ->orderBy('id')
+            ->paginate(10, ['*'], 'issuePage');
+    }
+
+    public function viewImportIssues(int $importId): void
+    {
+        abort_unless(auth()->user()->hasPermissionTo('pegawai.manage'), 403, 'Akses ditolak.');
+
+        SimpegImport::findOrFail($importId);
+        $this->selectedImportId = $importId;
+        $this->resetPage('issuePage');
+    }
+
+    public function closeImportIssues(): void
+    {
+        abort_unless(auth()->user()->hasPermissionTo('pegawai.manage'), 403, 'Akses ditolak.');
+
+        $this->selectedImportId = null;
+        $this->resetPage('issuePage');
     }
 
     public function openDocuments(int $employeeId): void

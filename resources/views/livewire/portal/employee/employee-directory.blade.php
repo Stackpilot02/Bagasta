@@ -61,6 +61,106 @@
     </div>
   </div>
 
+  @can('pegawai.manage')
+    <section class="overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
+      <div class="border-b border-border-200 px-5 py-4">
+        <h2 class="font-bold text-ink-900">Riwayat Sinkronisasi SIMPEG</h2>
+        <p class="mt-1 text-xs text-ink-500">Ringkasan pengambilan data dan record yang perlu diperiksa.</p>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-border-200 text-left text-sm">
+          <thead class="bg-surface-100 text-xs font-semibold text-ink-600">
+            <tr>
+              <th class="px-5 py-3">Waktu</th>
+              <th class="px-5 py-3">Batch ID</th>
+              <th class="px-5 py-3">Status</th>
+              <th class="px-5 py-3">Record</th>
+              <th class="px-5 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border-200">
+            @forelse($this->simpegImports as $import)
+              <tr>
+                <td class="whitespace-nowrap px-5 py-3 text-ink-600">
+                  {{ $import->completed_at?->format('d/m/Y H:i') ?? $import->started_at?->format('d/m/Y H:i') ?? '-' }}
+                </td>
+                <td class="px-5 py-3 font-mono text-xs text-ink-600">{{ $import->batch_id }}</td>
+                <td class="px-5 py-3">
+                  @if($import->status === 'completed_with_issues')
+                    <span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">Selesai, perlu pemeriksaan</span>
+                  @elseif($import->status === 'completed')
+                    <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Selesai</span>
+                  @else
+                    <span class="rounded-full bg-surface-100 px-2.5 py-1 text-xs font-medium text-ink-600">Sedang diproses</span>
+                  @endif
+                </td>
+                <td class="whitespace-nowrap px-5 py-3 text-ink-600">
+                  {{ $import->updated_records }} diperbarui · {{ $import->issue_records }} bermasalah
+                </td>
+                <td class="px-5 py-3 text-right">
+                  @if($import->issue_records > 0)
+                    <button type="button" wire:click="viewImportIssues({{ $import->id }})" class="rounded-lg border border-border-200 px-3 py-1.5 text-xs font-medium text-ink-700 transition-colors hover:bg-surface-100">
+                      Periksa data
+                    </button>
+                  @else
+                    <span class="text-xs text-ink-400">Tidak ada issue</span>
+                  @endif
+                </td>
+              </tr>
+            @empty
+              <tr>
+                <td colspan="5" class="px-5 py-8 text-center text-sm text-ink-400">Belum ada riwayat sinkronisasi SIMPEG.</td>
+              </tr>
+            @endforelse
+          </tbody>
+        </table>
+      </div>
+
+      @if($this->selectedImport)
+        <div class="border-t border-border-200 bg-surface-100/50 p-5">
+          <div class="mb-3 flex items-start justify-between gap-4">
+            <div>
+              <h3 class="font-semibold text-ink-900">Record yang perlu diperiksa</h3>
+              <p class="mt-1 break-all font-mono text-xs text-ink-500">{{ $this->selectedImport->batch_id }}</p>
+            </div>
+            <button type="button" wire:click="closeImportIssues" class="rounded-lg border border-border-200 bg-white px-3 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-100">Tutup</button>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-border-200 bg-white">
+            <table class="min-w-full divide-y divide-border-200 text-left text-sm">
+              <thead class="bg-surface-100 text-xs font-semibold text-ink-600">
+                <tr>
+                  <th class="px-4 py-2.5">NIP</th>
+                  <th class="px-4 py-2.5">Field</th>
+                  <th class="px-4 py-2.5">Nilai dari SIMPEG</th>
+                  <th class="px-4 py-2.5">Alasan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-200">
+                @forelse($this->selectedImportIssues as $issue)
+                  <tr>
+                    <td class="whitespace-nowrap px-4 py-2.5 font-mono text-xs text-ink-600">{{ $issue->nip ?? '-' }}</td>
+                    <td class="px-4 py-2.5 text-ink-700">{{ $issue->field }}</td>
+                    <td class="px-4 py-2.5 text-ink-700">{{ $issue->received_value ?? '-' }}</td>
+                    <td class="px-4 py-2.5 text-ink-600">{{ $issue->reason }}</td>
+                  </tr>
+                @empty
+                  <tr>
+                    <td colspan="4" class="px-4 py-6 text-center text-sm text-ink-400">Tidak ada detail issue pada batch ini.</td>
+                  </tr>
+                @endforelse
+              </tbody>
+            </table>
+          </div>
+          @if($this->selectedImportIssues instanceof \Illuminate\Contracts\Pagination\Paginator)
+            <div class="mt-3">{{ $this->selectedImportIssues->links() }}</div>
+          @endif
+        </div>
+      @endif
+    </section>
+  @endcan
+
   @once
   <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -214,6 +314,9 @@
             <th class="px-6 py-3.5">Tim / Unit</th>
             <th class="px-6 py-3.5">Jabatan</th>
             <th class="px-6 py-3.5">Pangkat / Gol.</th>
+            <th class="px-6 py-3.5">TMT Pangkat</th>
+            <th class="px-6 py-3.5">KGB Berikutnya</th>
+            <th class="px-6 py-3.5">Perkiraan Pensiun</th>
             <th class="px-6 py-3.5">Kontak</th>
             <th class="px-6 py-3.5 text-right">Aksi</th>
           </tr>
@@ -242,6 +345,9 @@
                   -
                 @endif
               </td>
+              <td class="whitespace-nowrap px-6 py-4 text-ink-600">{{ $emp->rank_start_date?->format('d/m/Y') ?? '-' }}</td>
+              <td class="whitespace-nowrap px-6 py-4 text-ink-600">{{ $emp->next_salary_review_date?->format('d/m/Y') ?? '-' }}</td>
+              <td class="whitespace-nowrap px-6 py-4 text-ink-600">{{ $emp->retirement_date?->format('d/m/Y') ?? '-' }}</td>
               <td class="px-6 py-4 text-ink-600 text-xs">
                 <div>{{ $emp->email ?? '-' }}</div>
                 <div class="text-ink-400">{{ $emp->phone ?? '' }}</div>
@@ -256,7 +362,7 @@
             </tr>
           @empty
             <tr>
-              <td colspan="7" class="px-6 py-12 text-center text-sm text-ink-400">
+              <td colspan="10" class="px-6 py-12 text-center text-sm text-ink-400">
                 Tidak ada data pegawai yang cocok dengan kriteria pencarian.
               </td>
             </tr>
