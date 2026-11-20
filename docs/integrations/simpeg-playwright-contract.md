@@ -49,6 +49,7 @@ NIK, alamat, rekening, password, cookie, token sesi SIMPEG, dan informasi lain d
 - Gunakan HTTPS dan header `Authorization: Bearer <token integrasi>`.
 - `batch_id` yang sama digunakan kembali untuk retry dari batch yang sama.
 - `records` harus berupa array. Baris tanpa NIP atau dengan tanggal tidak valid menjadi issue baris; request malformed atau tanpa batch ID ditolak.
+- Batas awal jumlah record per request adalah 500; batas runtime dapat diatur melalui `SIMPEG_IMPORT_MAX_RECORDS`.
 - Data master (`team`, `position`, `rank`, `grade`) dicocokkan ke master BAGASTA. Nilai yang tidak cocok atau ambigu menjadi issue; integrasi tidak membuat master baru.
 - Record dicocokkan berdasarkan NIP. NIP yang belum ada menjadi issue; integrasi tidak membuat pegawai baru dan tidak membuat akun login.
 - Hanya field yang hadir dan bernilai non-kosong yang diperbarui. Nilai kosong/tidak hadir tidak menghapus data BAGASTA.

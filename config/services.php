@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'simpeg' => [
+        'token' => env('SIMPEG_IMPORT_TOKEN'),
+        'max_records' => env('SIMPEG_IMPORT_MAX_RECORDS', 500),
+    ],
+
 ];
