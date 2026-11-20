@@ -98,7 +98,7 @@
 - [ ] **Step 1: Tulis test gagal** untuk pembaruan pegawai valid berdasarkan NIP, baris invalid tidak mengubah pegawai, NIP tak dikenal menjadi issue (bukan pegawai baru), serta snapshot tidak menghapus/menonaktifkan pegawai yang absen.
 - [ ] **Step 2: Tulis test gagal** untuk batch ID yang telah tercatat: pemanggilan ulang mengembalikan hasil import yang sama dan tidak membuat run/issue ganda.
 - [ ] **Step 3: Jalankan test** dan pastikan gagal sebelum action tersedia.
-- [ ] **Step 4: Implementasikan action** dengan transaksi per baris agar satu baris bermasalah tidak membatalkan pembaruan baris valid lainnya; simpan alasan error yang aman dan spesifik.
+- [ ] **Step 4: Implementasikan action** dalam satu transaksi batch; validasi issue per baris agar satu data invalid tidak membatalkan baris valid lain, sementara kegagalan database menggagalkan seluruh batch sehingga retry idempotent aman. Simpan alasan error yang aman dan spesifik.
 - [ ] **Step 5: Jalankan test action** dan pastikan lulus.
 - [ ] **Step 6: Commit** sebagai `feat: sinkronkan record SIMPEG berdasarkan NIP`.
 
@@ -179,6 +179,8 @@
 - [ ] **Step 4: Jalankan `npm run build`** dan pastikan build sukses; catat warning yang sudah ada tanpa menambah warning baru.
 - [ ] **Step 5: Periksa diff, secret, logging, dan status git**; pastikan tidak ada token/data pribadi pada kode atau log serta tidak ada artefak debug.
 - [ ] **Step 6: Commit dokumentasi dan hasil verifikasi** sebagai `docs: dokumentasikan integrasi SIMPEG Playwright`.
+
+**Catatan pelaksanaan:** Task 5 normalizer dapat dikerjakan dari kontrak canonical. Bagian login, selector halaman, pagination, dan uji end-to-end scraper tetap tertunda sampai pengguna memberikan URL/halaman sumber dan menyiapkan akses resmi melalui secret runtime; jangan mengarang selector atau credential.
 
 ## Cakupan yang tidak diasumsikan
 
