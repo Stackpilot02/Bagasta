@@ -564,3 +564,12 @@ Kriteria keberhasilan:
 - URL SIMPEG, alur login, field yang diizinkan, dan contoh struktur data harus diverifikasi sebelum selector serta pemetaan scraper ditetapkan.
 - Keputusan 9.5 tentang endpoint penerima, validasi per NIP, pembaruan otomatis data valid, pemeriksaan admin untuk data bermasalah, idempotensi, dan larangan penghapusan otomatis tetap berlaku; penyebutan Kapow pada 9.5 digantikan oleh pendekatan Playwright pada bagian ini.
 - Allowlist awal yang disetujui: NIP, nama, status kepegawaian, unit/tim, jabatan, pangkat/golongan, TMT pangkat, tanggal KGB berikutnya, dan perkiraan pensiun. NIK, alamat, rekening, dan field sensitif lain yang tidak diperlukan tidak diambil.
+
+### 9.7 Penyegaran Tampilan Bento Soft-Tinted & Color-Coded Khas BPS (Aditif — November 2026)
+
+- Identitas visual BAGASTA mengadopsi tiga warna khas BPS (**Biru `#0066B2`/`#0284C7`**, **Hijau `#059669`/`#10B981`**, dan **Oranye `#EA580C`/`#F97316`**) dengan pendekatan **Bento Soft-Tinted & Color-Coded Modules**.
+- Pembagian warna fungsional:
+  - **Biru BPS**: Identitas utama portal, sapaan hero, navigasi utama, Kepegawaian, Arsip Digital, dan Persuratan.
+  - **Hijau BPS**: Transparansi Anggaran/Keuangan (Pagu & Realisasi), Kinerja Pegawai, Perencanaan & Hukum, serta indikator capaian.
+  - **Oranye BPS**: BAGASTA Generator, Pusat Dokumen, Agenda, Pengumuman, BMN/Perlengkapan, dan sorotan aksi.
+- Elemen visual mencakup *tri-color top ribbon* (`bps-tricolor-bar`), *frosted glass sticky header*, *tinted icon badges* pada sidebar dan kartu Bento KPI/Akses Cepat, tanpa menambah dependency CSS/JS baru.
