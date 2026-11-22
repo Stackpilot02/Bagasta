@@ -30,7 +30,11 @@ class DashboardExecutiveTest extends TestCase
             ->assertOk()
             ->assertViewHas('metrics', fn ($m) => $m['employees_active'] === 1)
             ->assertViewHas('budgetSummary', fn ($b) => $b['current_ceiling'] === 0.0)
-            ->assertSee('Dashboard Eksekutif');
+            ->assertSee('Dashboard Eksekutif')
+            ->assertSee('bps-tricolor-bar')
+            ->assertSee('bg-bps-blue-600')
+            ->assertSee('bg-bps-green-600')
+            ->assertSee('bg-bps-orange-500');
     }
 
     public function test_dashboard_shows_greeting_name_of_employee(): void

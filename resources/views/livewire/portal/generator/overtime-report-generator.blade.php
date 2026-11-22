@@ -1,6 +1,15 @@
 <div>
-  <div class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6">
-    <h3 class="mb-4 text-sm font-semibold text-ink-700">Form BAGASTA Generator</h3>
+  <div class="relative overflow-hidden rounded-2xl border border-bps-orange-500/20 bg-white p-5 shadow-sm lg:p-6">
+    <div class="bps-tricolor-bar absolute inset-x-0 top-0 h-1"></div>
+    <div class="mb-5 flex items-center gap-3 border-b border-border-200 pb-4">
+      <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-bps-orange-100 text-bps-orange-600">
+        <x-heroicon-o-document-duplicate class="h-5 w-5" />
+      </span>
+      <div>
+        <h3 class="text-sm font-bold text-ink-900">Form BAGASTA Generator</h3>
+        <p class="text-xs text-ink-500">Pembuatan dokumen otomatis berbasis template resmi kantor.</p>
+      </div>
+    </div>
 
     @php($typeLabels = [
       'laporan_lembur' => ['label' => 'Nomor Laporan / SPKL', 'purpose' => 'Tujuan Pelaksanaan', 'result' => true],
@@ -90,8 +99,8 @@
         </div>
       @endif
 
-      <div class="sm:col-span-2 flex justify-end">
-        <button type="submit" wire:loading.attr="disabled" class="inline-flex items-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white hover:bg-primary-800 disabled:opacity-50">
+      <div class="sm:col-span-2 flex justify-end pt-2">
+        <button type="submit" wire:loading.attr="disabled" class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-bps-blue-600 to-bps-green-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all hover:from-bps-blue-700 hover:to-bps-green-700 disabled:opacity-50">
           <span wire:loading.remove wire:target="generate">Generate &amp; Download DOCX</span>
           <span wire:loading wire:target="generate">Menyiapkan dokumen...</span>
         </button>

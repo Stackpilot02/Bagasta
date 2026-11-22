@@ -1,13 +1,14 @@
 <div class="space-y-6">
-  <div class="rounded-2xl border border-border-200 bg-white p-5 shadow-sm lg:p-6">
+  <div class="relative overflow-hidden rounded-2xl border border-bps-orange-500/20 bg-white p-5 shadow-sm lg:p-6">
+    <div class="absolute inset-x-0 top-0 h-1 bg-bps-orange-500"></div>
     <div class="flex flex-wrap items-end justify-between gap-4">
       <div class="w-full sm:max-w-md">
-        <label class="mb-1 block text-xs font-medium text-ink-500">Cari Dokumen / Template</label>
-        <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari nama, kode, atau tipe dokumen..." class="w-full rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-800 focus:border-primary-500 focus:ring-1 focus:ring-primary-500" />
+        <label class="mb-1 block text-xs font-semibold text-ink-600">Cari Dokumen / Template</label>
+        <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari nama, kode, atau tipe dokumen..." class="w-full rounded-xl border border-border-200 bg-white px-3.5 py-2 text-sm text-ink-800 focus:border-bps-orange-500 focus:ring-2 focus:ring-bps-orange-500/20" />
       </div>
 
       @if($canManage)
-        <button type="button" wire:click="openUploadModal" class="inline-flex items-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-primary-800 transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+        <button type="button" wire:click="openUploadModal" class="inline-flex items-center gap-2 rounded-xl bg-bps-orange-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-bps-orange-700 transition-colors focus:outline-none focus:ring-2 focus:ring-bps-orange-500 focus:ring-offset-2">
           <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 16v-6m0 0l-3 3m3-3l3 3m-2 9H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
           Upload Dokumen
         </button>
@@ -17,14 +18,24 @@
 
   <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
     @forelse($templates as $tpl)
-      <article class="group flex flex-col rounded-2xl border border-border-200 bg-white p-5 shadow-sm transition-all hover:border-primary-300 hover:shadow-md">
-        <div class="flex items-start justify-between gap-3">
+      @php
+        $ext = $tpl->templateFile?->extension;
+        $topBarClass = match($ext) {
+          'docx', 'doc' => 'bg-bps-blue-600',
+          'xlsx', 'xls' => 'bg-bps-green-600',
+          'pptx', 'ppt', 'pdf' => 'bg-bps-orange-500',
+          default => 'bps-tricolor-bar',
+        };
+      @endphp
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-border-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-bps-blue-300 hover:shadow-md">
+        <div class="absolute inset-x-0 top-0 h-1 {{ $topBarClass }}"></div>
+        <div class="flex items-start justify-between gap-3 pt-1">
           <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl text-white shadow-sm
-            {{ $tpl->templateFile ? match($tpl->templateFile->extension) { 'docx', 'doc' => 'bg-blue-500', 'xlsx', 'xls' => 'bg-emerald-600', 'pptx', 'ppt' => 'bg-orange-500', 'pdf' => 'bg-red-500', 'zip' => 'bg-ink-400', default => 'bg-primary-600' } : 'bg-ink-500' }}">
+            {{ $tpl->templateFile ? match($tpl->templateFile->extension) { 'docx', 'doc' => 'bg-bps-blue-600', 'xlsx', 'xls' => 'bg-bps-green-600', 'pptx', 'ppt' => 'bg-bps-orange-500', 'pdf' => 'bg-bps-orange-600', 'zip' => 'bg-ink-500', default => 'bg-bps-blue-600' } : 'bg-bps-blue-600' }}">
             <span class="text-[10px] font-bold uppercase">{{ $tpl->templateFile?->extension ?? 'Link' }}</span>
           </span>
           <div class="flex flex-col items-end gap-1">
-            <span class="rounded-md bg-surface-100 px-2 py-0.5 text-xs font-semibold text-ink-500">{{ $tpl->document_type }}</span>
+            <span class="rounded-full bg-bps-blue-50 px-2.5 py-0.5 text-xs font-semibold text-bps-blue-700">{{ $tpl->document_type }}</span>
             @if(! $tpl->is_active)
               <span class="rounded-md bg-ink-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-ink-500">Nonaktif</span>
             @endif

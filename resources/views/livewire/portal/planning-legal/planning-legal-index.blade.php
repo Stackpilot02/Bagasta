@@ -1,26 +1,30 @@
 <div>
-  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div class="flex flex-1 flex-col gap-3 sm:flex-row">
-      <input type="search" wire:model.live.debounce.300ms="search" placeholder="Cari judul atau nomor dokumen..." class="w-full max-w-sm rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500" />
-      <select wire:model.live="categoryFilter" class="rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-700 focus:border-primary-500 focus:outline-none">
-        <option value="">Semua Kategori</option>
-        <option value="SOP">SOP</option>
-        <option value="SK">SK</option>
-        <option value="Surat Edaran">Surat Edaran</option>
-        <option value="Perjanjian">Perjanjian</option>
-        <option value="MoU">MoU</option>
-        <option value="Rencana Kerja">Rencana Kerja</option>
-        <option value="Lainnya">Lainnya</option>
-      </select>
+  <div class="relative mb-6 overflow-hidden rounded-2xl border border-bps-green-500/20 bg-white p-5 shadow-sm">
+    <div class="absolute inset-x-0 top-0 h-1 bg-bps-green-600"></div>
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex flex-1 flex-col gap-3 sm:flex-row">
+        <input type="search" wire:model.live.debounce.300ms="search" placeholder="Cari judul atau nomor dokumen..." class="w-full max-w-sm rounded-xl border border-border-200 bg-white px-3.5 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:border-bps-green-500 focus:outline-none focus:ring-2 focus:ring-bps-green-500/20" />
+        <select wire:model.live="categoryFilter" class="rounded-xl border border-border-200 bg-white px-3.5 py-2 text-sm text-ink-700 focus:border-bps-green-500 focus:outline-none">
+          <option value="">Semua Kategori</option>
+          <option value="SOP">SOP</option>
+          <option value="SK">SK</option>
+          <option value="Surat Edaran">Surat Edaran</option>
+          <option value="Perjanjian">Perjanjian</option>
+          <option value="MoU">MoU</option>
+          <option value="Rencana Kerja">Rencana Kerja</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </div>
+      @can('perencanaan_hukum.manage')
+        <button type="button" wire:click="openCreate" class="inline-flex items-center justify-center gap-2 rounded-xl bg-bps-green-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-bps-green-700 focus:outline-none focus:ring-2 focus:ring-bps-green-500 focus:ring-offset-2">
+          <x-heroicon-o-plus class="h-4 w-4" /> Tambah Dokumen
+        </button>
+      @endcan
     </div>
-    @can('perencanaan_hukum.manage')
-      <button type="button" wire:click="openCreate" class="inline-flex items-center justify-center gap-2 rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
-        <x-heroicon-o-plus class="h-4 w-4" /> Tambah Dokumen
-      </button>
-    @endcan
   </div>
 
-  <div class="overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
+  <div class="relative overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
+    <div class="bps-tricolor-bar h-1 w-full"></div>
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm text-ink-700">
         <thead class="border-b border-border-200 bg-surface-100 text-xs font-semibold uppercase tracking-wider text-ink-500">
@@ -36,14 +40,23 @@
           @forelse($documents as $doc)
             <tr class="hover:bg-surface-100/50">
               <td class="px-6 py-4">
-                <div class="font-medium text-ink-900">{{ $doc->title }}</div>
+                <div class="font-semibold text-ink-900">{{ $doc->title }}</div>
                 <div class="mt-0.5 text-xs text-ink-400">
                   {{ $doc->issued_date?->format('d/m/Y') ?? 'Tanpa tanggal' }}
                   @if($doc->version) &middot; Versi {{ $doc->version }} @endif
                 </div>
               </td>
               <td class="px-6 py-4 text-ink-600">{{ $doc->number ?? '-' }}</td>
-              <td class="px-6 py-4"><span class="rounded-full bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700">{{ $doc->category }}</span></td>
+              <td class="px-6 py-4">
+                @php
+                  $catBadge = match($doc->category) {
+                    'SOP', 'Rencana Kerja' => 'bg-bps-blue-50 text-bps-blue-700',
+                    'SK', 'Perjanjian', 'MoU' => 'bg-bps-green-50 text-bps-green-700',
+                    default => 'bg-bps-orange-50 text-bps-orange-700',
+                  };
+                @endphp
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $catBadge }}">{{ $doc->category }}</span>
+              </td>
               <td class="px-6 py-4">
                 @if($doc->is_active)
                   <span class="inline-flex items-center rounded-full bg-success/10 px-2 py-0.5 text-xs font-medium text-success">Aktif</span>

@@ -544,3 +544,32 @@ Kriteria keberhasilan:
 - Pekerjaan redesign tampilan menyeluruh ditunda sampai BAGASTA 1.0 dinyatakan selesai; redesign hanya diterapkan pada halaman yang dibangun ulang dalam 7 modul prioritas.
 - Modul di luar 7 prioritas tetap dipertahankan, tetapi penyempurnaannya masuk jangka menengah.
 - Ketersediaan data anggaran, dokumen kepegawaian, arsip, dan template dokumen menjadi prasyarat konten awal dan harus disediakan oleh unit terkait.
+
+### 9.5 Integrasi Data SIMPEG melalui Kapow (November 2026)
+
+- Data SIMPEG untuk melengkapi Kepegawaian BAGASTA dikirim Kapow ke API BAGASTA melalui HTTPS; admin tidak perlu mengunggah file secara rutin.
+- BAGASTA memvalidasi data per pegawai dan mencocokkan berdasarkan NIP. Data valid dapat langsung memperbarui data pegawai.
+- Baris yang gagal validasi tidak diterapkan dan harus tersedia untuk pemeriksaan Admin Kepegawaian, beserta alasan kegagalannya.
+- Proses impor mencatat waktu dan ringkasan hasil. Pengiriman ulang batch harus aman dari duplikasi.
+- Pegawai yang tidak muncul dalam satu batch tidak otomatis dihapus atau dinonaktifkan.
+- Kapow tidak mendapat akses langsung ke database BAGASTA. Kredensial integrasi disimpan di konfigurasi rahasia/environment, bukan kode.
+- Daftar field yang boleh diambil, pemetaan field ke data BAGASTA, jadwal kirim, dan format payload harus diverifikasi sebelum implementasi berdasarkan kemampuan Kapow dan data SIMPEG yang diizinkan.
+- Data yang tersedia digunakan untuk melengkapi pemantauan jadwal kenaikan pangkat, KGB, pensiun, dan masa berlaku dokumen sesuai field SIMPEG yang disetujui.
+
+### 9.6 Perubahan Pendekatan Pengambilan Data SIMPEG (Aditif — November 2026)
+
+- Pendekatan ekstraksi yang dipilih adalah otomasi browser menggunakan Playwright, bukan Kapow, karena dokumentasi dan ketersediaan Kapow belum dipastikan.
+- Scraper dijalankan sebagai proses terpisah dari Laravel dan hanya mengirim field yang disetujui ke API BAGASTA melalui HTTPS; scraper tidak menulis langsung ke database.
+- Kredensial login SIMPEG dan token API BAGASTA disediakan melalui environment/secret store pada mesin yang menjalankan scraper. Kredensial, cookie, dan state autentikasi dilarang dikirim melalui chat, ditulis ke kode, atau dikomit.
+- URL SIMPEG, alur login, field yang diizinkan, dan contoh struktur data harus diverifikasi sebelum selector serta pemetaan scraper ditetapkan.
+- Keputusan 9.5 tentang endpoint penerima, validasi per NIP, pembaruan otomatis data valid, pemeriksaan admin untuk data bermasalah, idempotensi, dan larangan penghapusan otomatis tetap berlaku; penyebutan Kapow pada 9.5 digantikan oleh pendekatan Playwright pada bagian ini.
+- Allowlist awal yang disetujui: NIP, nama, status kepegawaian, unit/tim, jabatan, pangkat/golongan, TMT pangkat, tanggal KGB berikutnya, dan perkiraan pensiun. NIK, alamat, rekening, dan field sensitif lain yang tidak diperlukan tidak diambil.
+
+### 9.7 Penyegaran Tampilan Bento Soft-Tinted & Color-Coded Khas BPS (Aditif — November 2026)
+
+- Identitas visual BAGASTA mengadopsi tiga warna khas BPS (**Biru `#0066B2`/`#0284C7`**, **Hijau `#059669`/`#10B981`**, dan **Oranye `#EA580C`/`#F97316`**) dengan pendekatan **Bento Soft-Tinted & Color-Coded Modules**.
+- Pembagian warna fungsional:
+  - **Biru BPS**: Identitas utama portal, sapaan hero, navigasi utama, Kepegawaian, Arsip Digital, dan Persuratan.
+  - **Hijau BPS**: Transparansi Anggaran/Keuangan (Pagu & Realisasi), Kinerja Pegawai, Perencanaan & Hukum, serta indikator capaian.
+  - **Oranye BPS**: BAGASTA Generator, Pusat Dokumen, Agenda, Pengumuman, BMN/Perlengkapan, dan sorotan aksi.
+- Elemen visual mencakup *tri-color top ribbon* (`bps-tricolor-bar`), *frosted glass sticky header*, *tinted icon badges* pada sidebar dan kartu Bento KPI/Akses Cepat, tanpa menambah dependency CSS/JS baru.
