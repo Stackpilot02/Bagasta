@@ -4,6 +4,7 @@
 @php($statusLabels = $stats['employmentStatus']->keys()->toArray())
 @php($statusCounts = $stats['employmentStatus']->values()->toArray())
 
+<x-portal.module-tabs module-key="kepegawaian" main-label="Data Pegawai">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
 
 <div class="space-y-6">
@@ -467,3 +468,4 @@
     </div>
   @endif
 </div>
+</x-portal.module-tabs>

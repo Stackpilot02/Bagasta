@@ -56,6 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::get('settings', SettingsIndex::class)->name('settings.index');
 
     Route::get('files/{file}/download', [FileDownloadController::class, 'download'])->name('files.download');
+    Route::get('module-documents/{document}/download', [FileDownloadController::class, 'moduleDocument'])->name('module-documents.download');
 
     Route::get('bukti-dukung/{evidence}', function (PerformanceEvidence $evidence) {
         abort_unless(auth()->user()->canAny(['kinerja.view_all', 'kinerja.view_own', 'file.download']), 403);

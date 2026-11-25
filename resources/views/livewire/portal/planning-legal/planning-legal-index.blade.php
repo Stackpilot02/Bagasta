@@ -1,4 +1,4 @@
-<div>
+<x-portal.module-tabs module-key="perencanaan_hukum" main-label="Dokumen Hukum & Perencanaan">
   <div class="relative mb-6 overflow-hidden rounded-2xl border border-bps-green-500/20 bg-white p-5 shadow-sm">
     <div class="absolute inset-x-0 top-0 h-1 bg-bps-green-600"></div>
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -178,4 +178,4 @@
       </div>
     </div>
   @endif
-</div>
+</x-portal.module-tabs>

@@ -12,6 +12,7 @@ class DatabaseSeeder extends Seeder
             RbacSeeder::class,
             EmployeeMei2026Seeder::class,
             PortalMasterDataSeeder::class,
+            ModuleFolderSeeder::class,
             EmployeeExcelSeeder::class,
             PerformanceTwIiExcelSeeder::class,
         ]);

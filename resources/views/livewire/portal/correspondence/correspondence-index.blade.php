@@ -1,3 +1,4 @@
+<x-portal.module-tabs module-key="persuratan" main-label="Arsip Surat">
 <div class="space-y-6">
   <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
     <button type="button" wire:click="setTab('incoming')" class="group overflow-hidden rounded-2xl bg-sky-600 text-left text-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
@@ -450,3 +451,4 @@
     </div>
   @endif
 </div>
+</x-portal.module-tabs>

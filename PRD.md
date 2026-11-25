@@ -573,3 +573,11 @@ Kriteria keberhasilan:
   - **Hijau BPS**: Transparansi Anggaran/Keuangan (Pagu & Realisasi), Kinerja Pegawai, Perencanaan & Hukum, serta indikator capaian.
   - **Oranye BPS**: BAGASTA Generator, Pusat Dokumen, Agenda, Pengumuman, BMN/Perlengkapan, dan sorotan aksi.
 - Elemen visual mencakup *tri-color top ribbon* (`bps-tricolor-bar`), *frosted glass sticky header*, *tinted icon badges* pada sidebar dan kartu Bento KPI/Akses Cepat, tanpa menambah dependency CSS/JS baru.
+
+### 9.8 Pengelompokan Folder Dokumen Layanan di Dalam Modul (Aditif — November 2026)
+
+- Setiap menu layanan yang aktif (`Kepegawaian`, `Keuangan`, `Kinerja Pegawai`, `BMN`, `Perlengkapan & Rumah Tangga`, `Perencanaan & Hukum`, `Persuratan`, `Arsip`, dan `Pengumuman`) memiliki tab **Folder Dokumen** langsung di dalam halamannya tanpa menambah item baru di sidebar.
+- Lima kategori di luar menu aktif (`PPID`, `PBJ`, `SAKTI`, `Rumah Dinas`, dan `SK`) diabaikan sesuai keputusan ruang lingkup.
+- Tampilan dan grafik eksisting pada halaman modul (khususnya grafik statistik pada menu Kepegawaian) dipertahankan utuh pada tab data utama.
+- Pengelola modul sesuai hak akses masing-masing (`*.manage` per modul, seperti `Admin BMN`, `Admin Keuangan`, `Admin Kepegawaian`, `Ketua Tim`, dll.) dapat menambah, mengubah, dan menghapus folder/sub-folder serta mengunggah berkas dokumen (terintegrasi ke tabel `files` pada storage lokal terproteksi) maupun menautkan URL eksternal.
+- Pengguna dengan izin lihat pada modul terkait (`*.view`) dapat menelusuri isi folder dan mengunduh berkas atau membuka tautan dokumen.
