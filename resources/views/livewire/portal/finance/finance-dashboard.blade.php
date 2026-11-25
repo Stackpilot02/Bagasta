@@ -1,4 +1,4 @@
-<div>
+<x-portal.module-tabs module-key="keuangan" main-label="Anggaran & Realisasi">
   @if (session('success'))
     <div class="mb-4 rounded-lg border border-success/20 bg-success/10 px-4 py-3 text-sm text-success">
       {{ session('success') }}
@@ -511,4 +511,4 @@
       </div>
     </div>
   @endif
-</div>
+</x-portal.module-tabs>

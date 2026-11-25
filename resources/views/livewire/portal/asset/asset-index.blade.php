@@ -1,3 +1,4 @@
+<x-portal.module-tabs module-key="bmn" main-label="Inventaris Aset">
 <div class="space-y-6">
   <div class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6 shadow-sm">
     <div class="flex flex-wrap items-end justify-between gap-4">
@@ -176,3 +177,4 @@
   </div>
   @endif
 </div>
+</x-portal.module-tabs>

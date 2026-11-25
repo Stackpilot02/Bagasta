@@ -1,3 +1,4 @@
+<x-portal.module-tabs module-key="arsip" main-label="Arsip Dokumen">
 <div class="space-y-6">
   <div class="relative overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm lg:p-6">
     <div class="absolute inset-x-0 top-0 h-1 bg-bps-blue-600"></div>
@@ -146,3 +147,4 @@
   </div>
   @endif
 </div>
+</x-portal.module-tabs>
