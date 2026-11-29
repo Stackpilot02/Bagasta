@@ -77,8 +77,7 @@ class EmployeeDirectory extends Component
         $female = $employees->where('gender', 'P')->count();
 
         $gradeDistribution = $employees
-            ->filter(fn (Employee $employee) => $employee->grade?->code !== null)
-            ->countBy(fn (Employee $employee) => $employee->grade->code)
+            ->countBy(fn (Employee $employee) => $employee->grade?->code ?? 'Belum diisi')
             ->sortKeysUsing(fn (string $a, string $b) => $this->compareGradeCodes($a, $b));
 
         $retirementProjection = $this->countByYearRanges(
@@ -130,8 +129,8 @@ class EmployeeDirectory extends Component
         preg_match('/^(I{1,3}|IV)(?:\\/([a-e]))?$/i', $a, $matchA);
         preg_match('/^(I{1,3}|IV)(?:\\/([a-e]))?$/i', $b, $matchB);
 
-        $rankA = isset($matchA[1]) ? ($order[strtoupper($matchA[1])] ?? 99) : 99;
-        $rankB = isset($matchB[1]) ? ($order[strtoupper($matchB[1])] ?? 99) : 99;
+        $rankA = $a === 'Belum diisi' ? 100 : (isset($matchA[1]) ? ($order[strtoupper($matchA[1])] ?? 99) : 99);
+        $rankB = $b === 'Belum diisi' ? 100 : (isset($matchB[1]) ? ($order[strtoupper($matchB[1])] ?? 99) : 99);
 
         return ($rankA <=> $rankB)
             ?: (strtolower($matchA[2] ?? '') <=> strtolower($matchB[2] ?? ''))

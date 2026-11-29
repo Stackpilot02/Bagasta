@@ -92,7 +92,7 @@ class EmployeeAnalyticsTest extends TestCase
             ->instance()
             ->statistics;
 
-        $this->assertSame(['II/c' => 1, 'IV/a' => 1], $stats['gradeDistribution']->all());
+        $this->assertSame(['II/c' => 1, 'IV/a' => 1, 'Belum diisi' => 4], $stats['gradeDistribution']->all());
         $this->assertSame([
             $today->year + 1 .'-'.($today->year + 5) => 1,
             $today->year + 6 .'-'.($today->year + 10) => 1,
@@ -123,6 +123,18 @@ class EmployeeAnalyticsTest extends TestCase
             ->instance()
             ->statistics;
 
-        $this->assertSame(['IX' => 1], $stats['gradeDistribution']->all());
+        Employee::create([
+            'nip' => '1990010100000002',
+            'name' => 'Pegawai Tanpa Golongan',
+            'employment_status' => 'PNS',
+            'is_active' => true,
+        ]);
+
+        $stats = Livewire::actingAs($admin)
+            ->test(EmployeeDirectory::class)
+            ->instance()
+            ->statistics;
+
+        $this->assertSame(['IX' => 1, 'Belum diisi' => 1], $stats['gradeDistribution']->all());
     }
 }
