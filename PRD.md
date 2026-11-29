@@ -587,3 +587,10 @@ Kriteria keberhasilan:
 - Karena halaman SSO/SIMPEG BPS dilindungi anti-bot Cloudflare yang memblokir otomasi browser langsung, jalur pembaruan rutin oleh Admin Kabupaten (`pegawai.manage`) dilengkapi dengan tombol **Impor SIMPEG (.xls)** pada menu Kepegawaian menggunakan berkas ekspor resmi `Daftar Pegawai_*.xls` (BIFF8) maupun `.xlsx`.
 - Pemrosesan berkas dilakukan secara native di PHP tanpa dependency eksternal baru, memvalidasi header wajib ekspor SIMPEG sebelum menyentuh data, mencocokkan pegawai berdasarkan NIP 18 digit, tidak menghapus/menonaktifkan pegawai yang tidak muncul di berkas, memetakan Pangkat ASN dari Golongan, serta menghitung otomatis Perkiraan Pensiun (BUP 58 tahun) dan KGB Berikutnya (siklus 2 tahun) bila belum terisi.
 - Endpoint API `POST /api/integrations/simpeg/imports` dan panel **Riwayat Sinkronisasi SIMPEG** tetap dipertahankan untuk mencatat setiap proses impor beserta daftar kendala baris bagi admin.
+
+### 9.10 Grafik Analisis SDM pada Menu Kepegawaian (Aditif — November 2026)
+
+- Menu Kepegawaian menyediakan grafik **Komposisi Golongan**, **Proyeksi Pensiun per rentang 5 tahun**, **Kelompok Usia**, dan **Masa Kerja** dari agregat pegawai aktif.
+- Keempat grafik berada dalam satu panel tab dengan tinggi tampilan tetap; hanya satu grafik ditampilkan pada satu waktu untuk menjaga halaman tetap ringkas.
+- Data tanggal lahir atau TMT CPNS yang kosong tidak dihitung pada agregat terkait; tahun pensiun kosong atau lampau tidak ditampilkan. Pegawai tanpa golongan tetap dihitung dalam kategori `Belum diisi`.
+- Grafik pendidikan, gender, dan status kepegawaian yang telah ada tetap dipertahankan.
