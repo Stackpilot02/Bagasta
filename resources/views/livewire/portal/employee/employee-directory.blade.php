@@ -3,6 +3,14 @@
 @php($eduCounts = $stats['education']->values()->toArray())
 @php($statusLabels = $stats['employmentStatus']->keys()->toArray())
 @php($statusCounts = $stats['employmentStatus']->values()->toArray())
+@php($gradeLabels = $stats['gradeDistribution']->keys()->toArray())
+@php($gradeCounts = $stats['gradeDistribution']->values()->toArray())
+@php($retirementLabels = $stats['retirementProjection']->keys()->toArray())
+@php($retirementCounts = $stats['retirementProjection']->values()->toArray())
+@php($ageLabels = $stats['ageGroups']->keys()->toArray())
+@php($ageCounts = $stats['ageGroups']->values()->toArray())
+@php($serviceLabels = $stats['serviceGroups']->keys()->toArray())
+@php($serviceCounts = $stats['serviceGroups']->values()->toArray())
 
 <x-portal.module-tabs module-key="kepegawaian" main-label="Data Pegawai">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
@@ -61,6 +69,27 @@
       <canvas id="statusChart"></canvas>
     </div>
   </div>
+
+  <section class="rounded-2xl border border-border-200 bg-white p-5 shadow-sm" x-data="{ active: 'grade' }">
+    <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="font-bold text-ink-900">Analisis SDM</h2>
+        <p class="mt-1 text-xs text-ink-500">Ringkasan golongan dan proyeksi karakteristik pegawai aktif</p>
+      </div>
+      <div class="flex flex-wrap gap-1 rounded-xl bg-surface-100 p-1" role="tablist" aria-label="Pilih grafik analisis SDM">
+        <button type="button" role="tab" :aria-selected="active === 'grade'" @click="active = 'grade'" :class="active === 'grade' ? 'bg-white text-bps-blue-700 shadow-sm' : 'text-ink-500 hover:text-ink-800'" class="rounded-lg px-3 py-1.5 text-xs font-semibold">Golongan</button>
+        <button type="button" role="tab" :aria-selected="active === 'retirement'" @click="active = 'retirement'" :class="active === 'retirement' ? 'bg-white text-bps-blue-700 shadow-sm' : 'text-ink-500 hover:text-ink-800'" class="rounded-lg px-3 py-1.5 text-xs font-semibold">Pensiun</button>
+        <button type="button" role="tab" :aria-selected="active === 'age'" @click="active = 'age'" :class="active === 'age' ? 'bg-white text-bps-blue-700 shadow-sm' : 'text-ink-500 hover:text-ink-800'" class="rounded-lg px-3 py-1.5 text-xs font-semibold">Kelompok Usia</button>
+        <button type="button" role="tab" :aria-selected="active === 'service'" @click="active = 'service'" :class="active === 'service' ? 'bg-white text-bps-blue-700 shadow-sm' : 'text-ink-500 hover:text-ink-800'" class="rounded-lg px-3 py-1.5 text-xs font-semibold">Masa Kerja</button>
+      </div>
+    </div>
+    <div class="relative h-56" role="tabpanel">
+      <div x-show="active === 'grade'" class="absolute inset-0"><canvas id="gradeChart"></canvas></div>
+      <div x-show="active === 'retirement'" x-cloak class="absolute inset-0"><canvas id="retirementChart"></canvas></div>
+      <div x-show="active === 'age'" x-cloak class="absolute inset-0"><canvas id="ageChart"></canvas></div>
+      <div x-show="active === 'service'" x-cloak class="absolute inset-0"><canvas id="serviceChart"></canvas></div>
+    </div>
+  </section>
 
   @can('pegawai.manage')
     <section class="overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
@@ -244,6 +273,42 @@
             }
           }
         }
+      });
+
+      var analyticsCharts = [
+        { id: 'gradeChart', labels: {!! json_encode($gradeLabels, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, values: {!! json_encode($gradeCounts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, color: '#0284c7' },
+        { id: 'retirementChart', labels: {!! json_encode($retirementLabels, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, values: {!! json_encode($retirementCounts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, color: '#f97316' },
+        { id: 'ageChart', labels: {!! json_encode($ageLabels, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, values: {!! json_encode($ageCounts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, color: '#059669' },
+        { id: 'serviceChart', labels: {!! json_encode($serviceLabels, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, values: {!! json_encode($serviceCounts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, color: '#0066b2' },
+      ];
+
+      analyticsCharts.forEach(function (chart) {
+        new Chart(document.getElementById(chart.id), {
+          type: 'bar',
+          data: {
+            labels: chart.labels,
+            datasets: [{
+              label: 'Jumlah Pegawai',
+              data: chart.values,
+              backgroundColor: chart.color,
+              borderRadius: 7,
+              borderSkipped: false,
+              barThickness: 24,
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              y: { beginAtZero: true, ticks: { stepSize: 1, precision: 0 }, grid: { color: '#f3f4f6' } },
+              x: { ticks: { font: { size: 11 } }, grid: { display: false } }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: { callbacks: { label: function (ctx) { return ' ' + ctx.raw + ' pegawai'; } } }
+            }
+          }
+        });
       });
 
       new Chart(document.getElementById('statusChart'), {

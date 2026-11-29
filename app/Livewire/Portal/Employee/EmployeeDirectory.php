@@ -11,6 +11,7 @@ use App\Domain\Shared\Models\File;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -67,6 +68,7 @@ class EmployeeDirectory extends Component
     public function getStatisticsProperty(): array
     {
         $employees = Employee::query()
+            ->with('grade')
             ->where('is_active', true)
             ->where('nip', '!=', '000000000000000000')
             ->get();
@@ -139,8 +141,8 @@ class EmployeeDirectory extends Component
     /**
      * Menghitung jumlah per kelompok usia dan masa kerja dengan label tetap.
      *
-     * @param  \Illuminate\Support\Collection<int, Employee>  $employees
-     * @return \Illuminate\Support\Collection<string, int>
+     * @param  Collection<int, Employee>  $employees
+     * @return Collection<string, int>
      */
     private function countAges($employees, Carbon $today)
     {
@@ -166,8 +168,8 @@ class EmployeeDirectory extends Component
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Employee>  $employees
-     * @return \Illuminate\Support\Collection<string, int>
+     * @param  Collection<int, Employee>  $employees
+     * @return Collection<string, int>
      */
     private function countServiceYears($employees, Carbon $today)
     {
@@ -192,8 +194,8 @@ class EmployeeDirectory extends Component
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, int>  $years
-     * @return \Illuminate\Support\Collection<string, int>
+     * @param  Collection<int, int>  $years
+     * @return Collection<string, int>
      */
     private function countByYearRanges($years)
     {
