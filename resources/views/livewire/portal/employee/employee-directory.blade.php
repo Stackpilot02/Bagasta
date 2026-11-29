@@ -70,7 +70,7 @@
     </div>
   </div>
 
-  <section class="rounded-2xl border border-border-200 bg-white p-5 shadow-sm" x-data="{ active: 'grade' }">
+  <section class="rounded-2xl border border-border-200 bg-white p-5 shadow-sm" x-data="{ active: 'grade' }" data-employee-analytics="{{ json_encode(['grade' => ['labels' => $gradeLabels, 'values' => $gradeCounts], 'retirement' => ['labels' => $retirementLabels, 'values' => $retirementCounts], 'age' => ['labels' => $ageLabels, 'values' => $ageCounts], 'service' => ['labels' => $serviceLabels, 'values' => $serviceCounts]], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}">
     <div class="mb-4 flex flex-wrap items-start justify-between gap-3">
       <div>
         <h2 class="font-bold text-ink-900">Analisis SDM</h2>
@@ -84,10 +84,10 @@
       </div>
     </div>
     <div class="relative h-56" role="tabpanel">
-      <div x-show="active === 'grade'" class="absolute inset-0"><canvas id="gradeChart"></canvas></div>
-      <div x-show="active === 'retirement'" x-cloak class="absolute inset-0"><canvas id="retirementChart"></canvas></div>
-      <div x-show="active === 'age'" x-cloak class="absolute inset-0"><canvas id="ageChart"></canvas></div>
-      <div x-show="active === 'service'" x-cloak class="absolute inset-0"><canvas id="serviceChart"></canvas></div>
+      <div x-show="active === 'grade'" class="absolute inset-0" wire:ignore><canvas id="gradeChart"></canvas></div>
+      <div x-show="active === 'retirement'" x-cloak class="absolute inset-0" wire:ignore><canvas id="retirementChart"></canvas></div>
+      <div x-show="active === 'age'" x-cloak class="absolute inset-0" wire:ignore><canvas id="ageChart"></canvas></div>
+      <div x-show="active === 'service'" x-cloak class="absolute inset-0" wire:ignore><canvas id="serviceChart"></canvas></div>
     </div>
   </section>
 
@@ -275,6 +275,7 @@
         }
       });
 
+      var analyticsChartInstances = {};
       var analyticsCharts = [
         { id: 'gradeChart', labels: {!! json_encode($gradeLabels, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, values: {!! json_encode($gradeCounts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, color: '#0284c7' },
         { id: 'retirementChart', labels: {!! json_encode($retirementLabels, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, values: {!! json_encode($retirementCounts, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) !!}, color: '#f97316' },
@@ -283,7 +284,7 @@
       ];
 
       analyticsCharts.forEach(function (chart) {
-        new Chart(document.getElementById(chart.id), {
+        analyticsChartInstances[chart.id] = new Chart(document.getElementById(chart.id), {
           type: 'bar',
           data: {
             labels: chart.labels,
@@ -345,6 +346,24 @@
             }
           }
         }
+      });
+
+      document.addEventListener('livewire:init', function () {
+        Livewire.hook('morphed', function () {
+          var analyticsPanel = document.querySelector('[data-employee-analytics]');
+          if (!analyticsPanel) return;
+
+          var updatedCharts = JSON.parse(analyticsPanel.dataset.employeeAnalytics);
+          analyticsCharts.forEach(function (chart) {
+            var updated = updatedCharts[chart.id.replace('Chart', '')];
+            var instance = analyticsChartInstances[chart.id];
+            if (!updated || !instance) return;
+
+            instance.data.labels = updated.labels;
+            instance.data.datasets[0].data = updated.values;
+            instance.update();
+          });
+        });
       });
     });
   </script>

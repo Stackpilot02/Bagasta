@@ -250,7 +250,10 @@ class ModuleFolderManagerTest extends TestCase
             ->assertSee('gradeChart')
             ->assertSee('retirementChart')
             ->assertSee('ageChart')
-            ->assertSee('serviceChart');
+            ->assertSee('serviceChart')
+            ->assertSee('data-employee-analytics')
+            ->assertSee('morphed')
+            ->assertSee('wire:ignore');
 
         Livewire::actingAs($superAdmin)
             ->test(EmployeeDirectory::class)
