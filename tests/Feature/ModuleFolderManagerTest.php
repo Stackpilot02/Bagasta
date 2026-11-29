@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
+use App\Livewire\Portal\Employee\EmployeeDirectory;
 use App\Livewire\Portal\Shared\ModuleFolderManager;
 use App\Models\User;
 use Database\Seeders\ModuleFolderSeeder;
@@ -240,10 +241,19 @@ class ModuleFolderManagerTest extends TestCase
             ->assertOk()
             ->assertSee('genderChart')
             ->assertSee('eduChart')
-            ->assertSee('statusChart');
+            ->assertSee('statusChart')
+            ->assertSee('Analisis SDM')
+            ->assertSee('Golongan')
+            ->assertSee('Pensiun')
+            ->assertSee('Kelompok Usia')
+            ->assertSee('Masa Kerja')
+            ->assertSee('gradeChart')
+            ->assertSee('retirementChart')
+            ->assertSee('ageChart')
+            ->assertSee('serviceChart');
 
         Livewire::actingAs($superAdmin)
-            ->test(\App\Livewire\Portal\Employee\EmployeeDirectory::class)
+            ->test(EmployeeDirectory::class)
             ->set('search', 'Super')
             ->assertHasNoErrors()
             ->assertSee('genderChart');

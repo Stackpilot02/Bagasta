@@ -102,4 +102,27 @@ class EmployeeAnalyticsTest extends TestCase
         $this->assertSame(['<30' => 1, '30–39' => 1, '40–49' => 1, '50–57' => 1, '58+' => 1], $stats['ageGroups']->all());
         $this->assertSame(['<3' => 1, '3–5' => 1, '6–10' => 1, '>10' => 1], $stats['serviceGroups']->all());
     }
+
+    public function test_statistics_menangani_grade_tidak_dikenal_tanpa_gagal(): void
+    {
+        $admin = User::factory()->create(['username' => 'admin_kepegawaian']);
+        $admin->assignRole('Admin Kepegawaian');
+        $grade = Grade::create(['code' => 'IX', 'name' => 'Golongan IX']);
+        Rank::create(['code' => 'IX', 'name' => 'Golongan IX']);
+
+        Employee::create([
+            'nip' => '1990010100000001',
+            'name' => 'Pegawai PPPK',
+            'employment_status' => 'PPPK',
+            'is_active' => true,
+            'grade_id' => $grade->id,
+        ]);
+
+        $stats = Livewire::actingAs($admin)
+            ->test(EmployeeDirectory::class)
+            ->instance()
+            ->statistics;
+
+        $this->assertSame(['IX' => 1], $stats['gradeDistribution']->all());
+    }
 }
