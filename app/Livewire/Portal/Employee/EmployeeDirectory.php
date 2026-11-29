@@ -8,6 +8,7 @@ use App\Domain\Employee\Models\EmployeeDocument;
 use App\Domain\Employee\Models\SimpegImport;
 use App\Domain\Employee\Models\Team;
 use App\Domain\Shared\Models\File;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Gate;
@@ -73,6 +74,17 @@ class EmployeeDirectory extends Component
         $male = $employees->where('gender', 'L')->count();
         $female = $employees->where('gender', 'P')->count();
 
+        $gradeDistribution = $employees
+            ->filter(fn (Employee $employee) => $employee->grade?->code !== null)
+            ->countBy(fn (Employee $employee) => $employee->grade->code)
+            ->sortKeysUsing(fn (string $a, string $b) => $this->compareGradeCodes($a, $b));
+
+        $retirementProjection = $this->countByYearRanges(
+            $employees->pluck('retirement_date')->filter()->map(fn ($date) => Carbon::parse($date)->year)
+        );
+        $ageGroups = $this->countAges($employees, Carbon::today());
+        $serviceGroups = $this->countServiceYears($employees, Carbon::today());
+
         return [
             'total' => $total,
             'male' => $male,
@@ -81,6 +93,10 @@ class EmployeeDirectory extends Component
             'femalePercentage' => $total ? round($female / $total * 100) : 0,
             'education' => $employees->filter->education->countBy('education')->sortDesc(),
             'employmentStatus' => $employees->countBy('employment_status')->sortDesc(),
+            'gradeDistribution' => $gradeDistribution,
+            'retirementProjection' => $retirementProjection,
+            'ageGroups' => $ageGroups,
+            'serviceGroups' => $serviceGroups,
         ];
     }
 
@@ -101,6 +117,100 @@ class EmployeeDirectory extends Component
             })
             ->orderBy('name')
             ->paginate(15);
+    }
+
+    /**
+     * Membandingkan kode golongan ASN secara numerik agar jenjang terurut alami.
+     */
+    private function compareGradeCodes(string $a, string $b): int
+    {
+        $order = ['I' => 1, 'II' => 2, 'III' => 3, 'IV' => 4];
+        preg_match('/^(I{1,3}|IV)(?:\\/([a-e]))?$/i', $a, $matchA);
+        preg_match('/^(I{1,3}|IV)(?:\\/([a-e]))?$/i', $b, $matchB);
+
+        $rankA = isset($matchA[1]) ? ($order[strtoupper($matchA[1])] ?? 99) : 99;
+        $rankB = isset($matchB[1]) ? ($order[strtoupper($matchB[1])] ?? 99) : 99;
+
+        return ($rankA <=> $rankB)
+            ?: (strtolower($matchA[2] ?? '') <=> strtolower($matchB[2] ?? ''))
+            ?: (strnatcasecmp($a, $b));
+    }
+
+    /**
+     * Menghitung jumlah per kelompok usia dan masa kerja dengan label tetap.
+     *
+     * @param  \Illuminate\Support\Collection<int, Employee>  $employees
+     * @return \Illuminate\Support\Collection<string, int>
+     */
+    private function countAges($employees, Carbon $today)
+    {
+        $groups = collect(['<30' => 0, '30–39' => 0, '40–49' => 0, '50–57' => 0, '58+' => 0]);
+
+        foreach ($employees as $employee) {
+            if (! $employee->birth_date) {
+                continue;
+            }
+
+            $age = Carbon::parse($employee->birth_date)->diffInYears($today);
+            $group = match (true) {
+                $age < 30 => '<30',
+                $age < 40 => '30–39',
+                $age < 50 => '40–49',
+                $age < 58 => '50–57',
+                default => '58+',
+            };
+            $groups[$group] = $groups[$group] + 1;
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, Employee>  $employees
+     * @return \Illuminate\Support\Collection<string, int>
+     */
+    private function countServiceYears($employees, Carbon $today)
+    {
+        $groups = collect(['<3' => 0, '3–5' => 0, '6–10' => 0, '>10' => 0]);
+
+        foreach ($employees as $employee) {
+            if (! $employee->cpns_start_date) {
+                continue;
+            }
+
+            $years = Carbon::parse($employee->cpns_start_date)->diffInYears($today);
+            $group = match (true) {
+                $years < 3 => '<3',
+                $years < 6 => '3–5',
+                $years <= 10 => '6–10',
+                default => '>10',
+            };
+            $groups[$group] = $groups[$group] + 1;
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, int>  $years
+     * @return \Illuminate\Support\Collection<string, int>
+     */
+    private function countByYearRanges($years)
+    {
+        $ranges = collect();
+        $currentYear = Carbon::today()->year;
+
+        foreach ($years as $year) {
+            if ($year <= $currentYear) {
+                continue;
+            }
+
+            $start = $currentYear + (intdiv($year - $currentYear - 1, 5) * 5) + 1;
+            $label = $start.'-'.($start + 4);
+            $ranges[$label] = ($ranges[$label] ?? 0) + 1;
+        }
+
+        return $ranges->sortKeysUsing(fn (string $a, string $b) => (int) $a <=> (int) $b);
     }
 
     public function getDocumentEmployeeProperty(): ?Employee
