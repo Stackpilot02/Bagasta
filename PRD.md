@@ -581,3 +581,9 @@ Kriteria keberhasilan:
 - Tampilan dan grafik eksisting pada halaman modul (khususnya grafik statistik pada menu Kepegawaian) dipertahankan utuh pada tab data utama.
 - Pengelola modul sesuai hak akses masing-masing (`*.manage` per modul, seperti `Admin BMN`, `Admin Keuangan`, `Admin Kepegawaian`, `Ketua Tim`, dll.) dapat menambah, mengubah, dan menghapus folder/sub-folder serta mengunggah berkas dokumen (terintegrasi ke tabel `files` pada storage lokal terproteksi) maupun menautkan URL eksternal.
 - Pengguna dengan izin lihat pada modul terkait (`*.view`) dapat menelusuri isi folder dan mengunduh berkas atau membuka tautan dokumen.
+
+### 9.9 Impor Berkas Ekspor Resmi SIMPEG di Menu Kepegawaian (Aditif — November 2026)
+
+- Karena halaman SSO/SIMPEG BPS dilindungi anti-bot Cloudflare yang memblokir otomasi browser langsung, jalur pembaruan rutin oleh Admin Kabupaten (`pegawai.manage`) dilengkapi dengan tombol **Impor SIMPEG (.xls)** pada menu Kepegawaian menggunakan berkas ekspor resmi `Daftar Pegawai_*.xls` (BIFF8) maupun `.xlsx`.
+- Pemrosesan berkas dilakukan secara native di PHP tanpa dependency eksternal baru, memvalidasi header wajib ekspor SIMPEG sebelum menyentuh data, mencocokkan pegawai berdasarkan NIP 18 digit, tidak menghapus/menonaktifkan pegawai yang tidak muncul di berkas, memetakan Pangkat ASN dari Golongan, serta menghitung otomatis Perkiraan Pensiun (BUP 58 tahun) dan KGB Berikutnya (siklus 2 tahun) bila belum terisi.
+- Endpoint API `POST /api/integrations/simpeg/imports` dan panel **Riwayat Sinkronisasi SIMPEG** tetap dipertahankan untuk mencatat setiap proses impor beserta daftar kendala baris bagi admin.
