@@ -77,6 +77,21 @@ Nilai non-rahasia yang dipakai: `APP_ENV=production`, `APP_DEBUG=false`, `APP_UR
 
 Retensi: backup DB 14 hari, backup `storage/app` 28 hari.
 
+## Data Awal Produksi
+
+1. `RbacSeeder`, `PortalMasterDataSeeder`, `ModuleFolderSeeder` — role/permission, kategori arsip & helpdesk, folder modul.
+2. `EmployeeMei2026Seeder` — pegawai dari `Daftar_Pegawai_KONDISI_MEI_2026.xlsx`. File ini **tidak** memuat kolom `JK`, `Tgl.Lahir`, dan `Username`, sehingga `gender`, `education`, `birth_date` masih kosong.
+3. `ImportSimpegXlsAction` dengan `Daftar Pegawai_20261129153307.xls` (ekspor resmi SIMPEG, punya kolom `JK`, `Pend.(SK)`, `Tgl.Lahir`, `Username`). Langkah ini wajib agar dashboard kepegawaian (komposisi gender, tingkat pendidikan, usia, masa kerja, pensiun, KGB) terisi. Jalankan lewat menu impor SIMPEG di aplikasi atau:
+
+   ```bash
+   cd ~/bagasta
+   php artisan tinker --execute='$i = (new App\Domain\Employee\Actions\ImportSimpegXlsAction)->handle(base_path("Daftar Pegawai_20261129153307.xls")); echo $i->status." updated=".$i->updated_records;'
+   ```
+
+   Impor bersifat idempotent: mencocokkan NIP 18 digit dan hanya memperbarui field yang ada di berkas.
+
+**Celah data yang diketahui:** pegawai `199902222025211017` (Joni Saputra Hasibuan, PPPK) belum ada di ekspor SIMPEG terakhir, jadi `gender`/`education`/`birth_date` masih kosong dan tidak ikut dihitung pada grafik gender/pendidikan. Perlu dilengkapi manual dari panel admin atau dari ekspor SIMPEG terbaru.
+
 ## Prosedur Update Aplikasi
 
 1. Build aset di lokal: `npm run build`.
