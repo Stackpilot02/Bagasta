@@ -33,3 +33,6 @@ Thumbs.db
 /Daftar_Pegawai_2026.xlsx
 /1221_Lembar Kerja Monitoring Kinerja Triwulanan.xlsx
 /~$*.xlsx
+*.xls
+/Daftar Pegawai*.xls*
+/Jenis_Layanan.xlsx

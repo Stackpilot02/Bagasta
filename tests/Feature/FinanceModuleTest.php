@@ -141,6 +141,9 @@ class FinanceModuleTest extends TestCase
     {
         $year = $this->createBudgetDataset();
         $user = User::factory()->create(['username' => 'only_viewer']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        Permission::findOrCreate('keuangan.view', 'web');
+        $user->givePermissionTo('keuangan.view');
 
         $this->actingAs($user);
 
