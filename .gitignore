@@ -30,6 +30,15 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+# Kunci privat SSH / TLS - jangan pernah di-commit
+*.pem
+*.key
+*.p12
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+
 /Daftar_Pegawai_2026.xlsx
 /1221_Lembar Kerja Monitoring Kinerja Triwulanan.xlsx
 /~$*.xlsx
