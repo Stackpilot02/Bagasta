@@ -1,4 +1,4 @@
-<div>
+<x-portal.module-tabs module-key="pengumuman" main-label="Papan Pengumuman">
   <div class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6">
     @can('pengumuman.manage')
       <form wire:submit="create" class="mb-6 grid gap-4 sm:grid-cols-2">
@@ -46,4 +46,4 @@
       <div class="rounded-xl border border-dashed border-border-200 bg-app-bg p-6 text-center text-sm text-ink-500">Belum ada pengumuman.</div>
     @endforelse
   </div>
-</div>
+</x-portal.module-tabs>

@@ -8,12 +8,17 @@ use App\Domain\Finance\Models\BudgetRealization;
 use App\Domain\Finance\Models\BudgetRevision;
 use App\Domain\Finance\Models\BudgetYear;
 use App\Domain\Finance\Services\BudgetSummaryService;
+use App\Domain\Shared\Models\File;
 use Illuminate\Foundation\Auth\User;
+use Illuminate\Support\Str;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class FinanceDashboard extends Component
 {
+    use WithFileUploads;
+
     public int $selectedYear;
 
     public ?array $summary = null;
@@ -41,6 +46,8 @@ class FinanceDashboard extends Component
 
     #[Rule('required|numeric|min:0.01')]
     public string $revisionAmount = '';
+
+    public $revisionDocument;
 
     #[Rule('required|integer|exists:budget_activities,id')]
     public string $realizationActivityId = '';
@@ -108,10 +115,28 @@ class FinanceDashboard extends Component
             'revisionTitle' => 'required|string|max:255',
             'revisionDescription' => 'nullable|string|max:1000',
             'revisionAmount' => 'required|numeric|min:0.01',
+            'revisionDocument' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx|max:10240',
         ]);
 
         $user = $this->resolveUser();
         $budgetYear = BudgetYear::where('year', $this->selectedYear)->firstOrFail();
+
+        $documentFileId = null;
+
+        if ($this->revisionDocument) {
+            $storagePath = $this->revisionDocument->store('budget-revisions', 'local');
+
+            $documentFileId = File::create([
+                'uuid' => (string) Str::uuid(),
+                'original_name' => $this->revisionDocument->getClientOriginalName(),
+                'storage_disk' => 'local',
+                'storage_path' => $storagePath,
+                'mime_type' => $this->revisionDocument->getMimeType() ?? 'application/octet-stream',
+                'extension' => strtolower($this->revisionDocument->getClientOriginalExtension()),
+                'size_bytes' => $this->revisionDocument->getSize() ?? 0,
+                'uploaded_by' => $user->getKey(),
+            ])->id;
+        }
 
         $amountChange = round((float) $this->revisionAmount, 2);
         $amountBefore = $budgetYear->revisions()->sum('amount_change');
@@ -126,6 +151,7 @@ class FinanceDashboard extends Component
             'amount_before' => $amountBefore,
             'amount_change' => $amountChange,
             'amount_after' => $amountAfter,
+            'document_file_id' => $documentFileId,
             'created_by' => $user->id,
         ]);
 
@@ -136,6 +162,7 @@ class FinanceDashboard extends Component
             'revisionTitle',
             'revisionDescription',
             'revisionAmount',
+            'revisionDocument',
         ]);
 
         $this->showRevisionModal = false;

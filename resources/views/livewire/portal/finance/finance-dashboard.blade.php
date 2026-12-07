@@ -1,4 +1,4 @@
-<div>
+<x-portal.module-tabs module-key="keuangan" main-label="Anggaran & Realisasi">
   @if (session('success'))
     <div class="mb-4 rounded-lg border border-success/20 bg-success/10 px-4 py-3 text-sm text-success">
       {{ session('success') }}
@@ -40,7 +40,7 @@
         <button
           type="button"
           wire:click="openRevisionModal"
-          class="inline-flex items-center gap-2 rounded-lg bg-primary-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-primary-800"
+          class="inline-flex items-center gap-2 rounded-xl bg-bps-orange-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-bps-orange-700"
         >
           <x-heroicon-o-pencil-square class="h-4 w-4" /> Tambah Revisi
         </button>
@@ -48,7 +48,7 @@
         <button
           type="button"
           wire:click="openRealizationModal"
-          class="inline-flex items-center gap-2 rounded-lg bg-primary-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-primary-800"
+          class="inline-flex items-center gap-2 rounded-xl bg-bps-green-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-bps-green-700"
         >
           <x-heroicon-o-banknotes class="h-4 w-4" /> Tambah Realisasi
         </button>
@@ -70,52 +70,77 @@
       </div>
     @else
     <div class="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-      <section class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6">
-        <p class="text-sm text-ink-500">Pagu Awal</p>
-        <p class="mt-1 font-mono text-xl font-bold tabular-nums text-ink-900">Rp {{ number_format($summary['initial_ceiling'], 2, ',', '.') }}</p>
-      </section>
-
-      <section class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6">
-        <p class="text-sm text-ink-500">Pagu Setelah Revisi</p>
-        <p class="mt-1 font-mono text-xl font-bold tabular-nums text-ink-900">Rp {{ number_format($summary['current_ceiling'], 2, ',', '.') }}</p>
-        <p class="mt-1 text-xs text-ink-500">Revisi ke-{{ $summary['latest_revision_number'] ?? '-' }}</p>
-      </section>
-
-      <section class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6">
-        <p class="text-sm text-ink-500">Realisasi</p>
-        <p class="mt-1 font-mono text-xl font-bold tabular-nums text-ink-900">Rp {{ number_format($summary['total_realizations'], 2, ',', '.') }}</p>
-        <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-100">
-          <div class="h-full rounded-full bg-primary-600 transition-all duration-500" style="--realization-width: {{ min(100.0, (float) $summary['realization_percentage']) }}%; width: var(--realization-width)"></div>
+      <section class="relative overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-gradient-to-br from-bps-blue-50/70 via-white to-white p-5 shadow-sm lg:p-6">
+        <div class="absolute inset-x-0 top-0 h-1 bg-bps-blue-600"></div>
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-semibold text-ink-600">Pagu Awal</p>
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-bps-blue-100 text-bps-blue-600">
+            <x-heroicon-o-document-currency-dollar class="h-4 w-4" />
+          </span>
         </div>
-        <p class="mt-2 font-mono text-xs tabular-nums text-ink-500">{{ number_format($summary['realization_percentage'], 2, ',', '.') }}% dari pagu aktif</p>
+        <p class="mt-2 font-mono text-xl font-extrabold tabular-nums text-bps-blue-700">Rp {{ number_format($summary['initial_ceiling'], 2, ',', '.') }}</p>
       </section>
 
-      <section class="rounded-2xl border border-border-200 bg-white p-5 lg:p-6">
-        <p class="text-sm text-ink-500">Sisa Anggaran</p>
-        <p class="mt-1 font-mono text-xl font-bold tabular-nums text-ink-900">Rp {{ number_format($summary['remaining_budget'], 2, ',', '.') }}</p>
+      <section class="relative overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-gradient-to-br from-bps-blue-50/70 via-white to-white p-5 shadow-sm lg:p-6">
+        <div class="absolute inset-x-0 top-0 h-1 bg-bps-blue-500"></div>
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-semibold text-ink-600">Pagu Setelah Revisi</p>
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-bps-blue-100 text-bps-blue-600">
+            <x-heroicon-o-arrow-path-rounded-square class="h-4 w-4" />
+          </span>
+        </div>
+        <p class="mt-2 font-mono text-xl font-extrabold tabular-nums text-bps-blue-700">Rp {{ number_format($summary['current_ceiling'], 2, ',', '.') }}</p>
+        <p class="mt-1.5 inline-flex rounded-full bg-bps-blue-50 px-2.5 py-0.5 text-xs font-semibold text-bps-blue-700">Revisi ke-{{ $summary['latest_revision_number'] ?? '-' }}</p>
+      </section>
+
+      <section class="relative overflow-hidden rounded-2xl border border-bps-green-500/20 bg-gradient-to-br from-bps-green-50/70 via-white to-white p-5 shadow-sm lg:p-6">
+        <div class="absolute inset-x-0 top-0 h-1 bg-bps-green-600"></div>
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-semibold text-ink-600">Realisasi</p>
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-bps-green-100 text-bps-green-600">
+            <x-heroicon-o-banknotes class="h-4 w-4" />
+          </span>
+        </div>
+        <p class="mt-2 font-mono text-xl font-extrabold tabular-nums text-bps-green-700">Rp {{ number_format($summary['total_realizations'], 2, ',', '.') }}</p>
+        <div class="mt-3 h-2 w-full overflow-hidden rounded-full bg-surface-100">
+          <div class="h-full rounded-full bg-gradient-to-r from-bps-blue-500 to-bps-green-600 transition-all duration-500" style="--realization-width: {{ min(100.0, (float) $summary['realization_percentage']) }}%; width: var(--realization-width)"></div>
+        </div>
+        <p class="mt-2 font-mono text-xs font-semibold tabular-nums text-bps-green-700">{{ number_format($summary['realization_percentage'], 2, ',', '.') }}% dari pagu aktif</p>
+      </section>
+
+      <section class="relative overflow-hidden rounded-2xl border border-bps-orange-500/20 bg-gradient-to-br from-bps-orange-50/70 via-white to-white p-5 shadow-sm lg:p-6">
+        <div class="absolute inset-x-0 top-0 h-1 bg-bps-orange-500"></div>
+        <div class="flex items-center justify-between">
+          <p class="text-sm font-semibold text-ink-600">Sisa Anggaran</p>
+          <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-bps-orange-100 text-bps-orange-600">
+            <x-heroicon-o-scale class="h-4 w-4" />
+          </span>
+        </div>
+        <p class="mt-2 font-mono text-xl font-extrabold tabular-nums text-bps-orange-700">Rp {{ number_format($summary['remaining_budget'], 2, ',', '.') }}</p>
       </section>
     </div>
 
-    <div class="mt-6 overflow-hidden rounded-2xl border border-border-200 bg-white">
-      <div class="flex border-b border-border-200 text-sm font-medium text-ink-600">
+    <div class="relative mt-6 overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
+      <div class="bps-tricolor-bar h-1 w-full"></div>
+      <div class="flex border-b border-border-200 bg-surface-100/50 text-sm font-semibold text-ink-600">
         <button
           type="button"
           wire:click="$set('activeTab', 1)"
-          class="px-5 py-3 hover:bg-surface-100 {{ $activeTab === 1 ? 'border-b-2 border-primary-700 text-primary-700' : '' }}"
+          class="px-5 py-3.5 transition-colors hover:bg-bps-blue-50/60 {{ $activeTab === 1 ? 'border-b-2 border-bps-blue-600 bg-white text-bps-blue-700' : '' }}"
         >
           Rincian Kegiatan / Akun
         </button>
         <button
           type="button"
           wire:click="$set('activeTab', 2)"
-          class="px-5 py-3 hover:bg-surface-100 {{ $activeTab === 2 ? 'border-b-2 border-primary-700 text-primary-700' : '' }}"
+          class="px-5 py-3.5 transition-colors hover:bg-bps-orange-50/60 {{ $activeTab === 2 ? 'border-b-2 border-bps-orange-600 bg-white text-bps-orange-700' : '' }}"
         >
           Riwayat Revisi
         </button>
         <button
           type="button"
           wire:click="$set('activeTab', 3)"
-          class="px-5 py-3 hover:bg-surface-100 {{ $activeTab === 3 ? 'border-b-2 border-primary-700 text-primary-700' : '' }}"
+          class="px-5 py-3.5 transition-colors hover:bg-bps-green-50/60 {{ $activeTab === 3 ? 'border-b-2 border-bps-green-600 bg-white text-bps-green-700' : '' }}"
         >
           Riwayat Realisasi
         </button>
@@ -186,7 +211,8 @@
                     <th class="pb-2 pr-4">Judul</th>
                     <th class="pb-2 pr-4 text-right">Sebelum</th>
                     <th class="pb-2 pr-4 text-right">Perubahan</th>
-                    <th class="pb-2 text-right">Sesudah</th>
+                    <th class="pb-2 pr-4 text-right">Sesudah</th>
+                    <th class="pb-2 text-center">Dokumen</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -199,7 +225,16 @@
                       <td class="py-2 pr-4 text-right {{ $revision->amount_change >= 0 ? 'text-success' : 'text-danger' }}">
                         {{ $revision->amount_change >= 0 ? '+' : '-' }} Rp {{ number_format(abs($revision->amount_change), 2, ',', '.') }}
                       </td>
-                      <td class="py-2 text-right">Rp {{ number_format($revision->amount_after, 2, ',', '.') }}</td>
+                      <td class="py-2 pr-4 text-right">Rp {{ number_format($revision->amount_after, 2, ',', '.') }}</td>
+                      <td class="py-2 text-center">
+                        @if ($revision->documentFile)
+                          <a href="{{ route('files.download', $revision->documentFile) }}" class="inline-flex items-center gap-1 text-xs font-medium text-primary-700 hover:underline">
+                            <x-heroicon-o-arrow-down-tray class="h-4 w-4" /> Unduh
+                          </a>
+                        @else
+                          <span class="text-xs text-ink-400">-</span>
+                        @endif
+                      </td>
                     </tr>
                   @endforeach
                 </tbody>
@@ -344,6 +379,20 @@
               @error('revisionDescription') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
             </div>
 
+            <div>
+              <label for="revisionDocument" class="mb-1 block text-sm font-medium text-ink-700">Dokumen Pendukung</label>
+              <input
+                id="revisionDocument"
+                type="file"
+                wire:model="revisionDocument"
+                accept=".pdf,.doc,.docx,.xls,.xlsx"
+                class="w-full rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-800"
+              />
+              <div wire:loading wire:target="revisionDocument" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
+              <p class="mt-1 text-xs text-ink-400">Opsional, format PDF/Word/Excel maksimal 10 MB.</p>
+              @error('revisionDocument') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+
             <div class="flex items-center justify-end gap-2 pt-2">
               <button type="button" class="rounded-lg border border-border-200 bg-white px-3.5 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100" @click="$wire.set('showRevisionModal', false)">
                 Batal
@@ -462,4 +511,4 @@
       </div>
     </div>
   @endif
-</div>
+</x-portal.module-tabs>

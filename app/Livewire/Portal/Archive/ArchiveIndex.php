@@ -7,6 +7,7 @@ use App\Domain\Archive\Models\ArchiveCategory;
 use App\Domain\Shared\Models\File;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -22,6 +23,8 @@ class ArchiveIndex extends Component
     public ?int $categoryId = null;
 
     public bool $showForm = false;
+
+    public ?int $editingId = null;
 
     // Form fields
     public ?int $formCategoryId = null;
@@ -72,6 +75,22 @@ class ArchiveIndex extends Component
         $this->showForm = true;
     }
 
+    public function openEdit(int $id): void
+    {
+        abort_unless(auth()->user()->hasPermissionTo('arsip.manage'), 403, 'Akses ditolak.');
+
+        $archive = Archive::findOrFail($id);
+
+        $this->resetForm();
+        $this->editingId = $archive->id;
+        $this->formCategoryId = $archive->archive_category_id;
+        $this->title = $archive->title;
+        $this->documentNumber = $archive->document_number;
+        $this->documentDate = $archive->document_date?->toDateString();
+        $this->description = $archive->description;
+        $this->showForm = true;
+    }
+
     public function closeForm(): void
     {
         $this->showForm = false;
@@ -87,32 +106,48 @@ class ArchiveIndex extends Component
             'title' => 'required|string|max:255',
             'documentNumber' => 'nullable|string|max:150',
             'documentDate' => 'nullable|date',
-            'description' => 'nullable|string',
-            'fileUpload' => 'required|file|max:20480',
+            'description' => 'nullable|string|max:2000',
+            'fileUpload' => ($this->editingId ? 'nullable' : 'required').'|file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,zip|max:20480',
         ]);
 
-        $storagePath = $this->fileUpload->store('archives', 'local');
+        $archive = $this->editingId ? Archive::findOrFail($this->editingId) : new Archive();
+        $oldFile = $archive->exists ? $archive->file : null;
 
-        $fileModel = File::create([
-            'uuid' => (string) Str::uuid(),
-            'original_name' => $this->fileUpload->getClientOriginalName(),
-            'storage_disk' => 'local',
-            'storage_path' => $storagePath,
-            'mime_type' => $this->fileUpload->getMimeType() ?? 'application/octet-stream',
-            'extension' => strtolower($this->fileUpload->getClientOriginalExtension()),
-            'size_bytes' => $this->fileUpload->getSize() ?? 0,
-            'uploaded_by' => auth()->id(),
-        ]);
+        if ($this->fileUpload) {
+            $storagePath = $this->fileUpload->store('archives', 'local');
 
-        Archive::create([
+            $fileModel = File::create([
+                'uuid' => (string) Str::uuid(),
+                'original_name' => $this->fileUpload->getClientOriginalName(),
+                'storage_disk' => 'local',
+                'storage_path' => $storagePath,
+                'mime_type' => $this->fileUpload->getMimeType() ?? 'application/octet-stream',
+                'extension' => strtolower($this->fileUpload->getClientOriginalExtension()),
+                'size_bytes' => $this->fileUpload->getSize() ?? 0,
+                'uploaded_by' => auth()->user()->getKey(),
+            ]);
+
+            $archive->file_id = $fileModel->id;
+        }
+
+        $archive->fill([
             'archive_category_id' => $this->formCategoryId,
             'title' => $this->title,
             'document_number' => $this->documentNumber ?: null,
             'document_date' => $this->documentDate ?: null,
             'description' => $this->description ?: null,
-            'file_id' => $fileModel->id,
-            'created_by' => auth()->id(),
         ]);
+
+        if (! $archive->exists) {
+            $archive->created_by = auth()->user()->getKey();
+        }
+
+        $archive->save();
+
+        if ($oldFile && $oldFile->id !== $archive->file_id) {
+            Storage::disk($oldFile->storage_disk)->delete($oldFile->storage_path);
+            $oldFile->delete();
+        }
 
         $this->closeForm();
         $this->dispatch('toast', message: 'Arsip berhasil disimpan.');
@@ -122,8 +157,15 @@ class ArchiveIndex extends Component
     {
         abort_unless(auth()->user()->hasAnyPermission(['arsip.delete', 'arsip.manage']), 403, 'Akses ditolak.');
 
-        $archive = Archive::findOrFail($id);
+        $archive = Archive::with('file')->findOrFail($id);
+        $file = $archive->file;
+
         $archive->delete();
+
+        if ($file) {
+            Storage::disk($file->storage_disk)->delete($file->storage_path);
+            $file->delete();
+        }
 
         $this->dispatch('toast', message: 'Arsip berhasil dihapus.');
     }
@@ -144,11 +186,13 @@ class ArchiveIndex extends Component
 
     private function resetForm(): void
     {
+        $this->editingId = null;
         $this->formCategoryId = null;
         $this->title = '';
         $this->documentNumber = null;
         $this->documentDate = null;
         $this->description = null;
         $this->fileUpload = null;
+        $this->resetErrorBag();
     }
 }

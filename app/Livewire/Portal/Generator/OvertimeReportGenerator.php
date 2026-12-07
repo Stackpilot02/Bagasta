@@ -2,24 +2,27 @@
 
 namespace App\Livewire\Portal\Generator;
 
+use App\Domain\DocumentGenerator\Services\DocumentGeneratorService;
 use App\Domain\Employee\Models\Employee;
-use Carbon\Carbon;
-use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithFileUploads;
-use PhpOffice\PhpWord\IOFactory;
-use PhpOffice\PhpWord\PhpWord;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OvertimeReportGenerator extends Component
 {
     use WithFileUploads;
+
+    public string $documentType = 'laporan_lembur';
 
     public ?int $employeeId = null;
 
     public string $date = '';
 
     public string $spklNumber = '';
+
+    public string $startTime = '18:00';
+
+    public string $endTime = '21:00';
 
     public string $purpose = '';
 
@@ -31,6 +34,8 @@ class OvertimeReportGenerator extends Component
 
     public function mount(): void
     {
+        Gate::allowIf(auth()->user()->can('generator.use'));
+
         $this->employeeId = auth()->user()->employee_id;
     }
 
@@ -57,86 +62,73 @@ class OvertimeReportGenerator extends Component
         return Employee::query()->where('is_active', true)->orderBy('name')->get();
     }
 
-    public function generate(): StreamedResponse
+    public function getDocumentTypesProperty(): array
     {
-        abort_unless(auth()->user()->can('generator.use'), 403);
+        return DocumentGeneratorService::TYPES;
+    }
+
+    public function generate(DocumentGeneratorService $generator)
+    {
+        abort_unless(auth()->user()->can('generator.use'), 403, 'Akses ditolak.');
+
+        $rules = [
+            'documentType' => 'required|in:'.implode(',', array_keys(DocumentGeneratorService::TYPES)),
+            'employeeId' => 'required|exists:employees,id',
+            'date' => 'required|date',
+            'place' => 'required|string|max:255',
+            'spklNumber' => 'required|string|max:100',
+            'purpose' => 'required|string|max:1000',
+        ];
+
+        if ($this->documentType === 'laporan_lembur') {
+            $rules['result'] = 'required|string|max:2000';
+            $rules['documentations.*'] = 'nullable|file|image|max:10240';
+        }
+
+        if (in_array($this->documentType, ['surat_perintah_lembur', 'daftar_hadir_lembur'], true)) {
+            $rules['startTime'] = 'required|date_format:H:i';
+            $rules['endTime'] = 'required|date_format:H:i|after:startTime';
+        }
+
+        $this->validate($rules);
 
         $employee = Employee::findOrFail($this->employeeId);
 
-        $data = $this->validate([
-            'employeeId' => 'required|exists:employees,id',
-            'date' => 'required|date',
-            'spklNumber' => 'required|string|max:100',
-            'purpose' => 'required|string|max:1000',
-            'result' => 'required|string|max:2000',
-            'place' => 'required|string|max:255',
-            'documentations.*' => 'nullable|file|image|max:10240',
-        ]);
+        $documentations = [];
 
-        $phpWord = new PhpWord;
-        $phpWord->setDefaultFontName('Times New Roman');
-        $phpWord->setDefaultFontSize(11);
+        if ($this->documentType === 'laporan_lembur' && $this->documentations) {
+            foreach ($this->documentations as $file) {
+                $realPath = $file->getRealPath();
 
-        $section = $phpWord->addSection([
-            'marginTop' => 900,
-            'marginBottom' => 900,
-            'marginLeft' => 1134,
-            'marginRight' => 1134,
-        ]);
-
-        $section->addText('LAPORAN HASIL PELAKSANAAN LEMBUR', ['bold' => true, 'size' => 14], ['alignment' => 'center']);
-        $section->addTextBreak(1);
-
-        $this->writeLabelValue($section, 'Nomor SPKL', $data['spklNumber']);
-        $dateLabel = Carbon::parse($data['date'])->translatedFormat('d F Y');
-        $this->writeLabelValue($section, 'Waktu Pelaksanaan', $dateLabel);
-        $this->writeLabelValue($section, 'Tujuan Pelaksanaan', $data['purpose']);
-        $this->writeLabelValue($section, 'Hasil Pelaksanaan', $data['result']);
-
-        $section->addTextBreak(1);
-        $section->addText('Dokumentasi Pelaksanaan:', ['bold' => true]);
-        $section->addTextBreak(1);
-
-        foreach ($data['documentations'] as $index => $file) {
-            try {
-                $tempPath = sys_get_temp_dir().'/lembur_'.$index.'_'.now()->timestamp.'.'.pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION);
-                $file->storeAs('temp-lembur', pathinfo($tempPath, PATHINFO_BASENAME), 'local');
-                $stored = Storage::disk('local')->path('temp-lembur/'.pathinfo($tempPath, PATHINFO_BASENAME));
-                $section->addImage($stored, ['width' => 140, 'height' => 100, 'alignment' => 'center']);
-                $section->addText('Gambar '.($index + 1), ['italic' => true, 'size' => 9], ['alignment' => 'center']);
-                $section->addTextBreak(1);
-                Storage::disk('local')->delete('temp-lembur/'.pathinfo($tempPath, PATHINFO_BASENAME));
-            } catch (\Throwable $e) {
-                $section->addText('Dokumentasi '.($index + 1).' tidak dapat ditampilkan.', ['italic' => true, 'size' => 9]);
+                if ($realPath && is_file($realPath)) {
+                    $documentations[] = $realPath;
+                }
             }
         }
 
-        $section->addTextBreak(1);
-        $right = ['alignment' => 'right'];
-        $section->addText($data['place'].', '.$dateLabel, [], $right);
-        $section->addText('Yang Melaksanakan Lembur', [], $right);
-        $section->addTextBreak(3);
-        $section->addText($employee->name, ['bold' => true, 'underline' => 'single'], $right);
-        $section->addText('NIP. '.$employee->nip, [], $right);
+        $path = $generator->generate($this->documentType, [
+            'employee_name' => $employee->name,
+            'employee_nip' => $employee->nip,
+            'number' => $this->spklNumber,
+            'date' => $this->date,
+            'place' => $this->place,
+            'purpose' => $this->purpose,
+            'result' => $this->result,
+            'start_time' => $this->startTime,
+            'end_time' => $this->endTime,
+            'documentations' => $documentations,
+        ]);
 
-        $filename = 'laporan-lembur-'.now()->format('YmdHis').'.docx';
-        $phpWord->setTitle('Laporan Hasil Pelaksanaan Lembur');
+        $slug = str_replace('_', '-', $this->documentType);
+        $filename = $slug.'-'.now()->format('YmdHis').'.docx';
 
-        return response()->streamDownload(function () use ($phpWord) {
-            IOFactory::createWriter($phpWord, 'Word2007')->save('php://output');
-        }, $filename, ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']);
-    }
-
-    private function writeLabelValue($section, string $label, string $value): void
-    {
-        $section->addTextRun()->addText($label.': ', ['bold' => true]);
-        $section->addText($value, ['size' => 11], ['indentation' => ['left' => 900]]);
+        return response()->download($path, $filename)->deleteFileAfterSend(true);
     }
 
     public function render()
     {
         abort_unless(auth()->user()->can('generator.use'), 403);
 
-        return view('livewire.portal.generator.overtime-report-generator')->layout('components.layouts.portal', ['title' => 'Generator Laporan Lembur']);
+        return view('livewire.portal.generator.overtime-report-generator')->layout('components.layouts.portal', ['title' => 'BAGASTA Generator']);
     }
 }

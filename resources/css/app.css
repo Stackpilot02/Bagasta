@@ -4,31 +4,58 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --color-primary-50: #F2F8F9;
-    --color-primary-100: #DCEDEF;
-    --color-primary-500: #2B8190;
-    --color-primary-600: #176B7A;
-    --color-primary-700: #0F4C5C;
+    /* Palet Utama: Biru BPS */
+    --color-primary-50: #EFF8FF;
+    --color-primary-100: #DFF0FF;
+    --color-primary-200: #B8E1FF;
+    --color-primary-300: #78C8FF;
+    --color-primary-500: #0284C7;
+    --color-primary-600: #0066B2;
+    --color-primary-700: #005291;
+    --color-primary-800: #003E6E;
 
-    --color-accent-100: #FEF3C7;
-    --color-accent-500: #F59E0B;
-    --color-accent-600: #D97706;
+    /* Aksen: Oranye BPS */
+    --color-accent-50: #FFF7ED;
+    --color-accent-100: #FFEDD5;
+    --color-accent-500: #F97316;
+    --color-accent-600: #EA580C;
+    --color-accent-700: #C2410C;
 
-    --color-ink-900: #111827;
-    --color-ink-800: #1F2937;
-    --color-ink-600: #4B5563;
-    --color-ink-500: #6B7280;
-    --color-ink-400: #9CA3AF;
+    /* Token Eksplisit 3 Warna Khas BPS (Biru - Hijau - Oranye) */
+    --color-bps-blue-50: #EFF8FF;
+    --color-bps-blue-100: #DFF0FF;
+    --color-bps-blue-500: #0284C7;
+    --color-bps-blue-600: #0066B2;
+    --color-bps-blue-700: #005291;
 
-    --color-border-300: #D1D5DB;
-    --color-border-200: #E5E7EB;
-    --color-surface-100: #F3F4F6;
-    --color-app-bg: #F8FAFC;
+    --color-bps-green-50: #ECFDF5;
+    --color-bps-green-100: #D1FAE5;
+    --color-bps-green-500: #10B981;
+    --color-bps-green-600: #059669;
+    --color-bps-green-700: #047857;
 
-    --color-success: #15803D;
-    --color-warning: #B45309;
-    --color-danger: #B91C1C;
-    --color-info: #0369A1;
+    --color-bps-orange-50: #FFF7ED;
+    --color-bps-orange-100: #FFEDD5;
+    --color-bps-orange-500: #F97316;
+    --color-bps-orange-600: #EA580C;
+    --color-bps-orange-700: #C2410C;
+
+    --color-ink-900: #0F172A;
+    --color-ink-800: #1E293B;
+    --color-ink-700: #334155;
+    --color-ink-600: #475569;
+    --color-ink-500: #64748B;
+    --color-ink-400: #94A3B8;
+
+    --color-border-300: #CBD5E1;
+    --color-border-200: #E2E8F0;
+    --color-surface-100: #F1F5F9;
+    --color-app-bg: #F4F8FB;
+
+    --color-success: #059669;
+    --color-warning: #EA580C;
+    --color-danger: #DC2626;
+    --color-info: #0284C7;
 
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
@@ -37,6 +64,15 @@
 @layer base {
     html {
         scroll-behavior: smooth;
+    }
+
+    body {
+        background-color: var(--color-app-bg);
+        background-image:
+            radial-gradient(at 0% 0%, rgba(2, 132, 199, 0.07) 0px, transparent 45%),
+            radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.06) 0px, transparent 40%),
+            radial-gradient(at 100% 100%, rgba(249, 115, 22, 0.05) 0px, transparent 45%);
+        background-attachment: fixed;
     }
 
     ::selection {
@@ -52,6 +88,19 @@
     .tabular-data {
         font-variant-numeric: tabular-nums;
     }
+}
+
+/* Garis identitas 3 warna BPS: Biru - Hijau - Oranye */
+.bps-tricolor-bar {
+    background: linear-gradient(
+        90deg,
+        #0066B2 0%,
+        #0284C7 34%,
+        #10B981 34%,
+        #059669 67%,
+        #F97316 67%,
+        #EA580C 100%
+    );
 }
 
 @property --realization-width {

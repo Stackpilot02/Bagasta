@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function () {
     Route::get('helpdesk', HelpdeskIndex::class)->name('helpdesk.index');
     Route::get('dokumentasi', DocumentationIndex::class)->name('documentation.index');
     Route::get('pusat-dokumen', DocumentCenterIndex::class)->name('document-center.index');
+    Route::get('pusat-dokumen/{template}/download', [FileDownloadController::class, 'documentTemplate'])->name('document-center.download');
     Route::get('generator/lembur', OvertimeReportGenerator::class)->name('generator.overtime');
     Route::get('search', GlobalSearch::class)->name('search.global');
     Route::get('audit-log', AuditLogIndex::class)->name('audit-log.index');
@@ -55,6 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::get('settings', SettingsIndex::class)->name('settings.index');
 
     Route::get('files/{file}/download', [FileDownloadController::class, 'download'])->name('files.download');
+    Route::get('module-documents/{document}/download', [FileDownloadController::class, 'moduleDocument'])->name('module-documents.download');
 
     Route::get('bukti-dukung/{evidence}', function (PerformanceEvidence $evidence) {
         abort_unless(auth()->user()->canAny(['kinerja.view_all', 'kinerja.view_own', 'file.download']), 403);

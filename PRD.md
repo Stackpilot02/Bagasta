@@ -98,6 +98,15 @@ Dashboard personal dan dashboard pimpinan.
 - agenda kantor;
 - indikator administratif penting.
 
+**Dashboard Eksekutif (Perbaikan, Desember 2026):**
+- panel Pagu & Realisasi pada baris hero (pagu, sisa, persentase), ditampilkan hanya saat data anggaran tersedia;
+- rangkaian KPI utama di baris terlengkap: Pegawai Aktif, Arsip Digital, Template Aktif, Agenda Hari Ini, Entri Kinerja, Komposisi Pegawai;
+- baris utama dengan kolom kiri (Panel Komposisi Pegawai — PNS/PPPK/CPNS/Lainnya — plus Panel Akses Cepat 7 Modul Prioritas) dan kolom kanan (Panel Agenda Hari Ini — data riil dari `agenda_events` untuk hari ini, Panel Pengumuman Terbaru — data riil dari `announcements` yang terbit dan belum expired);
+- sapaan sambutan khusus pengguna (nama pegawai, jika tersedia);
+- tidak ada kemampuan grafik baru, tetap tanpa dependensi library tambahan;
+- data pegawai riil dari `Daftar Pegawai KONDISI MEI 2026.xls` (konversi ke xlsx, seeder baru `EmployeeMei2026Seeder`);
+- impor pegawai tidak membuat akun login baru (file tersebut tidak memiliki kolom email).
+
 ---
 
 ### 5.2 Kepegawaian
@@ -535,3 +544,53 @@ Kriteria keberhasilan:
 - Pekerjaan redesign tampilan menyeluruh ditunda sampai BAGASTA 1.0 dinyatakan selesai; redesign hanya diterapkan pada halaman yang dibangun ulang dalam 7 modul prioritas.
 - Modul di luar 7 prioritas tetap dipertahankan, tetapi penyempurnaannya masuk jangka menengah.
 - Ketersediaan data anggaran, dokumen kepegawaian, arsip, dan template dokumen menjadi prasyarat konten awal dan harus disediakan oleh unit terkait.
+
+### 9.5 Integrasi Data SIMPEG melalui Kapow (November 2026)
+
+- Data SIMPEG untuk melengkapi Kepegawaian BAGASTA dikirim Kapow ke API BAGASTA melalui HTTPS; admin tidak perlu mengunggah file secara rutin.
+- BAGASTA memvalidasi data per pegawai dan mencocokkan berdasarkan NIP. Data valid dapat langsung memperbarui data pegawai.
+- Baris yang gagal validasi tidak diterapkan dan harus tersedia untuk pemeriksaan Admin Kepegawaian, beserta alasan kegagalannya.
+- Proses impor mencatat waktu dan ringkasan hasil. Pengiriman ulang batch harus aman dari duplikasi.
+- Pegawai yang tidak muncul dalam satu batch tidak otomatis dihapus atau dinonaktifkan.
+- Kapow tidak mendapat akses langsung ke database BAGASTA. Kredensial integrasi disimpan di konfigurasi rahasia/environment, bukan kode.
+- Daftar field yang boleh diambil, pemetaan field ke data BAGASTA, jadwal kirim, dan format payload harus diverifikasi sebelum implementasi berdasarkan kemampuan Kapow dan data SIMPEG yang diizinkan.
+- Data yang tersedia digunakan untuk melengkapi pemantauan jadwal kenaikan pangkat, KGB, pensiun, dan masa berlaku dokumen sesuai field SIMPEG yang disetujui.
+
+### 9.6 Perubahan Pendekatan Pengambilan Data SIMPEG (Aditif — November 2026)
+
+- Pendekatan ekstraksi yang dipilih adalah otomasi browser menggunakan Playwright, bukan Kapow, karena dokumentasi dan ketersediaan Kapow belum dipastikan.
+- Scraper dijalankan sebagai proses terpisah dari Laravel dan hanya mengirim field yang disetujui ke API BAGASTA melalui HTTPS; scraper tidak menulis langsung ke database.
+- Kredensial login SIMPEG dan token API BAGASTA disediakan melalui environment/secret store pada mesin yang menjalankan scraper. Kredensial, cookie, dan state autentikasi dilarang dikirim melalui chat, ditulis ke kode, atau dikomit.
+- URL SIMPEG, alur login, field yang diizinkan, dan contoh struktur data harus diverifikasi sebelum selector serta pemetaan scraper ditetapkan.
+- Keputusan 9.5 tentang endpoint penerima, validasi per NIP, pembaruan otomatis data valid, pemeriksaan admin untuk data bermasalah, idempotensi, dan larangan penghapusan otomatis tetap berlaku; penyebutan Kapow pada 9.5 digantikan oleh pendekatan Playwright pada bagian ini.
+- Allowlist awal yang disetujui: NIP, nama, status kepegawaian, unit/tim, jabatan, pangkat/golongan, TMT pangkat, tanggal KGB berikutnya, dan perkiraan pensiun. NIK, alamat, rekening, dan field sensitif lain yang tidak diperlukan tidak diambil.
+
+### 9.7 Penyegaran Tampilan Bento Soft-Tinted & Color-Coded Khas BPS (Aditif — November 2026)
+
+- Identitas visual BAGASTA mengadopsi tiga warna khas BPS (**Biru `#0066B2`/`#0284C7`**, **Hijau `#059669`/`#10B981`**, dan **Oranye `#EA580C`/`#F97316`**) dengan pendekatan **Bento Soft-Tinted & Color-Coded Modules**.
+- Pembagian warna fungsional:
+  - **Biru BPS**: Identitas utama portal, sapaan hero, navigasi utama, Kepegawaian, Arsip Digital, dan Persuratan.
+  - **Hijau BPS**: Transparansi Anggaran/Keuangan (Pagu & Realisasi), Kinerja Pegawai, Perencanaan & Hukum, serta indikator capaian.
+  - **Oranye BPS**: BAGASTA Generator, Pusat Dokumen, Agenda, Pengumuman, BMN/Perlengkapan, dan sorotan aksi.
+- Elemen visual mencakup *tri-color top ribbon* (`bps-tricolor-bar`), *frosted glass sticky header*, *tinted icon badges* pada sidebar dan kartu Bento KPI/Akses Cepat, tanpa menambah dependency CSS/JS baru.
+
+### 9.8 Pengelompokan Folder Dokumen Layanan di Dalam Modul (Aditif — November 2026)
+
+- Setiap menu layanan yang aktif (`Kepegawaian`, `Keuangan`, `Kinerja Pegawai`, `BMN`, `Perlengkapan & Rumah Tangga`, `Perencanaan & Hukum`, `Persuratan`, `Arsip`, dan `Pengumuman`) memiliki tab **Folder Dokumen** langsung di dalam halamannya tanpa menambah item baru di sidebar.
+- Lima kategori di luar menu aktif (`PPID`, `PBJ`, `SAKTI`, `Rumah Dinas`, dan `SK`) diabaikan sesuai keputusan ruang lingkup.
+- Tampilan dan grafik eksisting pada halaman modul (khususnya grafik statistik pada menu Kepegawaian) dipertahankan utuh pada tab data utama.
+- Pengelola modul sesuai hak akses masing-masing (`*.manage` per modul, seperti `Admin BMN`, `Admin Keuangan`, `Admin Kepegawaian`, `Ketua Tim`, dll.) dapat menambah, mengubah, dan menghapus folder/sub-folder serta mengunggah berkas dokumen (terintegrasi ke tabel `files` pada storage lokal terproteksi) maupun menautkan URL eksternal.
+- Pengguna dengan izin lihat pada modul terkait (`*.view`) dapat menelusuri isi folder dan mengunduh berkas atau membuka tautan dokumen.
+
+### 9.9 Impor Berkas Ekspor Resmi SIMPEG di Menu Kepegawaian (Aditif — November 2026)
+
+- Karena halaman SSO/SIMPEG BPS dilindungi anti-bot Cloudflare yang memblokir otomasi browser langsung, jalur pembaruan rutin oleh Admin Kabupaten (`pegawai.manage`) dilengkapi dengan tombol **Impor SIMPEG (.xls)** pada menu Kepegawaian menggunakan berkas ekspor resmi `Daftar Pegawai_*.xls` (BIFF8) maupun `.xlsx`.
+- Pemrosesan berkas dilakukan secara native di PHP tanpa dependency eksternal baru, memvalidasi header wajib ekspor SIMPEG sebelum menyentuh data, mencocokkan pegawai berdasarkan NIP 18 digit, tidak menghapus/menonaktifkan pegawai yang tidak muncul di berkas, memetakan Pangkat ASN dari Golongan, serta menghitung otomatis Perkiraan Pensiun (BUP 58 tahun) dan KGB Berikutnya (siklus 2 tahun) bila belum terisi.
+- Endpoint API `POST /api/integrations/simpeg/imports` dan panel **Riwayat Sinkronisasi SIMPEG** tetap dipertahankan untuk mencatat setiap proses impor beserta daftar kendala baris bagi admin.
+
+### 9.10 Grafik Analisis SDM pada Menu Kepegawaian (Aditif — November 2026)
+
+- Menu Kepegawaian menyediakan grafik **Komposisi Golongan**, **Proyeksi Pensiun per rentang 5 tahun**, **Kelompok Usia**, dan **Masa Kerja** dari agregat pegawai aktif.
+- Keempat grafik berada dalam satu panel tab dengan tinggi tampilan tetap; hanya satu grafik ditampilkan pada satu waktu untuk menjaga halaman tetap ringkas.
+- Data tanggal lahir atau TMT CPNS yang kosong tidak dihitung pada agregat terkait; tahun pensiun kosong atau lampau tidak ditampilkan. Pegawai tanpa golongan tetap dihitung dalam kategori `Belum diisi`.
+- Grafik pendidikan, gender, dan status kepegawaian yang telah ada tetap dipertahankan.

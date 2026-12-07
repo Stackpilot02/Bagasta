@@ -49,9 +49,15 @@ class User extends Authenticatable implements FilamentUser, HasName
         return $this->username ?? $this->email ?? 'Pengguna';
     }
 
+    /**
+     * Identifier autentikasi harus berupa primary key numerik.
+     * Kolom `sessions.user_id` bertipe bigint, sehingga menyimpan username
+     * sebagai identifier membuat penulisan sesi gagal dan pengguna langsung
+     * dikembalikan ke halaman login setelah login berhasil.
+     */
     public function getAuthIdentifierName(): string
     {
-        return 'username';
+        return 'id';
     }
 
     public function canAccessPanel(Panel $panel): bool

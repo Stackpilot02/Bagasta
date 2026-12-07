@@ -28,7 +28,7 @@ class DocumentationIndex extends Component
             'activity_id' => $data['activityId'],
             'title' => $data['title'],
             'description' => $data['description'] ?: null,
-            'created_by' => auth()->id(),
+            'created_by' => auth()->user()->getKey(),
         ]);
 
         $this->reset('activityId', 'title', 'description');
