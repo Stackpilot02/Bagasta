@@ -90,7 +90,12 @@
           </span>
         </div>
         <p class="mt-2 font-mono text-xl font-extrabold tabular-nums text-bps-blue-700">Rp {{ number_format($summary['current_ceiling'], 2, ',', '.') }}</p>
-        <p class="mt-1.5 inline-flex rounded-full bg-bps-blue-50 px-2.5 py-0.5 text-xs font-semibold text-bps-blue-700">Revisi ke-{{ $summary['latest_revision_number'] ?? '-' }}</p>
+        @if ($faPeriodLabel)
+          <p class="mt-1.5 inline-flex rounded-full bg-bps-green-50 px-2.5 py-0.5 text-xs font-semibold text-bps-green-700">FA {{ $faPeriodLabel }}</p>
+          <p class="mt-1 text-[11px] text-ink-500">Lock: Rp {{ number_format($summary['fa_lock'], 0, ',', '.') }}</p>
+        @else
+          <p class="mt-1.5 inline-flex rounded-full bg-bps-blue-50 px-2.5 py-0.5 text-xs font-semibold text-bps-blue-700">Revisi ke-{{ $summary['latest_revision_number'] ?? '-' }}</p>
+        @endif
       </section>
 
       <section class="relative overflow-hidden rounded-2xl border border-bps-green-500/20 bg-gradient-to-br from-bps-green-50/70 via-white to-white p-5 shadow-sm lg:p-6">
@@ -120,6 +125,40 @@
       </section>
     </div>
 
+    @if ($faChart)
+      <section class="relative mt-6 overflow-hidden rounded-2xl border border-border-200 bg-white p-5 shadow-sm lg:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-ink-900">Grafik Realisasi {{ $faPeriodLabel }}</h2>
+            <p class="text-xs text-ink-500">Pagu revisi dibanding realisasi kumulatif per kegiatan.</p>
+          </div>
+          @if ($faChart['alert_count'] > 0)
+            <p class="rounded-full bg-danger/10 px-3 py-1 text-xs font-semibold text-danger">{{ $faChart['alert_count'] }} kegiatan memiliki realisasi di bawah 50%</p>
+          @endif
+        </div>
+
+        @foreach ($faChart['programs'] as $program)
+          <div class="mt-4 inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-bps-green-500/20 bg-bps-green-50/40 px-4 py-2 text-xs text-ink-700">
+            <span class="font-semibold text-bps-green-700">{{ $program['code'] }}</span>
+            <span>{{ $program['label'] }}</span>
+            <span>Pagu Rp {{ number_format($program['pagu'], 0, ',', '.') }}</span>
+            <span>Realisasi Rp {{ number_format($program['realisasi'], 0, ',', '.') }}</span>
+          </div>
+        @endforeach
+
+        <div class="mt-4 h-[360px]">
+          <canvas id="faRealizationChart"
+            data-labels="{{ htmlspecialchars(json_encode($faChart['labels']), ENT_QUOTES, 'UTF-8') }}"
+            data-uraian="{{ htmlspecialchars(json_encode($faChart['uraian']), ENT_QUOTES, 'UTF-8') }}"
+            data-pagu="{{ htmlspecialchars(json_encode($faChart['pagu']), ENT_QUOTES, 'UTF-8') }}"
+            data-realisasi="{{ htmlspecialchars(json_encode($faChart['realisasi']), ENT_QUOTES, 'UTF-8') }}"
+            data-persentase="{{ htmlspecialchars(json_encode($faChart['persentase']), ENT_QUOTES, 'UTF-8') }}"
+            data-sisa="{{ htmlspecialchars(json_encode($faChart['sisa']), ENT_QUOTES, 'UTF-8') }}"></canvas>
+        </div>
+        <p class="mt-3 text-xs italic text-ink-500">untuk melihat detailnya silahkan buka FA detail terbaru</p>
+      </section>
+    @endif
+
     <div class="relative mt-6 overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
       <div class="bps-tricolor-bar h-1 w-full"></div>
       <div class="flex border-b border-border-200 bg-surface-100/50 text-sm font-semibold text-ink-600">
@@ -143,6 +182,13 @@
           class="px-5 py-3.5 transition-colors hover:bg-bps-green-50/60 {{ $activeTab === 3 ? 'border-b-2 border-bps-green-600 bg-white text-bps-green-700' : '' }}"
         >
           Riwayat Realisasi
+        </button>
+        <button
+          type="button"
+          wire:click="$set('activeTab', 4)"
+          class="px-5 py-3.5 transition-colors hover:bg-bps-orange-50/60 {{ $activeTab === 4 ? 'border-b-2 border-bps-orange-600 bg-white text-bps-orange-700' : '' }}"
+        >
+          Impor FA
         </button>
       </div>
 
@@ -280,6 +326,10 @@
               </table>
             </div>
           @endif
+        @endif
+
+        @if ($activeTab === 4)
+          <livewire:portal.finance.fa-import-manager :year="$selectedYear" :key="'fa-import-'.$selectedYear" />
         @endif
       </div>
     </div>
@@ -521,4 +571,63 @@
       </div>
     </div>
   @endif
+
+  @once
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        function read(el, key) {
+          try { return JSON.parse(el.dataset[key] || '[]'); } catch (error) { return []; }
+        }
+
+        function renderFaChart() {
+          var el = document.getElementById('faRealizationChart');
+          if (!el || typeof Chart === 'undefined') return;
+          if (window.faRealizationChartInstance) window.faRealizationChartInstance.destroy();
+
+          var labels = read(el, 'labels');
+          var uraian = read(el, 'uraian');
+          var persentase = read(el, 'persentase');
+          var sisa = read(el, 'sisa');
+
+          window.faRealizationChartInstance = new Chart(el, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [
+                { label: 'Pagu Revisi', data: read(el, 'pagu'), backgroundColor: '#0284c7', borderRadius: 4 },
+                { label: 'Realisasi s.d. Periode', data: read(el, 'realisasi'), backgroundColor: '#059669', borderRadius: 4 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { ticks: { maxRotation: 60, minRotation: 45, font: { size: 10 } } },
+                y: { beginAtZero: true }
+              },
+              plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                  callbacks: {
+                    title: function (items) { return labels[items[0].dataIndex] + ' — ' + (uraian[items[0].dataIndex] || ''); },
+                    label: function (ctx) { return ctx.dataset.label + ': Rp ' + Number(ctx.raw).toLocaleString('id-ID'); },
+                    afterBody: function (items) {
+                      var i = items[0].dataIndex;
+                      return ['Realisasi: ' + Number(persentase[i]).toFixed(2) + '%', 'Sisa: Rp ' + Number(sisa[i]).toLocaleString('id-ID')];
+                    }
+                  }
+                }
+              }
+            }
+          });
+        }
+
+        renderFaChart();
+        document.addEventListener('livewire:init', function () {
+          Livewire.hook('morphed', function () { renderFaChart(); });
+        });
+      });
+    </script>
+  @endonce
 </x-portal.module-tabs>

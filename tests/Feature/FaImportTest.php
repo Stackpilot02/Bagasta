@@ -265,6 +265,55 @@ class FaImportTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_kpi_memakai_snapshot_aktif(): void
+    {
+        $viewer = $this->userWith('keuangan.view');
+        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        $this->publishedImport();
+
+        Livewire::actingAs($viewer)
+            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->assertViewHas('summary', fn ($summary) => $summary['current_ceiling'] === 8521801000.0
+                && $summary['total_realizations'] === 8091567127.0
+                && $summary['remaining_budget'] === 428438873.0
+                && $summary['fa_period_label'] === 'Desember 2026'
+                && $summary['latest_revision_number'] === null);
+    }
+
+    public function test_grafik_alert_dan_catatan_tampil(): void
+    {
+        $viewer = $this->userWith('keuangan.view');
+        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        $this->publishedImport();
+
+        Livewire::actingAs($viewer)
+            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->assertViewHas('faChart', fn ($chart) => count($chart['labels']) === 19 && $chart['alert_count'] === 2)
+            ->assertSee('Grafik Realisasi')
+            ->assertSee('2 kegiatan memiliki realisasi di bawah 50%')
+            ->assertSee('untuk melihat detailnya silahkan buka FA detail terbaru')
+            ->assertSee('Impor FA');
+    }
+
+    public function test_tanpa_snapshot_kpi_tetap_memakai_service_lama(): void
+    {
+        $viewer = $this->userWith('keuangan.view');
+        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+
+        Livewire::actingAs($viewer)
+            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->assertViewHas('faChart', null)
+            ->assertViewHas('summary', fn ($summary) => $summary['current_ceiling'] === 100000000.0);
+    }
+
+    private function publishedImport(): BudgetFaImport
+    {
+        $import = app(ImportFaDetailAction::class)->handle($this->upload());
+        $import->update(['status' => BudgetFaImport::STATUS_PUBLISHED, 'published_at' => now()]);
+
+        return $import;
+    }
+
     private function upload(): \Illuminate\Http\UploadedFile
     {
         $fixture = FaExcelFixture::make();

@@ -4,10 +4,12 @@ namespace App\Livewire\Portal\Finance;
 
 use App\Domain\Finance\Models\BudgetAccount;
 use App\Domain\Finance\Models\BudgetActivity;
+use App\Domain\Finance\Models\BudgetFaImport;
 use App\Domain\Finance\Models\BudgetRealization;
 use App\Domain\Finance\Models\BudgetRevision;
 use App\Domain\Finance\Models\BudgetYear;
 use App\Domain\Finance\Services\BudgetSummaryService;
+use App\Domain\Finance\Services\FaSummaryService;
 use App\Domain\Shared\Actions\StoreFile;
 use App\Domain\Shared\Support\FileSource;
 use Illuminate\Foundation\Auth\User;
@@ -23,6 +25,10 @@ class FinanceDashboard extends Component
     public int $selectedYear;
 
     public ?array $summary = null;
+
+    public ?array $faChart = null;
+
+    public ?string $faPeriodLabel = null;
 
     public int $activeTab = 1;
 
@@ -240,6 +246,17 @@ class FinanceDashboard extends Component
     private function loadSummary(): void
     {
         $this->summary = (new BudgetSummaryService)->getSummaryForYear($this->selectedYear);
+        $this->faChart = null;
+        $this->faPeriodLabel = null;
+
+        $import = BudgetFaImport::activeForYear($this->selectedYear);
+        if ($import) {
+            $import->load('rows');
+            $faService = app(FaSummaryService::class);
+            $this->summary = $faService->applyToSummary($this->summary, $import);
+            $this->faChart = $faService->chartData($import);
+            $this->faPeriodLabel = $import->period_label;
+        }
     }
 
     private function authorizeManage(): void

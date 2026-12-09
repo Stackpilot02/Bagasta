@@ -36,7 +36,7 @@ final class FaExcelFixture
             ['GG.2906', 'Penyediaan dan Pengembangan Statistik Kesejahteraan', 'kegiatan', 378077000, 0, 369161752, 0, 369161752, 0.9764, 8915248],
             ['GG.2907', 'Penyediaan dan Pengembangan Statistik Ketahanan Sosial', 'kegiatan', 65486000, 0, 59468998, 0, 59468998, 0.9081, 6017002],
             ['GG.2908', 'Penyediaan dan Pengembangan Statistik Jasa', 'kegiatan', 15094000, 0, 13535492, 0, 13535492, 0.8967, 1558508],
-            ['GG.2909', 'Penyediaan dan Pengembangan Statistik Peternakan', 'kegiatan', 30895000, 0, 11097000, 0, 11097000, 0.3592, 19798000],
+            ['GG.2909', 'Penyediaan dan Pengembangan Statistik Peternakan', 'kegiatan', 30895000, 0, 20350000, 0, 20350000, 0.6587, 10545000],
             ['GG.2910', 'Penyediaan dan Pengembangan Statistik Tanaman Pangan', 'kegiatan', 100001000, 0, 100000518, 0, 100000518, 1.0, 482],
             ['GG.8130', 'Penyediaan dan Pengembangan Statistik Sumber Daya Hayati', 'kegiatan', 185784000, 0, 131371966, 0, 131371966, 0.7071, 54412034],
             ['GG.8131', 'Penyediaan dan Pengembangan Statistik Sumber Daya Mineral', 'kegiatan', 4513000, 0, 4489000, 0, 4489000, 0.9947, 24000],
