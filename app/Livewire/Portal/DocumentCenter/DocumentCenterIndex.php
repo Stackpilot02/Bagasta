@@ -3,7 +3,8 @@
 namespace App\Livewire\Portal\DocumentCenter;
 
 use App\Domain\DocumentGenerator\Models\DocumentTemplate;
-use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Actions\StoreFile;
+use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -85,18 +86,13 @@ class DocumentCenterIndex extends Component
         $oldFile = $template?->templateFile;
 
         if ($this->fileUpload) {
-            $storagePath = $this->fileUpload->store('document-templates', 'local');
-
-            $fileModel = File::create([
-                'uuid' => (string) Str::uuid(),
-                'original_name' => $this->fileUpload->getClientOriginalName(),
-                'storage_disk' => 'local',
-                'storage_path' => $storagePath,
-                'mime_type' => $this->fileUpload->getMimeType() ?? 'application/octet-stream',
-                'extension' => strtolower($this->fileUpload->getClientOriginalExtension()),
-                'size_bytes' => $this->fileUpload->getSize() ?? 0,
-                'uploaded_by' => auth()->user()->getKey(),
-            ]);
+            $fileModel = app(StoreFile::class)->handle(
+                $this->fileUpload,
+                'document-templates',
+                'pusat-dokumen',
+                FileSource::labelFor('pusat-dokumen', 'Template'),
+                $this->externalUrl ?: null,
+            );
         }
 
         if ($template) {

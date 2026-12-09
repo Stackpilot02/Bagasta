@@ -6,10 +6,10 @@ use App\Domain\Employee\Models\Employee;
 use App\Domain\Performance\Models\PerformanceEntry;
 use App\Domain\Performance\Models\PerformanceIndicator;
 use App\Domain\Performance\Models\PerformancePeriod;
-use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Actions\StoreFile;
+use App\Domain\Shared\Support\FileSource;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 class SavePerformanceEntryAction
@@ -91,18 +91,14 @@ class SavePerformanceEntryAction
             if (! empty($evidenceFiles)) {
                 $sort = (int) $entry->evidences()->max('sort_order') + 1;
                 foreach ($evidenceFiles as $file) {
-                    $storagePath = $file->store('performance-evidence', 'local');
-
-                    $fileModel = File::create([
-                        'uuid' => (string) Str::uuid(),
-                        'original_name' => $file->getClientOriginalName(),
-                        'storage_disk' => 'local',
-                        'storage_path' => $storagePath,
-                        'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
-                        'extension' => strtolower($file->getClientOriginalExtension()),
-                        'size_bytes' => $file->getSize() ?? 0,
-                        'uploaded_by' => $userId ?? auth()->user()?->getKey(),
-                    ]);
+                    $fileModel = app(StoreFile::class)->handle(
+                        $file,
+                        'performance-evidence',
+                        'kinerja',
+                        FileSource::labelFor('kinerja', 'Bukti Dukung'),
+                        null,
+                        $userId ?? auth()->user()?->getKey(),
+                    );
 
                     $entry->evidences()->create([
                         'file_id' => $fileModel->id,

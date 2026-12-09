@@ -7,7 +7,8 @@ use App\Domain\Employee\Models\Employee;
 use App\Domain\Employee\Models\EmployeeDocument;
 use App\Domain\Employee\Models\SimpegImport;
 use App\Domain\Employee\Models\Team;
-use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Actions\StoreFile;
+use App\Domain\Shared\Support\FileSource;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
@@ -372,18 +373,12 @@ class EmployeeDirectory extends Component
             'documentFile' => 'required|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
         ]);
 
-        $storagePath = $this->documentFile->store('employee-documents', 'local');
-
-        $file = File::create([
-            'uuid' => (string) Str::uuid(),
-            'original_name' => $this->documentFile->getClientOriginalName(),
-            'storage_disk' => 'local',
-            'storage_path' => $storagePath,
-            'mime_type' => $this->documentFile->getMimeType() ?? 'application/octet-stream',
-            'extension' => strtolower($this->documentFile->getClientOriginalExtension()),
-            'size_bytes' => $this->documentFile->getSize() ?? 0,
-            'uploaded_by' => auth()->user()->getKey(),
-        ]);
+        $file = app(StoreFile::class)->handle(
+            $this->documentFile,
+            'employee-documents',
+            'kepegawaian',
+            FileSource::labelFor('kepegawaian', 'Dokumen Pegawai'),
+        );
 
         EmployeeDocument::create([
             'employee_id' => $this->documentEmployeeId,

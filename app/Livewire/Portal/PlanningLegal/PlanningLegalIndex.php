@@ -3,7 +3,8 @@
 namespace App\Livewire\Portal\PlanningLegal;
 
 use App\Domain\PlanningLegal\Models\LegalDocument;
-use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Actions\StoreFile;
+use App\Domain\Shared\Support\FileSource;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Component;
@@ -106,18 +107,12 @@ class PlanningLegalIndex extends Component
         $oldFile = $document->exists ? $document->file : null;
 
         if ($this->documentFile) {
-            $storagePath = $this->documentFile->store('legal-documents', 'local');
-
-            $newFile = File::create([
-                'uuid' => (string) Str::uuid(),
-                'original_name' => $this->documentFile->getClientOriginalName(),
-                'storage_disk' => 'local',
-                'storage_path' => $storagePath,
-                'mime_type' => $this->documentFile->getMimeType() ?? 'application/octet-stream',
-                'extension' => strtolower($this->documentFile->getClientOriginalExtension()),
-                'size_bytes' => $this->documentFile->getSize() ?? 0,
-                'uploaded_by' => auth()->user()->getKey(),
-            ]);
+            $newFile = app(StoreFile::class)->handle(
+                $this->documentFile,
+                'legal-documents',
+                'perencanaan_hukum',
+                FileSource::labelFor('perencanaan_hukum', 'Dokumen Hukum'),
+            );
 
             $document->file_id = $newFile->id;
         }

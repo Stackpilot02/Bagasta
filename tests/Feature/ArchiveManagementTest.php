@@ -77,6 +77,11 @@ class ArchiveManagementTest extends TestCase
         ]);
         Storage::disk('local')->assertMissing($this->oldPath);
         Storage::disk('local')->assertExists($this->archive->fresh()->file->storage_path);
+
+        $fileBaru = $this->archive->fresh()->file;
+        $this->assertSame('arsip', $fileBaru->source_module);
+        $this->assertSame('Arsip › Umum', $fileBaru->source_label);
+        $this->assertSame('internal', $fileBaru->visibility);
     }
 
     public function test_delete_archive_removes_file_from_disk(): void

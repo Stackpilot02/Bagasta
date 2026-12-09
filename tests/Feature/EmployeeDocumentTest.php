@@ -57,6 +57,8 @@ class EmployeeDocumentTest extends TestCase
         $document = EmployeeDocument::firstOrFail();
         $path = $document->file->storage_path;
         Storage::disk('local')->assertExists($path);
+        $this->assertSame('kepegawaian', $document->file->source_module);
+        $this->assertSame('restricted', $document->file->visibility);
 
         Livewire::actingAs($this->admin)->test(EmployeeDirectory::class)
             ->call('deleteDocument', $document->id);

@@ -8,7 +8,8 @@ use App\Domain\Finance\Models\BudgetRealization;
 use App\Domain\Finance\Models\BudgetRevision;
 use App\Domain\Finance\Models\BudgetYear;
 use App\Domain\Finance\Services\BudgetSummaryService;
-use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Actions\StoreFile;
+use App\Domain\Shared\Support\FileSource;
 use Illuminate\Foundation\Auth\User;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Rule;
@@ -124,18 +125,14 @@ class FinanceDashboard extends Component
         $documentFileId = null;
 
         if ($this->revisionDocument) {
-            $storagePath = $this->revisionDocument->store('budget-revisions', 'local');
-
-            $documentFileId = File::create([
-                'uuid' => (string) Str::uuid(),
-                'original_name' => $this->revisionDocument->getClientOriginalName(),
-                'storage_disk' => 'local',
-                'storage_path' => $storagePath,
-                'mime_type' => $this->revisionDocument->getMimeType() ?? 'application/octet-stream',
-                'extension' => strtolower($this->revisionDocument->getClientOriginalExtension()),
-                'size_bytes' => $this->revisionDocument->getSize() ?? 0,
-                'uploaded_by' => $user->getKey(),
-            ])->id;
+            $documentFileId = app(StoreFile::class)->handle(
+                $this->revisionDocument,
+                'budget-revisions',
+                'keuangan',
+                FileSource::labelFor('keuangan', 'Revisi Anggaran'),
+                null,
+                $user->getKey(),
+            )->id;
         }
 
         $amountChange = round((float) $this->revisionAmount, 2);

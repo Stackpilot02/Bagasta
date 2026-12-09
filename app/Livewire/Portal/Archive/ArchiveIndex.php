@@ -4,11 +4,11 @@ namespace App\Livewire\Portal\Archive;
 
 use App\Domain\Archive\Models\Archive;
 use App\Domain\Archive\Models\ArchiveCategory;
-use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Actions\StoreFile;
+use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -114,18 +114,12 @@ class ArchiveIndex extends Component
         $oldFile = $archive->exists ? $archive->file : null;
 
         if ($this->fileUpload) {
-            $storagePath = $this->fileUpload->store('archives', 'local');
-
-            $fileModel = File::create([
-                'uuid' => (string) Str::uuid(),
-                'original_name' => $this->fileUpload->getClientOriginalName(),
-                'storage_disk' => 'local',
-                'storage_path' => $storagePath,
-                'mime_type' => $this->fileUpload->getMimeType() ?? 'application/octet-stream',
-                'extension' => strtolower($this->fileUpload->getClientOriginalExtension()),
-                'size_bytes' => $this->fileUpload->getSize() ?? 0,
-                'uploaded_by' => auth()->user()->getKey(),
-            ]);
+            $fileModel = app(StoreFile::class)->handle(
+                $this->fileUpload,
+                'archives',
+                'arsip',
+                FileSource::labelFor('arsip', ArchiveCategory::find($this->formCategoryId)?->name),
+            );
 
             $archive->file_id = $fileModel->id;
         }
