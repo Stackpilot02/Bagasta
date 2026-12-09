@@ -13,7 +13,7 @@
 @php($serviceCounts = $stats['serviceGroups']->values()->toArray())
 
 <x-portal.module-tabs module-key="kepegawaian" main-label="Data Pegawai">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="{{ asset('vendor/chart.umd.min.js') }}"></script>
 
 <div class="space-y-6">
   <div class="grid gap-4 sm:grid-cols-3">
