@@ -129,13 +129,8 @@
         @endforeach
 
         <div class="mt-4 h-[360px]">
-          <canvas id="faRealizationChart"
-            data-labels="{{ htmlspecialchars(json_encode($faChart['labels']), ENT_QUOTES, 'UTF-8') }}"
-            data-uraian="{{ htmlspecialchars(json_encode($faChart['uraian']), ENT_QUOTES, 'UTF-8') }}"
-            data-pagu="{{ htmlspecialchars(json_encode($faChart['pagu']), ENT_QUOTES, 'UTF-8') }}"
-            data-realisasi="{{ htmlspecialchars(json_encode($faChart['realisasi']), ENT_QUOTES, 'UTF-8') }}"
-            data-persentase="{{ htmlspecialchars(json_encode($faChart['persentase']), ENT_QUOTES, 'UTF-8') }}"
-            data-sisa="{{ htmlspecialchars(json_encode($faChart['sisa']), ENT_QUOTES, 'UTF-8') }}"></canvas>
+          {{-- Satu atribut JSON dengan HEX flag: {{ }} milik Blade meng-escape kutip/ampersand, sehingga data-labels terpisah jadi string rusak dan bar tidak tergambar. --}}
+          <canvas id="faRealizationChart" data-chart="{{ json_encode($faChart, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}"></canvas>
         </div>
         <p class="mt-3 text-xs italic text-ink-500">untuk melihat detailnya silahkan buka FA detail terbaru</p>
       </section>
@@ -559,7 +554,7 @@
     <script>
       (function () {
         function read(el, key) {
-          try { return JSON.parse(el.dataset[key] || '[]'); } catch (error) { return []; }
+          try { return JSON.parse(el.dataset[key] || '{}'); } catch (error) { return {}; }
         }
 
         function renderFaChart() {
@@ -567,18 +562,19 @@
           if (!el || typeof Chart === 'undefined') return;
           if (window.faRealizationChartInstance) window.faRealizationChartInstance.destroy();
 
-          var labels = read(el, 'labels');
-          var uraian = read(el, 'uraian');
-          var persentase = read(el, 'persentase');
-          var sisa = read(el, 'sisa');
+          var chart = read(el, 'chart');
+          var labels = chart.labels || [];
+          var uraian = chart.uraian || [];
+          var persentase = chart.persentase || [];
+          var sisa = chart.sisa || [];
 
           window.faRealizationChartInstance = new Chart(el, {
             type: 'bar',
             data: {
               labels: labels,
               datasets: [
-                { label: 'Pagu Revisi', data: read(el, 'pagu'), backgroundColor: '#0284c7', borderRadius: 4 },
-                { label: 'Realisasi s.d. Periode', data: read(el, 'realisasi'), backgroundColor: '#059669', borderRadius: 4 }
+                { label: 'Pagu Revisi', data: chart.pagu || [], backgroundColor: '#0284c7', borderRadius: 4 },
+                { label: 'Realisasi s.d. Periode', data: chart.realisasi || [], backgroundColor: '#059669', borderRadius: 4 }
               ]
             },
             options: {

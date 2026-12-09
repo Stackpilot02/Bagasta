@@ -379,6 +379,25 @@ class FaImportTest extends TestCase
             ->assertSee('Impor FA');
     }
 
+    public function test_atribut_grafik_berisi_json_yang_valid(): void
+    {
+        $viewer = $this->userWith('keuangan.view');
+        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        $this->publishedImport();
+
+        $html = Livewire::actingAs($viewer)
+            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->html();
+
+        preg_match('/data-chart="([^"]*)"/', $html, $matches);
+        $this->assertNotEmpty($matches[1] ?? '', 'Atribut data-chart tidak ditemukan pada canvas grafik.');
+
+        $chart = json_decode(html_entity_decode($matches[1], ENT_QUOTES), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertCount(19, $chart['labels']);
+        $this->assertSame('GG.2897', $chart['labels'][0]);
+        $this->assertCount(19, $chart['pagu']);
+    }
+
     public function test_tanpa_snapshot_kpi_tetap_memakai_service_lama(): void
     {
         $viewer = $this->userWith('keuangan.view');
