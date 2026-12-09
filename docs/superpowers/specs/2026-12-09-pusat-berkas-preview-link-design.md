@@ -71,7 +71,8 @@ Aturan `canView`: berkas `restricted` hanya untuk Super Admin atau pemilik `pega
 
 Komponen Blade `x-portal.file-actions :file="$file"` berisi tiga tombol:
 
-- **Mata** → memicu event `file-preview` (modal global).
+- **Mata** → memicu event `file-preview` (modal global). Tombol selalu ditampilkan; modal yang menentukan apakah berkas bisa dirender atau hanya menampilkan keterangan + unduh.
+- Deteksi pratinjau memakai `FileSource::resolvePreviewMime` (MIME → ekstensi → nama berkas), sehingga berkas lama bermime generik tetap bisa dipratinjau.
 - **Unduh** → `route('files.download', $file)`.
 - **Salin tautan** → `navigator.clipboard.writeText(route('files.preview', $file))`, umpan balik "Tautan disalin".
 

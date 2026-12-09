@@ -1,6 +1,6 @@
 <div
-    x-data="{ open: false, url: '', download: '', mime: '', name: '' }"
-    x-on:file-preview.window="open = true; url = $event.detail.url; download = $event.detail.download; mime = $event.detail.mime; name = $event.detail.name"
+    x-data="{ open: false, url: '', previewable: false, download: '', mime: '', name: '' }"
+    x-on:file-preview.window="open = true; url = $event.detail.url; previewable = $event.detail.previewable; download = $event.detail.download; mime = $event.detail.mime; name = $event.detail.name"
     x-on:keydown.escape.window="open = false"
     x-show="open"
     x-cloak
@@ -15,6 +15,7 @@
             <div class="flex shrink-0 items-center gap-2">
                 <a
                     :href="url"
+                    x-show="previewable"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="inline-flex items-center gap-1 rounded-lg border border-border-200 px-2.5 py-1.5 text-xs font-medium text-ink-700 transition-colors hover:bg-surface-100"
@@ -34,17 +35,17 @@
         </div>
 
         <div class="min-h-0 flex-1 bg-surface-100">
-            <template x-if="open && mime === 'application/pdf'">
+            <template x-if="open && previewable && mime === 'application/pdf'">
                 <iframe :src="url" title="Pratinjau dokumen" class="h-[80vh] w-full border-0"></iframe>
             </template>
 
-            <template x-if="open && mime.startsWith('image/')">
+            <template x-if="open && previewable && mime.startsWith('image/')">
                 <div class="flex h-[80vh] items-center justify-center p-4">
                     <img :src="url" :alt="name" class="max-h-full max-w-full object-contain" />
                 </div>
             </template>
 
-            <template x-if="open && mime !== 'application/pdf' && !mime.startsWith('image/')">
+            <template x-if="open && !previewable">
                 <div class="flex h-[40vh] flex-col items-center justify-center gap-3 p-8 text-center">
                     <x-heroicon-o-document class="h-12 w-12 text-ink-300" />
                     <p class="text-sm text-ink-500">Jenis berkas ini tidak dapat dipratinjau di browser. Silakan unduh berkasnya.</p>

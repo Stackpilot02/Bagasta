@@ -32,12 +32,14 @@ class FileDownloadController extends Controller
         abort_unless(auth()->user()->hasPermissionTo('file.download'), 403, 'Akses ditolak.');
         abort_unless(FileSource::canView(auth()->user(), $file), 403, 'Akses ditolak.');
         abort_unless(Storage::disk($file->storage_disk)->exists($file->storage_path), 404, 'File tidak ditemukan.');
-        abort_unless(FileSource::isPreviewable($file->mime_type), 415, 'Jenis berkas ini tidak dapat dipratinjau.');
+
+        $mime = FileSource::resolvePreviewMime($file->mime_type, $file->extension, $file->original_name);
+        abort_if($mime === null, 415, 'Jenis berkas ini tidak dapat dipratinjau.');
 
         $nama = str_replace(['"', "\r", "\n"], '', $file->original_name);
 
         return response()->file(Storage::disk($file->storage_disk)->path($file->storage_path), [
-            'Content-Type' => $file->mime_type,
+            'Content-Type' => $mime,
             'Content-Disposition' => 'inline; filename="'.$nama.'"',
             'X-Content-Type-Options' => 'nosniff',
         ]);

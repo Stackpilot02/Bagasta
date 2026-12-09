@@ -41,6 +41,17 @@ class FilePreviewTest extends TestCase
         $this->actingAs($user)->get(route('files.preview', $file))->assertStatus(415);
     }
 
+    public function test_pdf_dengan_mime_generik_tetap_ditampilkan_inline(): void
+    {
+        $user = $this->user('Pegawai');
+        $file = $this->file('application/octet-stream', 'pdf');
+
+        $response = $this->actingAs($user)->get(route('files.preview', $file));
+
+        $response->assertOk();
+        $this->assertStringStartsWith('application/pdf', (string) $response->headers->get('Content-Type'));
+    }
+
     public function test_berkas_kepegawaian_ditolak_untuk_pegawai_biasa(): void
     {
         $file = $this->file('application/pdf', 'pdf', [

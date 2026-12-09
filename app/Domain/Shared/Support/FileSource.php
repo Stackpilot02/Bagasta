@@ -37,6 +37,16 @@ final class FileSource
         'image/webp',
     ];
 
+    /** Pemetaan ekstensi cadangan bila MIME tidak terbaca sebagai PDF/gambar. */
+    private const PREVIEWABLE_EXTENSIONS = [
+        'pdf' => 'application/pdf',
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'gif' => 'image/gif',
+        'webp' => 'image/webp',
+    ];
+
     public static function labelFor(string $module, ?string $detail = null): string
     {
         $label = self::LABELS[$module] ?? self::LABELS['lainnya'];
@@ -53,9 +63,31 @@ final class FileSource
         return in_array($module, self::RESTRICTED, true) ? 'restricted' : 'internal';
     }
 
-    public static function isPreviewable(string $mime): bool
+    /**
+     * MIME yang aman ditampilkan inline, atau null bila berkas tidak bisa dipratinjau.
+     * Memakai ekstensi/nama sebagai cadangan karena sebagian berkas lama tersimpan
+     * dengan MIME generik (application/octet-stream) padahal isinya PDF/gambar.
+     */
+    public static function resolvePreviewMime(?string $mime, ?string $extension = null, ?string $originalName = null): ?string
     {
-        return in_array($mime, self::PREVIEWABLE_MIMES, true);
+        $mime = strtolower(trim((string) $mime));
+
+        if ($mime !== '' && in_array($mime, self::PREVIEWABLE_MIMES, true)) {
+            return $mime;
+        }
+
+        $ext = strtolower(trim((string) $extension));
+
+        if ($ext === '' && $originalName !== null) {
+            $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        }
+
+        return self::PREVIEWABLE_EXTENSIONS[$ext] ?? null;
+    }
+
+    public static function isPreviewable(?string $mime, ?string $extension = null, ?string $originalName = null): bool
+    {
+        return self::resolvePreviewMime($mime, $extension, $originalName) !== null;
     }
 
     public static function canView(?Authenticatable $user, File $file): bool

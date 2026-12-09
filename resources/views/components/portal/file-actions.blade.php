@@ -6,7 +6,12 @@
 ])
 
 @php
-    $previewable = \App\Domain\Shared\Support\FileSource::isPreviewable($file->mime_type ?? '');
+    $mimePratinjau = \App\Domain\Shared\Support\FileSource::resolvePreviewMime(
+        $file->mime_type ?? null,
+        $file->extension ?? null,
+        $file->original_name ?? null,
+    );
+    $previewable = $mimePratinjau !== null;
     $unduh = $downloadUrl ?? route('files.download', $file);
     $pratinjau = $previewable ? ($previewUrl ?? route('files.preview', $file)) : null;
     $tautan = $pratinjau ?? $unduh;
@@ -14,20 +19,19 @@
 @endphp
 
 <div class="inline-flex items-center gap-1.5">
-    @if($previewable)
-        <button
-            type="button"
-            title="Pratinjau"
-            data-preview-url="{{ $pratinjau }}"
-            data-download-url="{{ $unduh }}"
-            data-mime="{{ $file->mime_type }}"
-            data-name="{{ $file->original_name }}"
-            onclick="window.dispatchEvent(new CustomEvent('file-preview', { detail: { url: this.dataset.previewUrl, download: this.dataset.downloadUrl, mime: this.dataset.mime, name: this.dataset.name } }))"
-            class="inline-flex items-center justify-center rounded-lg border border-border-200 p-1.5 text-primary-600 transition-colors hover:bg-primary-50 hover:text-primary-800"
-        >
-            <x-heroicon-o-eye class="{{ $ikon }}" />
-        </button>
-    @endif
+    <button
+        type="button"
+        title="Pratinjau"
+        data-preview-url="{{ $pratinjau }}"
+        data-previewable="{{ $previewable ? '1' : '0' }}"
+        data-download-url="{{ $unduh }}"
+        data-mime="{{ $mimePratinjau ?? $file->mime_type }}"
+        data-name="{{ $file->original_name }}"
+        onclick="window.dispatchEvent(new CustomEvent('file-preview', { detail: { url: this.dataset.previewUrl, previewable: this.dataset.previewable === '1', download: this.dataset.downloadUrl, mime: this.dataset.mime, name: this.dataset.name } }))"
+        class="inline-flex items-center justify-center rounded-lg border border-border-200 p-1.5 text-primary-600 transition-colors hover:bg-primary-50 hover:text-primary-800"
+    >
+        <x-heroicon-o-eye class="{{ $ikon }}" />
+    </button>
 
     <a
         href="{{ $unduh }}"

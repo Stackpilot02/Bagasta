@@ -65,4 +65,12 @@ class FileSourceTest extends TestCase
         $this->assertFalse(FileSource::isPreviewable('application/vnd.openxmlformats-officedocument.wordprocessingml.document'));
         $this->assertFalse(FileSource::isPreviewable('application/zip'));
     }
+
+    public function test_mime_generik_memakai_ekstensi_sebagai_cadangan_pratinjau(): void
+    {
+        $this->assertSame('application/pdf', FileSource::resolvePreviewMime('application/octet-stream', 'pdf'));
+        $this->assertSame('image/jpeg', FileSource::resolvePreviewMime('', 'jpg'));
+        $this->assertSame('application/pdf', FileSource::resolvePreviewMime(null, null, 'surat.pdf'));
+        $this->assertNull(FileSource::resolvePreviewMime('application/octet-stream', 'docx'));
+    }
 }

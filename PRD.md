@@ -599,6 +599,7 @@ Kriteria keberhasilan:
 
 - Setiap berkas unggahan kini memiliki metadata asal (`source_module`, `source_label`) dan visibilitas (`internal`/`restricted`) pada tabel `files`, diisi otomatis oleh satu action `StoreFile` di seluruh titik unggah.
 - Tombol **pratinjau (ikon mata)** menampilkan PDF dan gambar langsung di modal aplikasi melalui endpoint `files/{file}/preview`; jenis Word/Excel/ZIP hanya menampilkan keterangan dan tombol unduh karena tidak dapat dirender browser.
+- (Revisi Desember 2026) **Ikon mata selalu ditampilkan pada setiap berkas**; untuk Word/Excel/ZIP modal menampilkan keterangan "tidak dapat dipratinjau" beserta tombol unduh. Deteksi pratinjau memakai MIME dan, bila MIME generik (`application/octet-stream`), memakai ekstensi/nama berkas sebagai cadangan sehingga PDF/gambar lama tetap bisa dipratinjau.
 - Formulir unggah menyediakan isian opsional **Tautan Dokumen** dan setiap berkas memiliki tombol **Salin tautan** yang menyalin tautan internal (wajib login).
 - Menu Arsip memiliki tab **Semua Berkas** yang menggabungkan berkas dari seluruh menu, dilengkapi filter nama, asal menu, rentang tanggal diubah, urutan, dan jumlah baris per halaman.
 - Berkas asal **Kepegawaian** dikecualikan dari daftar gabungan dan hanya dapat diakses Super Admin atau pemegang izin `pegawai.manage`; aturan yang sama berlaku pada pratinjau dan unduh langsung.

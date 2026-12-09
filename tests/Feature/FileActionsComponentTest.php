@@ -21,17 +21,33 @@ class FileActionsComponentTest extends TestCase
         $html->assertSee(route('files.preview', $file), false);
         $html->assertSee(route('files.download', $file), false);
         $html->assertSee('file-preview', false);
+        $html->assertSee('data-previewable="1"', false);
         $html->assertSee('Salin', false);
     }
 
-    public function test_berkas_non_pratinjau_tidak_menampilkan_tombol_mata(): void
+    public function test_berkas_non_pratinjau_tetap_menampilkan_ikon_mata_dengan_mode_unduh(): void
     {
         $file = $this->file('application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'docx');
 
         $html = $this->blade('<x-portal.file-actions :file="$file" />', ['file' => $file]);
 
-        $html->assertDontSee('file-preview', false);
+        // Ikon mata harus tetap tampil agar pengguna mendapat keterangan + tombol unduh.
+        $html->assertSee('file-preview', false);
+        $html->assertSee('data-previewable="0"', false);
+        $html->assertSee(route('files.download', $file), false);
+        $html->assertDontSee(route('files.preview', $file), false);
         $html->assertSee('Salin', false);
+    }
+
+    public function test_berkas_mime_generik_dengan_ekstensi_pdf_tetap_bisa_dipratinjau(): void
+    {
+        $file = $this->file('application/octet-stream', 'pdf');
+
+        $html = $this->blade('<x-portal.file-actions :file="$file" />', ['file' => $file]);
+
+        $html->assertSee(route('files.preview', $file), false);
+        $html->assertSee('data-previewable="1"', false);
+        $html->assertSee('data-mime="application/pdf"', false);
     }
 
     private function file(string $mime, string $extension): File
