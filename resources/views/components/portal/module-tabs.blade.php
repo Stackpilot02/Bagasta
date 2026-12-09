@@ -1,6 +1,7 @@
 @props([
     'moduleKey',
     'mainLabel' => 'Data Utama',
+    'extraLabel' => null,
 ])
 
 @php
@@ -13,15 +14,17 @@
 
 <div
   x-data="{
-    moduleTab: new URLSearchParams(window.location.search).get('tab') === 'folders' ? 'folders' : 'main',
+    moduleTab: ['folders', 'extra'].includes(new URLSearchParams(window.location.search).get('tab'))
+      ? new URLSearchParams(window.location.search).get('tab')
+      : 'main',
     setModuleTab(val) {
       this.moduleTab = val;
       const url = new URL(window.location);
-      if (val === 'folders') {
-        url.searchParams.set('tab', 'folders');
-      } else {
+      if (val === 'main') {
         url.searchParams.delete('tab');
         this.$nextTick(() => window.dispatchEvent(new Event('resize')));
+      } else {
+        url.searchParams.set('tab', val);
       }
       window.history.replaceState({}, '', url);
     }
@@ -56,6 +59,20 @@
         class="rounded-full px-2 py-0.5 text-xs font-bold tabular-nums"
       >{{ $folderCount }}</span>
     </button>
+
+    @if($extraLabel)
+      <button
+        type="button"
+        @click="setModuleTab('extra')"
+        :class="moduleTab === 'extra'
+          ? 'bg-bps-blue-600 text-white shadow-xs'
+          : 'text-ink-600 hover:bg-bps-blue-50 hover:text-bps-blue-700'"
+        class="inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition-all"
+      >
+        <x-heroicon-o-circle-stack class="h-4 w-4" />
+        <span>{{ $extraLabel }}</span>
+      </button>
+    @endif
   </div>
 
   <div :class="moduleTab === 'main' ? 'block' : 'hidden'">
@@ -65,4 +82,10 @@
   <div :class="moduleTab === 'folders' ? 'block' : 'hidden'">
     <livewire:portal.shared.module-folder-manager :module-key="$moduleKey" :key="'folder-mgr-'.$moduleKey" />
   </div>
+
+  @if($extraLabel)
+    <div :class="moduleTab === 'extra' ? 'block' : 'hidden'">
+      {{ $extra }}
+    </div>
+  @endif
 </div>
