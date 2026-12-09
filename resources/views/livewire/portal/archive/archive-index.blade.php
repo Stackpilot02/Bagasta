@@ -1,4 +1,4 @@
-<x-portal.module-tabs module-key="arsip" main-label="Arsip Dokumen">
+<x-portal.module-tabs module-key="arsip" main-label="Arsip Dokumen" :extra-label="'Semua Berkas'">
 <div class="space-y-6">
   <div class="relative overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm lg:p-6">
     <div class="absolute inset-x-0 top-0 h-1 bg-bps-blue-600"></div>
@@ -65,10 +65,7 @@
               <td class="px-6 py-4 text-right">
                 <div class="flex justify-end gap-2">
                   @if($arc->file)
-                    <a href="{{ route('files.download', $arc->file->id) }}" class="inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium text-primary-700 hover:bg-primary-50">
-                      <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                      Unduh
-                    </a>
+                    <x-portal.file-actions :file="$arc->file" />
                   @endif
                   @can('arsip.manage')
                     <button type="button" wire:click="openEdit({{ $arc->id }})" class="inline-flex items-center gap-1 rounded border border-border-200 px-2.5 py-1 text-xs font-medium text-ink-700 hover:bg-surface-100">
@@ -132,6 +129,11 @@
             <textarea wire:model="description" rows="2" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
           </div>
           <div>
+            <label class="block text-xs font-medium text-ink-500">Tautan Dokumen (opsional)</label>
+            <input type="url" wire:model="externalUrl" placeholder="https://..." class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+            @error('externalUrl') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+          </div>
+          <div>
             <label class="block text-xs font-medium text-ink-500">File Dokumen {{ $editingId ? '(kosongkan bila tidak diganti)' : '*' }}</label>
             <input type="file" wire:model="fileUpload" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.zip" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
             <div wire:loading wire:target="fileUpload" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
@@ -147,4 +149,8 @@
   </div>
   @endif
 </div>
+
+<x-slot:extra>
+  <livewire:portal.archive.file-library />
+</x-slot:extra>
 </x-portal.module-tabs>

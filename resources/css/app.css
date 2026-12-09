@@ -3,6 +3,10 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
+[x-cloak] {
+    display: none !important;
+}
+
 @theme {
     /* Palet Utama: Biru BPS */
     --color-primary-50: #EFF8FF;

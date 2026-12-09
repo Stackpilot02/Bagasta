@@ -507,7 +507,7 @@
                     <td class="px-4 py-2.5 text-ink-600">{{ $document->valid_until?->format('d/m/Y') ?? '-' }}</td>
                     <td class="px-4 py-2.5 text-right">
                       <div class="flex items-center justify-end gap-2">
-                        <a href="{{ route('files.download', $document->file) }}" class="rounded-lg border border-border-200 px-2 py-1 text-xs font-medium text-ink-700 hover:bg-surface-100">Unduh</a>
+                        <x-portal.file-actions :file="$document->file" />
                         <button type="button" wire:click="deleteDocument({{ $document->id }})" wire:confirm="Hapus dokumen ini?" class="rounded-lg border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Hapus</button>
                       </div>
                     </td>
@@ -548,6 +548,11 @@
               <label class="mb-1 block text-xs font-medium text-ink-500">Catatan</label>
               <textarea wire:model="documentNotes" rows="2" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
               @error('documentNotes') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Tautan Dokumen (opsional)</label>
+              <input type="url" wire:model="documentExternalUrl" placeholder="https://..." class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+              @error('documentExternalUrl') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
             <div>
               <label class="mb-1 block text-xs font-medium text-ink-500">Berkas (PDF, JPG, PNG, DOC/DOCX, maks 10 MB) *</label>

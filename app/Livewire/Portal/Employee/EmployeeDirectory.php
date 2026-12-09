@@ -7,7 +7,8 @@ use App\Domain\Employee\Models\Employee;
 use App\Domain\Employee\Models\EmployeeDocument;
 use App\Domain\Employee\Models\SimpegImport;
 use App\Domain\Employee\Models\Team;
-use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Actions\StoreFile;
+use App\Domain\Shared\Support\FileSource;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
@@ -43,6 +44,8 @@ class EmployeeDirectory extends Component
     public ?string $validUntil = null;
 
     public ?string $documentNotes = null;
+
+    public ?string $documentExternalUrl = null;
 
     public $documentFile;
 
@@ -369,21 +372,17 @@ class EmployeeDirectory extends Component
             'documentDate' => 'nullable|date',
             'validUntil' => 'nullable|date|after_or_equal:documentDate',
             'documentNotes' => 'nullable|string|max:1000',
+            'documentExternalUrl' => 'nullable|url:http,https|max:500',
             'documentFile' => 'required|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
         ]);
 
-        $storagePath = $this->documentFile->store('employee-documents', 'local');
-
-        $file = File::create([
-            'uuid' => (string) Str::uuid(),
-            'original_name' => $this->documentFile->getClientOriginalName(),
-            'storage_disk' => 'local',
-            'storage_path' => $storagePath,
-            'mime_type' => $this->documentFile->getMimeType() ?? 'application/octet-stream',
-            'extension' => strtolower($this->documentFile->getClientOriginalExtension()),
-            'size_bytes' => $this->documentFile->getSize() ?? 0,
-            'uploaded_by' => auth()->user()->getKey(),
-        ]);
+        $file = app(StoreFile::class)->handle(
+            $this->documentFile,
+            'employee-documents',
+            'kepegawaian',
+            FileSource::labelFor('kepegawaian', 'Dokumen Pegawai'),
+            $this->documentExternalUrl ?: null,
+        );
 
         EmployeeDocument::create([
             'employee_id' => $this->documentEmployeeId,
@@ -432,6 +431,7 @@ class EmployeeDirectory extends Component
         $this->documentDate = null;
         $this->validUntil = null;
         $this->documentNotes = null;
+        $this->documentExternalUrl = null;
         $this->documentFile = null;
         $this->resetErrorBag();
     }

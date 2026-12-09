@@ -6,9 +6,11 @@ use App\Domain\DocumentGenerator\Models\DocumentTemplate;
 use App\Domain\Shared\Models\File;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
+use App\Domain\Shared\Support\FileSource;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FileDownloadController extends Controller
@@ -16,12 +18,29 @@ class FileDownloadController extends Controller
     public function download(File $file): StreamedResponse
     {
         abort_unless(auth()->user()->hasPermissionTo('file.download'), 403, 'Akses ditolak.');
+        abort_unless(FileSource::canView(auth()->user(), $file), 403, 'Akses ditolak.');
 
         if (! Storage::disk($file->storage_disk)->exists($file->storage_path)) {
             abort(404, 'File tidak ditemukan.');
         }
 
         return Storage::disk($file->storage_disk)->download($file->storage_path, $file->original_name);
+    }
+
+    public function preview(File $file): BinaryFileResponse
+    {
+        abort_unless(auth()->user()->hasPermissionTo('file.download'), 403, 'Akses ditolak.');
+        abort_unless(FileSource::canView(auth()->user(), $file), 403, 'Akses ditolak.');
+        abort_unless(Storage::disk($file->storage_disk)->exists($file->storage_path), 404, 'File tidak ditemukan.');
+        abort_unless(FileSource::isPreviewable($file->mime_type), 415, 'Jenis berkas ini tidak dapat dipratinjau.');
+
+        $nama = str_replace(['"', "\r", "\n"], '', $file->original_name);
+
+        return response()->file(Storage::disk($file->storage_disk)->path($file->storage_path), [
+            'Content-Type' => $file->mime_type,
+            'Content-Disposition' => 'inline; filename="'.$nama.'"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
     }
 
     public function documentTemplate(DocumentTemplate $template): StreamedResponse|RedirectResponse
@@ -59,6 +78,7 @@ class FileDownloadController extends Controller
 
         if ($document->file_id) {
             abort_unless(auth()->user()->hasPermissionTo('file.download'), 403, 'Akses ditolak.');
+            abort_unless(FileSource::canView(auth()->user(), $document->file), 403, 'Akses ditolak.');
 
             $file = $document->file;
             if (! $file || ! Storage::disk($file->storage_disk)->exists($file->storage_path)) {

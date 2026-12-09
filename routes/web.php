@@ -56,6 +56,7 @@ Route::middleware('auth')->group(function () {
     Route::get('settings', SettingsIndex::class)->name('settings.index');
 
     Route::get('files/{file}/download', [FileDownloadController::class, 'download'])->name('files.download');
+    Route::get('files/{file}/preview', [FileDownloadController::class, 'preview'])->name('files.preview');
     Route::get('module-documents/{document}/download', [FileDownloadController::class, 'moduleDocument'])->name('module-documents.download');
 
     Route::get('bukti-dukung/{evidence}', function (PerformanceEvidence $evidence) {

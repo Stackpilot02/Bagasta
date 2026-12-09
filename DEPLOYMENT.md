@@ -100,8 +100,10 @@ Retensi: backup DB 14 hari, backup `storage/app` 28 hari.
    ```bash
    cd /home/baga7755/bagasta
    php artisan migrate --force
+   php artisan files:backfill-source
    php artisan optimize:clear && php artisan optimize
    ```
+   `files:backfill-source` hanya perlu sekali setelah rilis Pusat Berkas; perintah ini idempoten dan hanya mengisi berkas yang belum punya `source_module`.
 4. Jika `composer.lock` berubah: bangun ulang `vendor/` lokal lalu unggah ulang (lihat bagian `proc_open`).
 
 ## Dengan Paksa HTTPS

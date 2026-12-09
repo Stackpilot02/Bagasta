@@ -3,7 +3,8 @@
 namespace App\Livewire\Portal\DocumentCenter;
 
 use App\Domain\DocumentGenerator\Models\DocumentTemplate;
-use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Actions\StoreFile;
+use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -85,18 +86,13 @@ class DocumentCenterIndex extends Component
         $oldFile = $template?->templateFile;
 
         if ($this->fileUpload) {
-            $storagePath = $this->fileUpload->store('document-templates', 'local');
-
-            $fileModel = File::create([
-                'uuid' => (string) Str::uuid(),
-                'original_name' => $this->fileUpload->getClientOriginalName(),
-                'storage_disk' => 'local',
-                'storage_path' => $storagePath,
-                'mime_type' => $this->fileUpload->getMimeType() ?? 'application/octet-stream',
-                'extension' => strtolower($this->fileUpload->getClientOriginalExtension()),
-                'size_bytes' => $this->fileUpload->getSize() ?? 0,
-                'uploaded_by' => auth()->user()->getKey(),
-            ]);
+            $fileModel = app(StoreFile::class)->handle(
+                $this->fileUpload,
+                'document-templates',
+                'pusat-dokumen',
+                FileSource::labelFor('pusat-dokumen', 'Template'),
+                $this->externalUrl ?: null,
+            );
         }
 
         if ($template) {
@@ -107,8 +103,9 @@ class DocumentCenterIndex extends Component
                 'external_url' => $this->externalUrl ?: null,
                 'template_file_id' => isset($fileModel) ? $fileModel->id : $template->template_file_id,
             ]);
+            $savedTemplate = $template;
         } else {
-            DocumentTemplate::create([
+            $savedTemplate = DocumentTemplate::create([
                 'code' => $this->generateCode($data['name']),
                 'name' => $data['name'],
                 'document_type' => $data['documentType'],
@@ -118,6 +115,8 @@ class DocumentCenterIndex extends Component
                 'is_active' => true,
             ]);
         }
+
+        $savedTemplate->templateFile?->update(['external_url' => $this->externalUrl ?: null]);
 
         if (isset($fileModel) && $oldFile && $oldFile->id !== $fileModel->id) {
             Storage::disk($oldFile->storage_disk)->delete($oldFile->storage_path);

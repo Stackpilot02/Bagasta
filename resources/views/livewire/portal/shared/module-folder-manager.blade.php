@@ -234,13 +234,7 @@
                 <td class="px-5 py-3.5 text-right">
                   <div class="flex items-center justify-end gap-1.5">
                     @if($doc->file_id)
-                      <a
-                        href="{{ route('module-documents.download', $doc) }}"
-                        class="inline-flex items-center gap-1 rounded-lg bg-bps-blue-50 px-2.5 py-1.5 text-xs font-semibold text-bps-blue-700 transition-colors hover:bg-bps-blue-100"
-                      >
-                        <x-heroicon-o-arrow-down-tray class="h-3.5 w-3.5" />
-                        <span>Unduh</span>
-                      </a>
+                      <x-portal.file-actions :file="$doc->file" :download-url="route('module-documents.download', $doc)" ukuran="xs" />
                     @endif
 
                     @if($doc->external_url)

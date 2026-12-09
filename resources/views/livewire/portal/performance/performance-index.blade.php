@@ -365,10 +365,14 @@
                   <div class="truncate text-sm font-medium text-ink-800">{{ $evidence->external_url ? ($evidence->title ?: 'Bukti dukung eksternal') : $evidence->file?->original_name }}</div>
                   <div class="truncate text-xs text-ink-400">{{ $evidence->external_url ?: strtoupper($evidence->file?->extension ?? '') }}</div>
                 </div>
-              </div> <div class="flex shrink-0 gap-1">
-                <a href="{{ $evidence->external_url ?: route('performance.evidence.download', $evidence->id) }}" @if($evidence->external_url) target="_blank" rel="noopener" @endif class="inline-flex items-center justify-center rounded-lg p-1.5 text-primary-600 hover:bg-primary-50 hover:text-primary-800" title="{{ $evidence->external_url ? 'Buka tautan' : 'Download' }}">
-                  <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                </a>
+              </div> <div class="flex shrink-0 items-center gap-1">
+                @if($evidence->external_url)
+                  <a href="{{ $evidence->external_url }}" target="_blank" rel="noopener" class="inline-flex items-center justify-center rounded-lg p-1.5 text-primary-600 hover:bg-primary-50 hover:text-primary-800" title="Buka tautan">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
+                  </a>
+                @elseif($evidence->file)
+                  <x-portal.file-actions :file="$evidence->file" :download-url="route('performance.evidence.download', $evidence->id)" ukuran="xs" />
+                @endif
                 <button type="button" wire:click="deleteEvidence({{ $evidence->id }})" onclick="return confirm('Hapus bukti ini?')" class="inline-flex items-center justify-center rounded-lg p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700" title="Hapus">
                   <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                 </button>

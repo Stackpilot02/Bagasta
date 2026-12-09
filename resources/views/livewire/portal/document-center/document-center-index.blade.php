@@ -63,9 +63,9 @@
         <div class="mt-auto pt-4">
           <div class="flex items-center gap-2 border-t border-border-200 pt-4">
             @if($tpl->template_file_id)
-              <a href="{{ route('document-center.download', $tpl) }}" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
-                <x-heroicon-o-arrow-down-tray class="h-4 w-4" /> Download
-              </a>
+              <div class="flex-1">
+                <x-portal.file-actions :file="$tpl->templateFile" :download-url="route('document-center.download', $tpl)" />
+              </div>
             @elseif($tpl->external_url)
               <a href="{{ $tpl->external_url }}" target="_blank" rel="noopener noreferrer" class="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <x-heroicon-o-arrow-top-right-on-square class="h-4 w-4" /> Buka Tautan

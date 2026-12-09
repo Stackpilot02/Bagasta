@@ -77,6 +77,11 @@ class ArchiveManagementTest extends TestCase
         ]);
         Storage::disk('local')->assertMissing($this->oldPath);
         Storage::disk('local')->assertExists($this->archive->fresh()->file->storage_path);
+
+        $fileBaru = $this->archive->fresh()->file;
+        $this->assertSame('arsip', $fileBaru->source_module);
+        $this->assertSame('Arsip › Umum', $fileBaru->source_label);
+        $this->assertSame('internal', $fileBaru->visibility);
     }
 
     public function test_delete_archive_removes_file_from_disk(): void
@@ -101,5 +106,34 @@ class ArchiveManagementTest extends TestCase
             ->assertHasErrors('fileUpload');
 
         $this->assertDatabaseCount('archives', 1);
+    }
+
+    public function test_tautan_dokumen_tersimpan_pada_berkas(): void
+    {
+        Livewire::actingAs($this->manager)->test(ArchiveIndex::class)
+            ->call('openCreate')
+            ->set('formCategoryId', $this->category->id)
+            ->set('title', 'Arsip Bertautan')
+            ->set('externalUrl', 'https://example.test/dokumen')
+            ->set('fileUpload', UploadedFile::fake()->create('tautan.pdf', 100, 'application/pdf'))
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $arsip = Archive::query()->where('title', 'Arsip Bertautan')->firstOrFail();
+        $this->assertSame('https://example.test/dokumen', $arsip->file->external_url);
+    }
+
+    public function test_tautan_dokumen_harus_url_valid(): void
+    {
+        Livewire::actingAs($this->manager)->test(ArchiveIndex::class)
+            ->call('openCreate')
+            ->set('formCategoryId', $this->category->id)
+            ->set('title', 'Arsip Salah Tautan')
+            ->set('externalUrl', 'bukan-url')
+            ->set('fileUpload', UploadedFile::fake()->create('tautan.pdf', 100, 'application/pdf'))
+            ->call('save')
+            ->assertHasErrors('externalUrl');
+
+        $this->assertDatabaseMissing('archives', ['title' => 'Arsip Salah Tautan']);
     }
 }

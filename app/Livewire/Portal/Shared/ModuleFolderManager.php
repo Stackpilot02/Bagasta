@@ -2,9 +2,10 @@
 
 namespace App\Livewire\Portal\Shared;
 
-use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Actions\StoreFile;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
+use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
@@ -301,18 +302,13 @@ class ModuleFolderManager extends Component
         $newFileModel = null;
 
         if ($this->fileUpload) {
-            $storagePath = $this->fileUpload->store('module-documents/'.$this->moduleKey, 'local');
-
-            $newFileModel = File::create([
-                'uuid' => (string) Str::uuid(),
-                'original_name' => $this->fileUpload->getClientOriginalName(),
-                'storage_disk' => 'local',
-                'storage_path' => $storagePath,
-                'mime_type' => $this->fileUpload->getMimeType() ?? 'application/octet-stream',
-                'extension' => strtolower($this->fileUpload->getClientOriginalExtension()),
-                'size_bytes' => $this->fileUpload->getSize() ?? 0,
-                'uploaded_by' => auth()->id(),
-            ]);
+            $newFileModel = app(StoreFile::class)->handle(
+                $this->fileUpload,
+                'module-documents/'.$this->moduleKey,
+                $this->moduleKey,
+                FileSource::labelFor($this->moduleKey, $this->folderLabel((int) $this->targetFolderId)),
+                $this->externalUrl ?: null,
+            );
         }
 
         if ($document) {
@@ -323,8 +319,9 @@ class ModuleFolderManager extends Component
                 'external_url' => $this->externalUrl ?: null,
                 'file_id' => $newFileModel ? $newFileModel->id : $document->file_id,
             ]);
+            $savedDocument = $document;
         } else {
-            ModuleDocument::create([
+            $savedDocument = ModuleDocument::create([
                 'module_folder_id' => $this->targetFolderId,
                 'title' => trim($this->documentTitle),
                 'description' => $this->documentDescription ?: null,
@@ -333,6 +330,8 @@ class ModuleFolderManager extends Component
                 'created_by' => auth()->id(),
             ]);
         }
+
+        $savedDocument->file?->update(['external_url' => $this->externalUrl ?: null]);
 
         if ($newFileModel && $oldFile && $oldFile->id !== $newFileModel->id) {
             Storage::disk($oldFile->storage_disk)->delete($oldFile->storage_path);
@@ -371,6 +370,25 @@ class ModuleFolderManager extends Component
     private function authorizeManage(): void
     {
         abort_unless($this->canManage, 403, 'Akses ditolak.');
+    }
+
+    private function folderLabel(int $folderId): ?string
+    {
+        $names = [];
+        $cursor = ModuleFolder::query()
+            ->where('module_key', $this->moduleKey)
+            ->find($folderId);
+        $guard = 0;
+
+        while ($cursor && $guard < 20) {
+            array_unshift($names, $cursor->name);
+            $cursor = $cursor->parent_id
+                ? ModuleFolder::query()->where('module_key', $this->moduleKey)->find($cursor->parent_id)
+                : null;
+            $guard++;
+        }
+
+        return $names === [] ? null : implode(' / ', $names);
     }
 
     private function resetFolderForm(): void

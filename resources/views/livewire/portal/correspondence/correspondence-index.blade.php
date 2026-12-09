@@ -285,9 +285,7 @@
                 @endif
                 <td class="px-6 py-4 text-center">
                   @if($row->file)
-                    <a href="{{ route('files.download', $row->file->id) }}" class="inline-flex items-center gap-1 rounded bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700 hover:bg-primary-100">
-                      <x-heroicon-o-arrow-down-tray class="h-3.5 w-3.5" /> Ada
-                    </a>
+                    <x-portal.file-actions :file="$row->file" />
                   @else
                     <span class="rounded bg-surface-100 px-2 py-0.5 text-xs text-ink-400">Tidak ada</span>
                   @endif
@@ -429,6 +427,12 @@
               <label class="mb-1 block text-xs font-medium text-ink-500">Perihal *</label>
               <textarea wire:model="subject" rows="3" class="w-full rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-800 focus:border-primary-500 focus:ring-1 focus:ring-primary-500" placeholder="Ketik rincian perihal surat" required></textarea>
               @error('subject')<p class="mt-1 text-xs text-danger">{{ $message }}</p>@enderror
+            </div>
+
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Tautan Dokumen (Opsional)</label>
+              <input type="url" wire:model="externalUrl" placeholder="https://..." class="w-full rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-800 focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
+              @error('externalUrl')<p class="mt-1 text-xs text-danger">{{ $message }}</p>@enderror
             </div>
 
             <div>

@@ -8,10 +8,10 @@ use App\Domain\Correspondence\Models\IncomingLetter;
 use App\Domain\Correspondence\Models\OutgoingLetter;
 use App\Domain\Correspondence\Models\SkLetter;
 use App\Domain\Correspondence\Models\SpdLetter;
-use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Actions\StoreFile;
+use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -53,6 +53,8 @@ class CorrespondenceIndex extends Component
     public ?string $returnDate = null;
 
     public string $subject = '';
+
+    public ?string $externalUrl = null;
 
     public $fileUpload;
 
@@ -152,6 +154,7 @@ class CorrespondenceIndex extends Component
                 break;
         }
 
+        $this->externalUrl = $item->file?->external_url;
         $this->showForm = true;
     }
 
@@ -216,6 +219,7 @@ class CorrespondenceIndex extends Component
             'letterDate' => 'required|date',
             'subject' => 'required|string',
             'fileUpload' => 'nullable|file|max:20480',
+            'externalUrl' => 'nullable|url:http,https|max:500',
         ];
 
         if ($this->activeTab === 'incoming') {
@@ -257,17 +261,13 @@ class CorrespondenceIndex extends Component
 
         $fileId = null;
         if ($this->fileUpload) {
-            $storagePath = $this->fileUpload->store('letters', 'local');
-            $fileModel = File::create([
-                'uuid' => (string) Str::uuid(),
-                'original_name' => $this->fileUpload->getClientOriginalName(),
-                'storage_disk' => 'local',
-                'storage_path' => $storagePath,
-                'mime_type' => $this->fileUpload->getMimeType() ?? 'application/octet-stream',
-                'extension' => strtolower($this->fileUpload->getClientOriginalExtension()),
-                'size_bytes' => $this->fileUpload->getSize() ?? 0,
-                'uploaded_by' => auth()->user()->getKey(),
-            ]);
+            $fileModel = app(StoreFile::class)->handle(
+                $this->fileUpload,
+                'letters',
+                'persuratan',
+                FileSource::labelFor('persuratan', $this->letterTypeLabel()),
+                $this->externalUrl ?: null,
+            );
             $fileId = $fileModel->id;
         }
 
@@ -367,6 +367,11 @@ class CorrespondenceIndex extends Component
             } else {
                 DutyLetter::create($payload);
             }
+        }
+
+        if ($this->editingId && ! $fileId) {
+            $existingFile = $this->editedLetterFile();
+            $existingFile?->update(['external_url' => $this->externalUrl ?: null]);
         }
 
         $this->closeForm();
@@ -485,6 +490,33 @@ class CorrespondenceIndex extends Component
         abort_unless(auth()->user()->hasPermissionTo('persuratan.manage'), 403, 'Akses ditolak.');
     }
 
+    private function editedLetterFile(): ?\App\Domain\Shared\Models\File
+    {
+        $letter = match ($this->activeTab) {
+            'incoming' => IncomingLetter::find($this->editingId),
+            'outgoing' => OutgoingLetter::find($this->editingId),
+            'sk' => SkLetter::find($this->editingId),
+            'bast' => BastLetter::find($this->editingId),
+            'spd' => SpdLetter::find($this->editingId),
+            'duty' => DutyLetter::find($this->editingId),
+            default => null,
+        };
+
+        return $letter?->file;
+    }
+
+    private function letterTypeLabel(): string
+    {        return match ($this->activeTab) {
+            'incoming' => 'Surat Masuk',
+            'outgoing' => 'Surat Keluar',
+            'sk' => 'Surat Keputusan',
+            'bast' => 'BAST',
+            'spd' => 'SPD',
+            'duty' => 'Surat Tugas',
+            default => strtoupper($this->activeTab),
+        };
+    }
+
     private function resetForm(): void
     {
         $this->editingId = null;
@@ -498,6 +530,7 @@ class CorrespondenceIndex extends Component
         $this->departureDate = date('Y-m-d');
         $this->returnDate = date('Y-m-d');
         $this->subject = '';
+        $this->externalUrl = null;
         $this->fileUpload = null;
     }
 }

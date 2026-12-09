@@ -67,7 +67,7 @@
               <td class="px-6 py-4 text-right text-xs font-semibold text-primary-600">
                 <div class="flex flex-wrap items-center justify-end gap-2">
                   @if($doc->file_id)
-                    <a href="{{ route('files.download', $doc->file_id) }}" class="hover:text-primary-800">Unduh</a>
+                    <x-portal.file-actions :file="$doc->file" ukuran="xs" />
                   @endif
                   @can('perencanaan_hukum.manage')
                     <button type="button" wire:click="toggleActive({{ $doc->id }})" class="font-medium text-ink-600 hover:text-ink-900">
@@ -155,6 +155,12 @@
               <label class="mb-1 block text-xs font-medium text-ink-500">Catatan</label>
               <textarea wire:model="notes" rows="2" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
               @error('notes') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Tautan Dokumen (opsional)</label>
+              <input type="url" wire:model="externalUrl" placeholder="https://..." class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+              @error('externalUrl') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
             </div>
 
             <div>

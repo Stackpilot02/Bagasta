@@ -1,0 +1,73 @@
+<?php
+
+namespace App\Domain\Shared\Support;
+
+use App\Domain\Shared\Models\File;
+use App\Models\User;
+use Illuminate\Contracts\Auth\Authenticatable;
+
+/**
+ * Pusat aturan asal, visibilitas, dan pratinjau berkas.
+ */
+final class FileSource
+{
+    public const LABELS = [
+        'arsip' => 'Arsip',
+        'persuratan' => 'Persuratan',
+        'pusat-dokumen' => 'Pusat Dokumen',
+        'kepegawaian' => 'Kepegawaian',
+        'keuangan' => 'Keuangan',
+        'perencanaan_hukum' => 'Perencanaan & Hukum',
+        'kinerja' => 'Kinerja Pegawai',
+        'bmn' => 'BMN',
+        'perlengkapan' => 'Perlengkapan & Rumah Tangga',
+        'dokumentasi' => 'Dokumentasi',
+        'pengumuman' => 'Pengumuman',
+        'lainnya' => 'Lainnya',
+    ];
+
+    /** Modul yang berkasnya hanya boleh dilihat Super Admin / Admin Kepegawaian. */
+    public const RESTRICTED = ['kepegawaian'];
+
+    private const PREVIEWABLE_MIMES = [
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+        'image/gif',
+        'image/webp',
+    ];
+
+    public static function labelFor(string $module, ?string $detail = null): string
+    {
+        $label = self::LABELS[$module] ?? self::LABELS['lainnya'];
+
+        if ($detail === null || trim($detail) === '') {
+            return $label;
+        }
+
+        return $label.' › '.trim($detail);
+    }
+
+    public static function visibilityFor(string $module): string
+    {
+        return in_array($module, self::RESTRICTED, true) ? 'restricted' : 'internal';
+    }
+
+    public static function isPreviewable(string $mime): bool
+    {
+        return in_array($mime, self::PREVIEWABLE_MIMES, true);
+    }
+
+    public static function canView(?Authenticatable $user, File $file): bool
+    {
+        if (! $user instanceof User) {
+            return false;
+        }
+
+        if ($file->visibility !== 'restricted' && ! in_array($file->source_module, self::RESTRICTED, true)) {
+            return true;
+        }
+
+        return $user->hasRole('Super Admin') || $user->hasPermissionTo('pegawai.manage');
+    }
+}

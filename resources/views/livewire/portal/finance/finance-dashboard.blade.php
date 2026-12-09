@@ -228,9 +228,7 @@
                       <td class="py-2 pr-4 text-right">Rp {{ number_format($revision->amount_after, 2, ',', '.') }}</td>
                       <td class="py-2 text-center">
                         @if ($revision->documentFile)
-                          <a href="{{ route('files.download', $revision->documentFile) }}" class="inline-flex items-center gap-1 text-xs font-medium text-primary-700 hover:underline">
-                            <x-heroicon-o-arrow-down-tray class="h-4 w-4" /> Unduh
-                          </a>
+                          <x-portal.file-actions :file="$revision->documentFile" />
                         @else
                           <span class="text-xs text-ink-400">-</span>
                         @endif
@@ -377,6 +375,18 @@
                 class="w-full rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-800 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500"
               ></textarea>
               @error('revisionDescription') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
+              <label for="revisionExternalUrl" class="mb-1 block text-sm font-medium text-ink-700">Tautan Dokumen (opsional)</label>
+              <input
+                id="revisionExternalUrl"
+                type="url"
+                wire:model="revisionExternalUrl"
+                placeholder="https://..."
+                class="w-full rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-800"
+              />
+              @error('revisionExternalUrl') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
             </div>
 
             <div>
