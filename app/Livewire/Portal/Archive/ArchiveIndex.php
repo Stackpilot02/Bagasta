@@ -37,6 +37,8 @@ class ArchiveIndex extends Component
 
     public ?string $description = null;
 
+    public ?string $externalUrl = null;
+
     public $fileUpload;
 
     protected $queryString = ['search', 'categoryId'];
@@ -88,6 +90,7 @@ class ArchiveIndex extends Component
         $this->documentNumber = $archive->document_number;
         $this->documentDate = $archive->document_date?->toDateString();
         $this->description = $archive->description;
+        $this->externalUrl = $archive->file?->external_url;
         $this->showForm = true;
     }
 
@@ -107,6 +110,7 @@ class ArchiveIndex extends Component
             'documentNumber' => 'nullable|string|max:150',
             'documentDate' => 'nullable|date',
             'description' => 'nullable|string|max:2000',
+            'externalUrl' => 'nullable|url:http,https|max:500',
             'fileUpload' => ($this->editingId ? 'nullable' : 'required').'|file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png,zip|max:20480',
         ]);
 
@@ -137,6 +141,10 @@ class ArchiveIndex extends Component
         }
 
         $archive->save();
+
+        if ($archive->file) {
+            $archive->file->update(['external_url' => $this->externalUrl ?: null]);
+        }
 
         if ($oldFile && $oldFile->id !== $archive->file_id) {
             Storage::disk($oldFile->storage_disk)->delete($oldFile->storage_path);
@@ -186,6 +194,7 @@ class ArchiveIndex extends Component
         $this->documentNumber = null;
         $this->documentDate = null;
         $this->description = null;
+        $this->externalUrl = null;
         $this->fileUpload = null;
         $this->resetErrorBag();
     }

@@ -40,6 +40,8 @@ class PlanningLegalIndex extends Component
 
     public bool $isActive = true;
 
+    public ?string $externalUrl = null;
+
     public $documentFile;
 
     public const CATEGORIES = ['SOP', 'SK', 'Surat Edaran', 'Perjanjian', 'MoU', 'Rencana Kerja', 'Lainnya'];
@@ -76,6 +78,7 @@ class PlanningLegalIndex extends Component
         $this->version = $document->version;
         $this->notes = $document->notes;
         $this->isActive = (bool) $document->is_active;
+        $this->externalUrl = $document->file?->external_url;
         $this->documentFile = null;
         $this->resetErrorBag();
         $this->showForm = true;
@@ -100,6 +103,7 @@ class PlanningLegalIndex extends Component
             'version' => 'nullable|string|max:30',
             'notes' => 'nullable|string|max:2000',
             'isActive' => 'boolean',
+            'externalUrl' => 'nullable|url:http,https|max:500',
             'documentFile' => ($this->editingId ? 'nullable' : 'required').'|file|mimes:pdf,doc,docx,xls,xlsx,jpg,jpeg,png|max:20480',
         ]);
 
@@ -112,6 +116,7 @@ class PlanningLegalIndex extends Component
                 'legal-documents',
                 'perencanaan_hukum',
                 FileSource::labelFor('perencanaan_hukum', 'Dokumen Hukum'),
+                $this->externalUrl ?: null,
             );
 
             $document->file_id = $newFile->id;
@@ -128,6 +133,10 @@ class PlanningLegalIndex extends Component
             'is_active' => $this->isActive,
         ]);
         $document->save();
+
+        if ($document->file) {
+            $document->file->update(['external_url' => $this->externalUrl ?: null]);
+        }
 
         if ($oldFile && $oldFile->id !== $document->file_id) {
             Storage::disk($oldFile->storage_disk)->delete($oldFile->storage_path);
@@ -197,6 +206,7 @@ class PlanningLegalIndex extends Component
         $this->version = null;
         $this->notes = null;
         $this->isActive = true;
+        $this->externalUrl = null;
         $this->documentFile = null;
         $this->resetErrorBag();
     }

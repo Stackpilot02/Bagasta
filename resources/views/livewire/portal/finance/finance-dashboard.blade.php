@@ -378,6 +378,18 @@
             </div>
 
             <div>
+              <label for="revisionExternalUrl" class="mb-1 block text-sm font-medium text-ink-700">Tautan Dokumen (opsional)</label>
+              <input
+                id="revisionExternalUrl"
+                type="url"
+                wire:model="revisionExternalUrl"
+                placeholder="https://..."
+                class="w-full rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-800"
+              />
+              @error('revisionExternalUrl') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
               <label for="revisionDocument" class="mb-1 block text-sm font-medium text-ink-700">Dokumen Pendukung</label>
               <input
                 id="revisionDocument"

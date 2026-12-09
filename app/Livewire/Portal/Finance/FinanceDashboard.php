@@ -48,6 +48,9 @@ class FinanceDashboard extends Component
     #[Rule('required|numeric|min:0.01')]
     public string $revisionAmount = '';
 
+    #[Rule('nullable|url:http,https|max:500')]
+    public ?string $revisionExternalUrl = null;
+
     public $revisionDocument;
 
     #[Rule('required|integer|exists:budget_activities,id')]
@@ -116,6 +119,7 @@ class FinanceDashboard extends Component
             'revisionTitle' => 'required|string|max:255',
             'revisionDescription' => 'nullable|string|max:1000',
             'revisionAmount' => 'required|numeric|min:0.01',
+            'revisionExternalUrl' => 'nullable|url:http,https|max:500',
             'revisionDocument' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx|max:10240',
         ]);
 
@@ -130,7 +134,7 @@ class FinanceDashboard extends Component
                 'budget-revisions',
                 'keuangan',
                 FileSource::labelFor('keuangan', 'Revisi Anggaran'),
-                null,
+                $this->revisionExternalUrl ?: null,
                 $user->getKey(),
             )->id;
         }
@@ -159,6 +163,7 @@ class FinanceDashboard extends Component
             'revisionTitle',
             'revisionDescription',
             'revisionAmount',
+            'revisionExternalUrl',
             'revisionDocument',
         ]);
 

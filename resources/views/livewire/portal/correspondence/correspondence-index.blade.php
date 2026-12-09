@@ -430,6 +430,12 @@
             </div>
 
             <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Tautan Dokumen (Opsional)</label>
+              <input type="url" wire:model="externalUrl" placeholder="https://..." class="w-full rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-800 focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
+              @error('externalUrl')<p class="mt-1 text-xs text-danger">{{ $message }}</p>@enderror
+            </div>
+
+            <div>
               <label class="mb-1 block text-xs font-medium text-ink-500">File Surat (Opsional)</label>
               <input type="file" wire:model="fileUpload" class="w-full rounded-lg border border-border-200 bg-white px-3 py-2 text-sm text-ink-800 focus:border-primary-500 focus:ring-1 focus:ring-primary-500">
               <p class="mt-1 text-[11px] text-ink-400">Format yang diizinkan: PDF, DOC, DOCX, JPG, JPEG, PNG (Maks 20MB)</p>

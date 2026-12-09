@@ -54,6 +54,8 @@ class CorrespondenceIndex extends Component
 
     public string $subject = '';
 
+    public ?string $externalUrl = null;
+
     public $fileUpload;
 
     protected $queryString = ['activeTab', 'search'];
@@ -152,6 +154,7 @@ class CorrespondenceIndex extends Component
                 break;
         }
 
+        $this->externalUrl = $item->file?->external_url;
         $this->showForm = true;
     }
 
@@ -216,6 +219,7 @@ class CorrespondenceIndex extends Component
             'letterDate' => 'required|date',
             'subject' => 'required|string',
             'fileUpload' => 'nullable|file|max:20480',
+            'externalUrl' => 'nullable|url:http,https|max:500',
         ];
 
         if ($this->activeTab === 'incoming') {
@@ -262,6 +266,7 @@ class CorrespondenceIndex extends Component
                 'letters',
                 'persuratan',
                 FileSource::labelFor('persuratan', $this->letterTypeLabel()),
+                $this->externalUrl ?: null,
             );
             $fileId = $fileModel->id;
         }
@@ -362,6 +367,11 @@ class CorrespondenceIndex extends Component
             } else {
                 DutyLetter::create($payload);
             }
+        }
+
+        if ($this->editingId && ! $fileId) {
+            $existingFile = $this->editedLetterFile();
+            $existingFile?->update(['external_url' => $this->externalUrl ?: null]);
         }
 
         $this->closeForm();
@@ -480,9 +490,23 @@ class CorrespondenceIndex extends Component
         abort_unless(auth()->user()->hasPermissionTo('persuratan.manage'), 403, 'Akses ditolak.');
     }
 
-    private function letterTypeLabel(): string
+    private function editedLetterFile(): ?\App\Domain\Shared\Models\File
     {
-        return match ($this->activeTab) {
+        $letter = match ($this->activeTab) {
+            'incoming' => IncomingLetter::find($this->editingId),
+            'outgoing' => OutgoingLetter::find($this->editingId),
+            'sk' => SkLetter::find($this->editingId),
+            'bast' => BastLetter::find($this->editingId),
+            'spd' => SpdLetter::find($this->editingId),
+            'duty' => DutyLetter::find($this->editingId),
+            default => null,
+        };
+
+        return $letter?->file;
+    }
+
+    private function letterTypeLabel(): string
+    {        return match ($this->activeTab) {
             'incoming' => 'Surat Masuk',
             'outgoing' => 'Surat Keluar',
             'sk' => 'Surat Keputusan',
@@ -506,6 +530,7 @@ class CorrespondenceIndex extends Component
         $this->departureDate = date('Y-m-d');
         $this->returnDate = date('Y-m-d');
         $this->subject = '';
+        $this->externalUrl = null;
         $this->fileUpload = null;
     }
 }

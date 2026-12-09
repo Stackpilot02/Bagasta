@@ -103,8 +103,9 @@ class DocumentCenterIndex extends Component
                 'external_url' => $this->externalUrl ?: null,
                 'template_file_id' => isset($fileModel) ? $fileModel->id : $template->template_file_id,
             ]);
+            $savedTemplate = $template;
         } else {
-            DocumentTemplate::create([
+            $savedTemplate = DocumentTemplate::create([
                 'code' => $this->generateCode($data['name']),
                 'name' => $data['name'],
                 'document_type' => $data['documentType'],
@@ -114,6 +115,8 @@ class DocumentCenterIndex extends Component
                 'is_active' => true,
             ]);
         }
+
+        $savedTemplate->templateFile?->update(['external_url' => $this->externalUrl ?: null]);
 
         if (isset($fileModel) && $oldFile && $oldFile->id !== $fileModel->id) {
             Storage::disk($oldFile->storage_disk)->delete($oldFile->storage_path);

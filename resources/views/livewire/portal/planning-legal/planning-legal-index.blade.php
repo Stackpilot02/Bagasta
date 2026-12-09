@@ -158,6 +158,12 @@
             </div>
 
             <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Tautan Dokumen (opsional)</label>
+              <input type="url" wire:model="externalUrl" placeholder="https://..." class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+              @error('externalUrl') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            </div>
+
+            <div>
               <label class="mb-1 block text-xs font-medium text-ink-500">Berkas {{ $editingId ? '(kosongkan bila tidak diganti)' : '*' }}</label>
               <input type="file" wire:model="documentFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
               <div wire:loading wire:target="documentFile" class="mt-1 text-xs text-ink-400">Mengunggah...</div>

@@ -45,6 +45,8 @@ class EmployeeDirectory extends Component
 
     public ?string $documentNotes = null;
 
+    public ?string $documentExternalUrl = null;
+
     public $documentFile;
 
     public bool $showSimpegImport = false;
@@ -370,6 +372,7 @@ class EmployeeDirectory extends Component
             'documentDate' => 'nullable|date',
             'validUntil' => 'nullable|date|after_or_equal:documentDate',
             'documentNotes' => 'nullable|string|max:1000',
+            'documentExternalUrl' => 'nullable|url:http,https|max:500',
             'documentFile' => 'required|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
         ]);
 
@@ -378,6 +381,7 @@ class EmployeeDirectory extends Component
             'employee-documents',
             'kepegawaian',
             FileSource::labelFor('kepegawaian', 'Dokumen Pegawai'),
+            $this->documentExternalUrl ?: null,
         );
 
         EmployeeDocument::create([
@@ -427,6 +431,7 @@ class EmployeeDirectory extends Component
         $this->documentDate = null;
         $this->validUntil = null;
         $this->documentNotes = null;
+        $this->documentExternalUrl = null;
         $this->documentFile = null;
         $this->resetErrorBag();
     }

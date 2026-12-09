@@ -319,8 +319,9 @@ class ModuleFolderManager extends Component
                 'external_url' => $this->externalUrl ?: null,
                 'file_id' => $newFileModel ? $newFileModel->id : $document->file_id,
             ]);
+            $savedDocument = $document;
         } else {
-            ModuleDocument::create([
+            $savedDocument = ModuleDocument::create([
                 'module_folder_id' => $this->targetFolderId,
                 'title' => trim($this->documentTitle),
                 'description' => $this->documentDescription ?: null,
@@ -329,6 +330,8 @@ class ModuleFolderManager extends Component
                 'created_by' => auth()->id(),
             ]);
         }
+
+        $savedDocument->file?->update(['external_url' => $this->externalUrl ?: null]);
 
         if ($newFileModel && $oldFile && $oldFile->id !== $newFileModel->id) {
             Storage::disk($oldFile->storage_disk)->delete($oldFile->storage_path);
