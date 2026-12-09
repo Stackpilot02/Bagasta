@@ -594,3 +594,12 @@ Kriteria keberhasilan:
 - Keempat grafik berada dalam satu panel tab dengan tinggi tampilan tetap; hanya satu grafik ditampilkan pada satu waktu untuk menjaga halaman tetap ringkas.
 - Data tanggal lahir atau TMT CPNS yang kosong tidak dihitung pada agregat terkait; tahun pensiun kosong atau lampau tidak ditampilkan. Pegawai tanpa golongan tetap dihitung dalam kategori `Belum diisi`.
 - Grafik pendidikan, gender, dan status kepegawaian yang telah ada tetap dipertahankan.
+
+### 9.11 Pusat Berkas: Pratinjau, Tautan, dan Arsip Terpadu (Aditif - Desember 2026)
+
+- Setiap berkas unggahan kini memiliki metadata asal (`source_module`, `source_label`) dan visibilitas (`internal`/`restricted`) pada tabel `files`, diisi otomatis oleh satu action `StoreFile` di seluruh titik unggah.
+- Tombol **pratinjau (ikon mata)** menampilkan PDF dan gambar langsung di modal aplikasi melalui endpoint `files/{file}/preview`; jenis Word/Excel/ZIP hanya menampilkan keterangan dan tombol unduh karena tidak dapat dirender browser.
+- Formulir unggah menyediakan isian opsional **Tautan Dokumen** dan setiap berkas memiliki tombol **Salin tautan** yang menyalin tautan internal (wajib login).
+- Menu Arsip memiliki tab **Semua Berkas** yang menggabungkan berkas dari seluruh menu, dilengkapi filter nama, asal menu, rentang tanggal diubah, urutan, dan jumlah baris per halaman.
+- Berkas asal **Kepegawaian** dikecualikan dari daftar gabungan dan hanya dapat diakses Super Admin atau pemegang izin `pegawai.manage`; aturan yang sama berlaku pada pratinjau dan unduh langsung.
+- Berkas lama dilengkapi metadata sekali lewat perintah `php artisan files:backfill-source` (idempoten).

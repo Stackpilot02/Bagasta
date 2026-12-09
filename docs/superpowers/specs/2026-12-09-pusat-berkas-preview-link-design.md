@@ -153,3 +153,10 @@ Regresi: seluruh test yang ada harus tetap lulus.
 3. Terapkan komponen aksi & isian tautan ke 8 titik unggah/daftar.
 4. Tab Semua Berkas + filter + test.
 5. Jalankan seluruh test, build aset, perbarui PRD.md dan DEPLOYMENT.md secara aditif.
+
+## 10. Catatan Implementasi
+
+- Semua task diimplementasikan di branch `feat/pusat-berkas` (lihat `docs/superpowers/plans/2026-12-09-pusat-berkas.md`).
+- CSP pada respons pratinjau tidak dipasang agar penampil PDF bawaan browser tidak terblokir; proteksi tetap memakai whitelist MIME dan `X-Content-Type-Options: nosniff`.
+- Pusat Dokumen, Folder Modul, dan Bukti Kinerja sudah memiliki mekanisme tautan sendiri, sehingga tidak ditambah input baru; nilai `files.external_url` disinkronkan dari tautan yang sudah ada.
+- Tautan pratinjau/salin memakai atribut `data-*` agar URL tidak ter-escape di atribut `onclick`.
