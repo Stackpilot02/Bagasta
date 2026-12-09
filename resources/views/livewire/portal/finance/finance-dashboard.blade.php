@@ -555,9 +555,9 @@
   @endif
 
   @once
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script src="{{ asset('vendor/chart.umd.min.js') }}"></script>
     <script>
-      document.addEventListener('DOMContentLoaded', function () {
+      (function () {
         function read(el, key) {
           try { return JSON.parse(el.dataset[key] || '[]'); } catch (error) { return []; }
         }
@@ -605,11 +605,20 @@
           });
         }
 
-        renderFaChart();
-        document.addEventListener('livewire:init', function () {
-          Livewire.hook('morphed', function () { renderFaChart(); });
-        });
-      });
+        function boot() {
+          renderFaChart();
+          document.addEventListener('livewire:init', function () {
+            Livewire.hook('morphed', function () { renderFaChart(); });
+          });
+        }
+
+        // ponytail: render saat ini juga kalau DOM sudah siap — script bisa dieksekusi setelah DOMContentLoaded (mis. cache/urutan script).
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', boot);
+        } else {
+          boot();
+        }
+      })();
     </script>
   @endonce
 </x-portal.module-tabs>
