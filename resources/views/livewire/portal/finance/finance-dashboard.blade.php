@@ -92,7 +92,7 @@
         <p class="mt-2 font-mono text-xl font-extrabold tabular-nums text-bps-blue-700">Rp {{ number_format($summary['current_ceiling'], 2, ',', '.') }}</p>
         @if ($faPeriodLabel)
           <p class="mt-1.5 inline-flex rounded-full bg-bps-green-50 px-2.5 py-0.5 text-xs font-semibold text-bps-green-700">FA {{ $faPeriodLabel }}</p>
-          <p class="mt-1 text-[11px] text-ink-500">Lock: Rp {{ number_format($summary['fa_lock'], 0, ',', '.') }}</p>
+          <p class="mt-1 text-[11px] text-ink-500">Lock: Rp {{ number_format($summary['fa_lock'], 0, ',', '.') }} · Periode Lalu: Rp {{ number_format($summary['fa_realisasi_lalu'], 0, ',', '.') }} · Periode Ini: Rp {{ number_format($summary['fa_realisasi_ini'], 0, ',', '.') }}</p>
         @else
           <p class="mt-1.5 inline-flex rounded-full bg-bps-blue-50 px-2.5 py-0.5 text-xs font-semibold text-bps-blue-700">Revisi ke-{{ $summary['latest_revision_number'] ?? '-' }}</p>
         @endif

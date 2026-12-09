@@ -22,24 +22,28 @@ class ImportFaDetailAction
         'juli' => 7, 'agustus' => 8, 'september' => 9, 'oktober' => 10, 'november' => 11, 'desember' => 12,
     ];
 
-    public function handle(UploadedFile $upload): BudgetFaImport
+    public function handle(UploadedFile $upload, ?int $expectedYear = null, ?int $uploadedBy = null): BudgetFaImport
     {
         $rows = $this->readRows($upload->getRealPath());
         [$year, $periodLabel, $periodDate, $totals] = $this->parseHeader($rows);
         $items = $this->extractRows($rows);
 
+        if ($expectedYear !== null && $year !== $expectedYear) {
+            throw new InvalidFaFileException("Tahun anggaran berkas ({$year}) tidak sesuai dengan tahun yang dipilih ({$expectedYear}).");
+        }
+
         if ($items === []) {
             throw new InvalidFaFileException('Tidak ada baris ringkasan FA yang ditemukan.');
         }
 
-        return DB::transaction(function () use ($upload, $year, $periodLabel, $periodDate, $totals, $items) {
+        return DB::transaction(function () use ($upload, $year, $periodLabel, $periodDate, $totals, $items, $uploadedBy) {
             $file = app(StoreFile::class)->handle(
                 $upload,
                 'fa-imports',
                 'keuangan',
                 'Impor FA '.$periodLabel,
                 null,
-                auth()->id(),
+                $uploadedBy ?? auth()->id(),
             );
 
             $import = BudgetFaImport::create([
@@ -49,7 +53,7 @@ class ImportFaDetailAction
                 'version' => ((int) BudgetFaImport::where('year', $year)->where('period_label', $periodLabel)->max('version')) + 1,
                 'status' => BudgetFaImport::STATUS_DRAFT,
                 'source_file_id' => $file->id,
-                'uploaded_by' => auth()->id(),
+                'uploaded_by' => $uploadedBy ?? auth()->id(),
                 'notes' => null,
                 ...$totals,
             ]);
@@ -113,9 +117,9 @@ class ImportFaDetailAction
 
         $totals = [
             'total_pagu' => $this->number($totalRow[16] ?? null),
-            'total_lock' => $this->number($totalRow[18] ?? null),
-            'total_realisasi_lalu' => $this->number($totalRow[22] ?? null),
-            'total_realisasi_ini' => $this->number($totalRow[23] ?? null),
+            'total_lock' => $this->number($totalRow[18] ?? null) ?? 0,
+            'total_realisasi_lalu' => $this->number($totalRow[22] ?? null) ?? 0,
+            'total_realisasi_ini' => $this->number($totalRow[23] ?? null) ?? 0,
             'total_realisasi' => $this->firstNumber($totalRow, [25, 24]),
             'total_sisa' => $this->firstNumber($totalRow, [30, 29]),
         ];
@@ -191,12 +195,6 @@ class ImportFaDetailAction
         }
 
         return $items;
-    }
-
-    /** @param list<list<mixed>> $rows */
-    private function text(array $rows, int $row, int $column): string
-    {
-        return trim((string) ($rows[$row][$column] ?? ''));
     }
 
     private function firstNumber(array $row, array $columns): ?float

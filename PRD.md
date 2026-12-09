@@ -607,7 +607,7 @@ Kriteria keberhasilan:
 
 ### 9.12 Impor FA Asli dan Grafik Realisasi (Aditif — Desember 2026)
 
-- Admin Keuangan dapat mengunggah berkas FA asli `.xlsx`/`.xls`; sistem mengekstrak baris ringkasan berkode `GG` serta pengecualian `FAN.ZZ1`, `EBD.955`, dan `WA.2886`, dan melewati baris catatan `*Lock Pagu`.
+- Admin Keuangan dapat mengunggah berkas FA asli `.xlsx`; sistem mengekstrak baris ringkasan berkode `GG` serta pengecualian `FAN.ZZ1`, `EBD.955`, dan `WA.2886`, dan melewati baris catatan `*Lock Pagu`.
 - Total KPI diambil dari baris `JUMLAH SELURUHNYA` pada berkas (bukan penjumlahan baris ringkasan karena baris induk dan turunan bertumpang tindih), dengan dukungan pergeseran kolom realisasi/sisa pada berkas asli.
 - Hasil ekstraksi ditampilkan sebagai pratinjau yang dapat diperiksa, diedit, ditambah barisnya, dinonaktifkan per baris, disimpan sebagai draf, lalu diterbitkan oleh operator.
 - Setiap periode menyimpan snapshot sendiri; hanya satu snapshot `published` per tahun, dan snapshot lama tetap tersedia sebagai riwayat yang dapat diduplikasi atau diaktifkan kembali.

@@ -15,12 +15,22 @@ final class FaExcelFixture
         $writer = new Writer;
         $writer->openToFile($path);
 
+        $tahun = $overrides['tahun'] ?? 2026;
         $rows = array_fill(0, 9, []);
-        $rows[0] = [0 => $overrides['header_pertama'] ?? 'LAPORAN KETERSEDIAAN DANA DETAIL TA 2026'];
-        $rows[2] = [0 => $overrides['periode'] ?? 'Periode Desember 2026'];
-        $rows[6] = [0 => 'Uraian', 17 => 'Pagu Revisi', 19 => 'Lock Pagu', 21 => 'Realisasi TA 2026', 28 => 'SISA ANGGARAN'];
+        $rows[0] = [0 => $overrides['header_pertama'] ?? 'LAPORAN KETERSEDIAAN DANA DETAIL TA '.$tahun];
+        $rows[2] = [0 => $overrides['periode'] ?? 'Periode Desember '.$tahun];
+        $rows[6] = [0 => 'Uraian', 17 => 'Pagu Revisi', 19 => 'Lock Pagu', 21 => 'Realisasi TA '.$tahun, 28 => 'SISA ANGGARAN'];
         $rows[7] = [21 => 'Periode Lalu', 22 => 'Periode Ini', 25 => 's.d. Periode', 28 => '%'];
-        $rows[8] = [0 => 'JUMLAH SELURUHNYA', 16 => 8521801000, 18 => 1795000, 22 => 7986001513, 23 => 105565614, 24 => array_key_exists('total_realisasi', $overrides) ? $overrides['total_realisasi'] : 8091567127, 28 => 0.9495, 29 => 428438873];
+        $rows[8] = [
+            0 => 'JUMLAH SELURUHNYA',
+            16 => 8521801000,
+            18 => array_key_exists('total_lock', $overrides) ? $overrides['total_lock'] : 1795000,
+            22 => array_key_exists('total_realisasi_lalu', $overrides) ? $overrides['total_realisasi_lalu'] : 7986001513,
+            23 => array_key_exists('total_realisasi_ini', $overrides) ? $overrides['total_realisasi_ini'] : 105565614,
+            24 => array_key_exists('total_realisasi', $overrides) ? $overrides['total_realisasi'] : 8091567127,
+            28 => 0.9495,
+            29 => 428438873,
+        ];
 
         $summary = [
             ['GG', 'Program Penyediaan dan Pelayanan Informasi Statistik', 'program', 5213138000, 1795000, 4940488120, 101209900, 5041698020, 0.9671, 169644980],

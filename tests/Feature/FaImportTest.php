@@ -199,6 +199,88 @@ class FaImportTest extends TestCase
         $this->assertSame(21, BudgetFaImport::firstOrFail()->rows()->count());
     }
 
+    public function test_simpan_draf_kedua_kali_tidak_menduplikasi_baris_baru(): void
+    {
+        $admin = $this->userWith('keuangan.manage');
+
+        $component = Livewire::actingAs($admin)
+            ->test(FaImportManager::class, ['year' => 2026])
+            ->set('faUpload', $this->upload())
+            ->call('upload')
+            ->call('addRow');
+
+        $last = count($component->get('rows')) - 1;
+        $component->set("rows.$last.code", 'GG.9998')
+            ->set("rows.$last.label", 'Kegiatan simpan ulang')
+            ->call('saveDraft')
+            ->call('saveDraft')
+            ->assertHasNoErrors();
+
+        $this->assertSame(21, BudgetFaImport::firstOrFail()->rows()->count());
+        $this->assertSame(1, BudgetFaRow::where('code', 'GG.9998')->count());
+    }
+
+    public function test_menghapus_baris_dan_menyimpan_draf_menghapusnya_dari_snapshot(): void
+    {
+        $admin = $this->userWith('keuangan.manage');
+
+        $component = Livewire::actingAs($admin)
+            ->test(FaImportManager::class, ['year' => 2026])
+            ->set('faUpload', $this->upload())
+            ->call('upload');
+
+        $removedId = $component->get('rows')[1]['id'];
+        $component->call('removeRow', 1)
+            ->call('saveDraft')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseMissing('budget_fa_rows', ['id' => $removedId]);
+        $this->assertSame(19, BudgetFaImport::firstOrFail()->rows()->count());
+    }
+
+    public function test_publikasi_menolak_draf_tanpa_baris_aktif(): void
+    {
+        $admin = $this->userWith('keuangan.manage');
+
+        $component = Livewire::actingAs($admin)
+            ->test(FaImportManager::class, ['year' => 2026])
+            ->set('faUpload', $this->upload())
+            ->call('upload');
+
+        foreach (array_keys($component->get('rows')) as $index) {
+            $component->set("rows.$index.is_included", false);
+        }
+
+        $component->call('publish')->assertHasErrors('rows');
+        $this->assertSame(BudgetFaImport::STATUS_DRAFT, BudgetFaImport::firstOrFail()->status);
+    }
+
+    public function test_total_periode_kosong_disimpan_sebagai_nol(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle($this->upload([
+            'total_lock' => null,
+            'total_realisasi_lalu' => null,
+            'total_realisasi_ini' => null,
+        ]));
+
+        $this->assertSame(0.0, $import->totals()['total_lock']);
+        $this->assertSame(0.0, $import->totals()['total_realisasi_lalu']);
+        $this->assertSame(0.0, $import->totals()['total_realisasi_ini']);
+    }
+
+    public function test_upload_tahun_berbeda_ditolak_sebelum_membuat_snapshot(): void
+    {
+        $admin = $this->userWith('keuangan.manage');
+
+        Livewire::actingAs($admin)
+            ->test(FaImportManager::class, ['year' => 2026])
+            ->set('faUpload', $this->upload(['tahun' => 2025]))
+            ->call('upload')
+            ->assertHasErrors('faUpload');
+
+        $this->assertSame(0, BudgetFaImport::count());
+    }
+
     public function test_publikasi_mengarsipkan_snapshot_tahun_sama(): void
     {
         $admin = $this->userWith('keuangan.manage');
@@ -236,6 +318,7 @@ class FaImportTest extends TestCase
         $this->assertSame(BudgetFaImport::STATUS_DRAFT, BudgetFaImport::findOrFail($draftId)->status);
         $this->assertSame(2, (int) BudgetFaImport::findOrFail($draftId)->version);
 
+        $published->update(['status' => BudgetFaImport::STATUS_ARCHIVED]);
         $component->call('activate', $published->id)->assertHasNoErrors();
         $this->assertSame(BudgetFaImport::STATUS_PUBLISHED, $published->fresh()->status);
         $this->assertSame(1, BudgetFaImport::where('status', BudgetFaImport::STATUS_PUBLISHED)->count());
@@ -314,9 +397,9 @@ class FaImportTest extends TestCase
         return $import;
     }
 
-    private function upload(): \Illuminate\Http\UploadedFile
+    private function upload(array $overrides = []): \Illuminate\Http\UploadedFile
     {
-        $fixture = FaExcelFixture::make();
+        $fixture = FaExcelFixture::make($overrides);
 
         return \Illuminate\Http\UploadedFile::fake()->createWithContent('Laporan Fa(asli).xlsx', file_get_contents($fixture->getRealPath()));
     }

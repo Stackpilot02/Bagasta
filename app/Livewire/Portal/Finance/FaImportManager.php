@@ -3,9 +3,9 @@
 namespace App\Livewire\Portal\Finance;
 
 use App\Domain\Finance\Actions\ImportFaDetailAction;
+use App\Domain\Finance\Exceptions\InvalidFaFileException;
 use App\Domain\Finance\Models\BudgetFaImport;
-use App\Domain\Shared\Models\File;
-use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -28,6 +28,18 @@ class FaImportManager extends Component
 
     public ?string $selectedPeriodLabel = null;
 
+    public bool $isDraft = false;
+
+    private const TOTALS_FIELDS = [
+        'total_pagu', 'total_lock', 'total_realisasi_lalu', 'total_realisasi_ini',
+        'total_realisasi', 'total_persentase', 'total_sisa',
+    ];
+
+    private const ROW_FIELDS = [
+        'code', 'label', 'level', 'pagu_revisi', 'lock_pagu', 'realisasi_periode_lalu',
+        'realisasi_periode_ini', 'realisasi_kumulatif', 'persentase', 'sisa', 'is_included', 'sort_order',
+    ];
+
     public function mount(int $year): void
     {
         $this->year = $year;
@@ -37,9 +49,18 @@ class FaImportManager extends Component
     public function upload(ImportFaDetailAction $action): void
     {
         $this->authorizeManage();
-        $this->validate(['faUpload' => 'required|file|mimes:xlsx,xls|max:20480']);
+        $this->validate(['faUpload' => 'required|file|mimes:xlsx|max:20480']);
 
-        $import = $action->handle($this->faUpload);
+        try {
+            $import = $action->handle($this->faUpload, $this->year, auth()->id());
+        } catch (InvalidFaFileException $exception) {
+            $this->addError('faUpload', $exception->getMessage());
+            return;
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->addError('faUpload', 'Berkas FA tidak dapat dibaca. Pastikan formatnya .xlsx dan sesuai template FA.');
+            return;
+        }
         $this->loadImport($import->id);
         $this->faUpload = null;
         $this->dispatch('saved', 'Berkas FA berhasil dibaca sebagai draf.');
@@ -52,23 +73,28 @@ class FaImportManager extends Component
         $this->validateRows();
 
         DB::transaction(function () use ($import) {
-            $import->update($this->totals);
+            $import->update(Arr::only($this->totals, self::TOTALS_FIELDS));
             $this->persistRows($import);
         });
 
+        $this->loadImport($import->id);
         $this->dispatch('saved', 'Draf impor FA berhasil disimpan.');
-        $this->refreshHistory();
     }
 
     public function publish(): void
     {
         $this->authorizeManage();
+        $import = $this->draftImport();
         $this->validateRows();
         $this->validate(['totals.total_pagu' => 'required|numeric|min:0.01']);
-        $import = $this->draftImport();
+
+        if (collect($this->rows)->where('is_included', true)->isEmpty()) {
+            $this->addError('rows', 'Minimal satu baris harus diaktifkan sebelum terbit.');
+            return;
+        }
 
         DB::transaction(function () use ($import) {
-            $import->update($this->totals);
+            $import->update(Arr::only($this->totals, self::TOTALS_FIELDS));
             $this->persistRows($import);
             BudgetFaImport::query()
                 ->where('year', $this->year)
@@ -88,7 +114,7 @@ class FaImportManager extends Component
             'id' => null, 'code' => '', 'label' => '', 'level' => 'kegiatan', 'pagu_revisi' => 0,
             'lock_pagu' => 0, 'realisasi_periode_lalu' => 0, 'realisasi_periode_ini' => 0,
             'realisasi_kumulatif' => 0, 'persentase' => 0, 'sisa' => 0, 'is_included' => true,
-            'sort_order' => count($this->rows) + 1,
+            'sort_order' => (int) collect($this->rows)->max('sort_order') + 1,
         ];
     }
 
@@ -105,6 +131,7 @@ class FaImportManager extends Component
         abort_unless($import->year === $this->year, 404);
         $this->currentImportId = $import->id;
         $this->selectedPeriodLabel = $import->period_label;
+        $this->isDraft = $import->status === BudgetFaImport::STATUS_DRAFT;
         $this->totals = $import->totals();
         $this->rows = $import->rows->map(fn ($row) => $row->toArray())->all();
     }
@@ -136,7 +163,7 @@ class FaImportManager extends Component
     {
         $this->authorizeManage();
         $import = BudgetFaImport::findOrFail($importId);
-        abort_unless($import->year === $this->year, 404);
+        abort_unless($import->year === $this->year && $import->status === BudgetFaImport::STATUS_ARCHIVED, 403);
         DB::transaction(function () use ($import) {
             BudgetFaImport::where('year', $this->year)
                 ->whereKeyNot($import->getKey())
@@ -164,14 +191,26 @@ class FaImportManager extends Component
 
     private function persistRows(BudgetFaImport $import): void
     {
-        foreach ($this->rows as $row) {
-            $attributes = collect($row)->except('id')->all();
+        $ids = [];
+
+        foreach ($this->rows as $index => $row) {
+            $attributes = Arr::only($row, self::ROW_FIELDS);
+
             if (! empty($row['id'])) {
-                $import->rows()->findOrFail($row['id'])->update($attributes);
+                $model = $import->rows()->findOrFail($row['id']);
+                $model->update($attributes);
             } else {
-                $created = $import->rows()->create($attributes);
-                $row['id'] = $created->id;
+                $model = $import->rows()->create($attributes);
+                $this->rows[$index]['id'] = $model->id;
             }
+
+            $ids[] = $model->id;
+        }
+
+        if ($ids === []) {
+            $import->rows()->delete();
+        } else {
+            $import->rows()->whereNotIn('id', $ids)->delete();
         }
     }
 

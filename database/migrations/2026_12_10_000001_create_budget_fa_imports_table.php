@@ -25,7 +25,7 @@ return new class extends Migration
             $table->decimal('total_sisa', 18, 2)->default(0);
             $table->text('notes')->nullable();
             $table->timestamp('published_at')->nullable();
-            $table->foreignId('uploaded_by')->constrained('users')->cascadeOnDelete();
+            $table->foreignId('uploaded_by')->constrained('users')->restrictOnDelete();
             $table->timestamps();
 
             $table->index(['year', 'status']);
