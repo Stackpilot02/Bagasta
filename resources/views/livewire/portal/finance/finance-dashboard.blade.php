@@ -228,9 +228,7 @@
                       <td class="py-2 pr-4 text-right">Rp {{ number_format($revision->amount_after, 2, ',', '.') }}</td>
                       <td class="py-2 text-center">
                         @if ($revision->documentFile)
-                          <a href="{{ route('files.download', $revision->documentFile) }}" class="inline-flex items-center gap-1 text-xs font-medium text-primary-700 hover:underline">
-                            <x-heroicon-o-arrow-down-tray class="h-4 w-4" /> Unduh
-                          </a>
+                          <x-portal.file-actions :file="$revision->documentFile" />
                         @else
                           <span class="text-xs text-ink-400">-</span>
                         @endif

@@ -507,7 +507,7 @@
                     <td class="px-4 py-2.5 text-ink-600">{{ $document->valid_until?->format('d/m/Y') ?? '-' }}</td>
                     <td class="px-4 py-2.5 text-right">
                       <div class="flex items-center justify-end gap-2">
-                        <a href="{{ route('files.download', $document->file) }}" class="rounded-lg border border-border-200 px-2 py-1 text-xs font-medium text-ink-700 hover:bg-surface-100">Unduh</a>
+                        <x-portal.file-actions :file="$document->file" />
                         <button type="button" wire:click="deleteDocument({{ $document->id }})" wire:confirm="Hapus dokumen ini?" class="rounded-lg border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Hapus</button>
                       </div>
                     </td>

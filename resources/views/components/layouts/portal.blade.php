@@ -368,6 +368,8 @@
     </div>
   </div>
 
+  <x-portal.file-preview-modal />
+
   @livewireScripts
   @stack('scripts')
 </body>

@@ -67,7 +67,7 @@
               <td class="px-6 py-4 text-right text-xs font-semibold text-primary-600">
                 <div class="flex flex-wrap items-center justify-end gap-2">
                   @if($doc->file_id)
-                    <a href="{{ route('files.download', $doc->file_id) }}" class="hover:text-primary-800">Unduh</a>
+                    <x-portal.file-actions :file="$doc->file" ukuran="xs" />
                   @endif
                   @can('perencanaan_hukum.manage')
                     <button type="button" wire:click="toggleActive({{ $doc->id }})" class="font-medium text-ink-600 hover:text-ink-900">

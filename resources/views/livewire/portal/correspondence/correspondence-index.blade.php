@@ -285,9 +285,7 @@
                 @endif
                 <td class="px-6 py-4 text-center">
                   @if($row->file)
-                    <a href="{{ route('files.download', $row->file->id) }}" class="inline-flex items-center gap-1 rounded bg-primary-50 px-2 py-0.5 text-xs font-semibold text-primary-700 hover:bg-primary-100">
-                      <x-heroicon-o-arrow-down-tray class="h-3.5 w-3.5" /> Ada
-                    </a>
+                    <x-portal.file-actions :file="$row->file" />
                   @else
                     <span class="rounded bg-surface-100 px-2 py-0.5 text-xs text-ink-400">Tidak ada</span>
                   @endif
