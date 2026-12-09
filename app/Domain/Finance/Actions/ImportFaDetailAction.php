@@ -222,7 +222,7 @@ class ImportFaDetailAction
         $clean = str_replace(' ', '', trim((string) $value));
         if (str_contains($clean, ',')) {
             $clean = str_replace(',', '.', str_replace('.', '', $clean));
-        } elseif (preg_match('/^-?\d{1,3}(\.\d{3})+$/', $clean)) {
+        } elseif (substr_count($clean, '.') > 1) {
             $clean = str_replace('.', '', $clean);
         }
 
