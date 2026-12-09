@@ -2,16 +2,31 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Finance\Actions\ImportFaDetailAction;
+use App\Domain\Finance\Exceptions\InvalidFaFileException;
 use App\Domain\Finance\Models\BudgetFaImport;
 use App\Domain\Finance\Models\BudgetFaRow;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\FaExcelFixture;
 use Tests\TestCase;
 
 class FaImportTest extends TestCase
 {
     use RefreshDatabase;
+
+    private User $uploader;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Storage::fake('local');
+        $this->uploader = User::factory()->create(['username' => 'fa-uploader']);
+        $this->actingAs($this->uploader);
+    }
 
     public function test_snapshot_tables_and_relations_are_available(): void
     {
@@ -44,5 +59,65 @@ class FaImportTest extends TestCase
         $this->assertEquals(94.95, $import->totals()['total_persentase']);
         $this->assertNull(BudgetFaImport::activeForYear(2026));
         $this->assertInstanceOf(BudgetFaImport::class, BudgetFaRow::first()->import);
+    }
+
+    public function test_parser_menghasilkan_dua_puluh_baris_ringkasan(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(FaExcelFixture::make());
+
+        $codes = $import->rows->pluck('code')->all();
+
+        $this->assertCount(20, $import->rows);
+        $this->assertContains('GG', $codes);
+        $this->assertContains('GG.2902', $codes);
+        $this->assertContains('FAN.ZZ1', $codes);
+        $this->assertContains('EBD.955', $codes);
+        $this->assertContains('WA.2886', $codes);
+        $this->assertFalse(collect($codes)->contains(fn ($code) => str_starts_with($code, '*')));
+        $this->assertSame('program', $import->rows->firstWhere('code', 'GG')->level);
+        $this->assertSame('kegiatan', $import->rows->firstWhere('code', 'EBD.955')->level);
+    }
+
+    public function test_total_diambil_dari_baris_sembilan_bukan_dari_jumlah_baris(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(FaExcelFixture::make());
+
+        $this->assertSame(8521801000.0, $import->totals()['total_pagu']);
+        $this->assertSame(8091567127.0, $import->totals()['total_realisasi']);
+        $this->assertSame(428438873.0, $import->totals()['total_sisa']);
+        $this->assertSame(94.95, $import->totals()['total_persentase']);
+        $this->assertSame(67.13, (float) $import->rows->firstWhere('code', 'GG.2897')->persentase);
+    }
+
+    public function test_berkas_dengan_header_salah_ditolak(): void
+    {
+        Storage::fake('local');
+
+        $this->expectException(InvalidFaFileException::class);
+
+        try {
+            app(ImportFaDetailAction::class)->handle(FaExcelFixture::make(['header_pertama' => 'BUKAN LAPORAN FA']));
+        } finally {
+            $this->assertSame(0, BudgetFaImport::count());
+            $this->assertSame([], Storage::disk('local')->files('fa-imports'));
+        }
+    }
+
+    public function test_berkas_dengan_total_hilang_ditolak(): void
+    {
+        $this->expectException(InvalidFaFileException::class);
+
+        app(ImportFaDetailAction::class)->handle(FaExcelFixture::make(['total_realisasi' => null]));
+    }
+
+    public function test_kode_duplikat_ditandai_nonaktif(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(FaExcelFixture::make([
+            'tambah_baris' => [['GG.2902', 'Kegiatan duplikat', 'kegiatan']],
+        ]));
+
+        $this->assertCount(21, $import->rows);
+        $this->assertFalse($import->rows->last()->is_included);
+        $this->assertSame(1, $import->rows->where('code', 'GG.2902')->where('is_included', true)->count());
     }
 }
