@@ -137,6 +137,21 @@ class FinanceModuleTest extends TestCase
             ->assertOk();
     }
 
+    public function test_dashboard_tidak_menampilkan_tombol_tambah_revisi_dan_realisasi(): void
+    {
+        $this->createBudgetDataset();
+        $admin = User::factory()->create(['username' => 'finance_admin']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        Permission::findOrCreate('keuangan.view', 'web');
+        Permission::findOrCreate('keuangan.manage', 'web');
+        $admin->givePermissionTo(['keuangan.view', 'keuangan.manage']);
+
+        Livewire::actingAs($admin)
+            ->test(FinanceDashboard::class)
+            ->assertDontSee('Tambah Revisi')
+            ->assertDontSee('Tambah Realisasi');
+    }
+
     public function test_user_without_permission_cannot_submit_revision(): void
     {
         $year = $this->createBudgetDataset();

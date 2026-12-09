@@ -35,24 +35,6 @@
       >
         <x-heroicon-o-arrow-path class="h-4 w-4" /> Muat Ulang
       </button>
-
-      @can('keuangan.manage')
-        <button
-          type="button"
-          wire:click="openRevisionModal"
-          class="inline-flex items-center gap-2 rounded-xl bg-bps-orange-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-bps-orange-700"
-        >
-          <x-heroicon-o-pencil-square class="h-4 w-4" /> Tambah Revisi
-        </button>
-
-        <button
-          type="button"
-          wire:click="openRealizationModal"
-          class="inline-flex items-center gap-2 rounded-xl bg-bps-green-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-bps-green-700"
-        >
-          <x-heroicon-o-banknotes class="h-4 w-4" /> Tambah Realisasi
-        </button>
-      @endcan
     </div>
   </div>
 

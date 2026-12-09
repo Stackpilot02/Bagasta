@@ -46,7 +46,8 @@ class FaImportManager extends Component
         $this->refreshHistory();
     }
 
-    public function upload(ImportFaDetailAction $action): void
+    // ponytail: nama method sengaja bukan "upload" — Livewire memakai nama itu untuk API unggah internalnya dan tabrakan membuat submit tidak terkirim.
+    public function importFile(ImportFaDetailAction $action): void
     {
         $this->authorizeManage();
         $this->validate(['faUpload' => 'required|file|mimes:xlsx|max:20480']);

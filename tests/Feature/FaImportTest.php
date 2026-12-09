@@ -148,9 +148,10 @@ class FaImportTest extends TestCase
         Livewire::actingAs($admin)
             ->test(FaImportManager::class, ['year' => 2026])
             ->set('faUpload', $this->upload())
-            ->call('upload')
+            ->call('importFile')
             ->assertHasNoErrors()
             ->assertSet('rows', fn ($rows) => count($rows) === 20)
+            ->assertSee('Pilih berkas .xlsx')
             ->assertSee('Terbitkan');
 
         $import = BudgetFaImport::firstOrFail();
@@ -166,7 +167,7 @@ class FaImportTest extends TestCase
         $component = Livewire::actingAs($admin)
             ->test(FaImportManager::class, ['year' => 2026])
             ->set('faUpload', $this->upload())
-            ->call('upload');
+            ->call('importFile');
 
         $rowId = $component->get('rows')[1]['id'];
 
@@ -185,7 +186,7 @@ class FaImportTest extends TestCase
         $component = Livewire::actingAs($admin)
             ->test(FaImportManager::class, ['year' => 2026])
             ->set('faUpload', $this->upload())
-            ->call('upload')
+            ->call('importFile')
             ->call('addRow');
 
         $last = count($component->get('rows')) - 1;
@@ -206,7 +207,7 @@ class FaImportTest extends TestCase
         $component = Livewire::actingAs($admin)
             ->test(FaImportManager::class, ['year' => 2026])
             ->set('faUpload', $this->upload())
-            ->call('upload')
+            ->call('importFile')
             ->call('addRow');
 
         $last = count($component->get('rows')) - 1;
@@ -227,7 +228,7 @@ class FaImportTest extends TestCase
         $component = Livewire::actingAs($admin)
             ->test(FaImportManager::class, ['year' => 2026])
             ->set('faUpload', $this->upload())
-            ->call('upload');
+            ->call('importFile');
 
         $removedId = $component->get('rows')[1]['id'];
         $component->call('removeRow', 1)
@@ -245,7 +246,7 @@ class FaImportTest extends TestCase
         $component = Livewire::actingAs($admin)
             ->test(FaImportManager::class, ['year' => 2026])
             ->set('faUpload', $this->upload())
-            ->call('upload');
+            ->call('importFile');
 
         foreach (array_keys($component->get('rows')) as $index) {
             $component->set("rows.$index.is_included", false);
@@ -275,7 +276,7 @@ class FaImportTest extends TestCase
         Livewire::actingAs($admin)
             ->test(FaImportManager::class, ['year' => 2026])
             ->set('faUpload', $this->upload(['tahun' => 2025]))
-            ->call('upload')
+            ->call('importFile')
             ->assertHasErrors('faUpload');
 
         $this->assertSame(0, BudgetFaImport::count());
@@ -331,7 +332,7 @@ class FaImportTest extends TestCase
         $component = Livewire::actingAs($admin)
             ->test(FaImportManager::class, ['year' => 2026])
             ->set('faUpload', $this->upload())
-            ->call('upload');
+            ->call('importFile');
 
         $component->set('totals.total_pagu', 0)
             ->call('publish')
@@ -344,7 +345,7 @@ class FaImportTest extends TestCase
 
         Livewire::actingAs($viewer)
             ->test(FaImportManager::class, ['year' => 2026])
-            ->call('upload')
+            ->call('importFile')
             ->assertForbidden();
     }
 

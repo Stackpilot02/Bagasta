@@ -5,10 +5,17 @@
   </div>
 
   @if ($canManage)
-    <form wire:submit="upload" class="flex flex-wrap items-end gap-3 rounded-xl border border-border-200 bg-white p-4">
+    <form wire:submit="importFile" class="flex flex-wrap items-end gap-3 rounded-xl border border-border-200 bg-white p-4">
       <div class="min-w-[260px] flex-1">
-        <label for="faUpload" class="mb-1 block text-sm font-medium text-ink-700">Berkas FA asli</label>
-        <input id="faUpload" type="file" wire:model="faUpload" accept=".xlsx" class="w-full rounded-lg border border-border-200 bg-white px-3 py-2 text-sm" />
+        <p class="mb-1 text-sm font-medium text-ink-700">Berkas FA asli</p>
+        <label
+          for="faUpload"
+          class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-dashed border-border-300 bg-surface-100/60 px-3 py-2 transition-colors hover:border-bps-green-500 hover:bg-bps-green-50/40"
+        >
+          <span class="truncate text-sm text-ink-700">{{ $faUpload?->getClientOriginalName() ?? 'Pilih berkas .xlsx' }}</span>
+          <span class="shrink-0 rounded-md bg-bps-green-600 px-2.5 py-1 text-xs font-semibold text-white">Telusuri</span>
+          <input id="faUpload" type="file" wire:model="faUpload" accept=".xlsx" class="absolute h-px w-px overflow-hidden opacity-0" />
+        </label>
         @error('faUpload') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
       </div>
       <button type="submit" class="rounded-lg bg-bps-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-bps-green-700">Unggah &amp; Periksa</button>
