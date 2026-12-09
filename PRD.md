@@ -604,3 +604,15 @@ Kriteria keberhasilan:
 - Menu Arsip memiliki tab **Semua Berkas** yang menggabungkan berkas dari seluruh menu, dilengkapi filter nama, asal menu, rentang tanggal diubah, urutan, dan jumlah baris per halaman.
 - Berkas asal **Kepegawaian** dikecualikan dari daftar gabungan dan hanya dapat diakses Super Admin atau pemegang izin `pegawai.manage`; aturan yang sama berlaku pada pratinjau dan unduh langsung.
 - Berkas lama dilengkapi metadata sekali lewat perintah `php artisan files:backfill-source` (idempoten).
+
+### 9.12 Impor FA Asli dan Grafik Realisasi (Aditif — Desember 2026)
+
+- Admin Keuangan dapat mengunggah berkas FA asli `.xlsx`/`.xls`; sistem mengekstrak baris ringkasan berkode `GG` serta pengecualian `FAN.ZZ1`, `EBD.955`, dan `WA.2886`, dan melewati baris catatan `*Lock Pagu`.
+- Total KPI diambil dari baris `JUMLAH SELURUHNYA` pada berkas (bukan penjumlahan baris ringkasan karena baris induk dan turunan bertumpang tindih), dengan dukungan pergeseran kolom realisasi/sisa pada berkas asli.
+- Hasil ekstraksi ditampilkan sebagai pratinjau yang dapat diperiksa, diedit, ditambah barisnya, dinonaktifkan per baris, disimpan sebagai draf, lalu diterbitkan oleh operator.
+- Setiap periode menyimpan snapshot sendiri; hanya satu snapshot `published` per tahun, dan snapshot lama tetap tersedia sebagai riwayat yang dapat diduplikasi atau diaktifkan kembali.
+- Berkas FA asli disimpan sebagai dokumen sumber pada tabel `files` dengan modul asal `keuangan`.
+- Grafik menampilkan **Pagu Revisi** dibanding **Realisasi s.d. Periode** per kegiatan, dengan tooltip persentase dan sisa anggaran.
+- Alert realisasi: `< 50%` bertanda merah "Realisasi rendah"; `50%–< 75%` bertanda oranye "Perlu perhatian"; banner di atas grafik menghitung jumlah kegiatan di bawah 50%.
+- Di bawah grafik/riwayat ditampilkan catatan persis: `untuk melihat detailnya silahkan buka FA detail terbaru`.
+- Dashboard eksekutif dan menu Keuangan memakai snapshot FA aktif sebagai sumber Pagu Setelah Revisi dan Realisasi; Pagu Awal tetap berasal dari data anggaran tahunan.

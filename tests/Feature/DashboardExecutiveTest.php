@@ -5,9 +5,14 @@ namespace Tests\Feature;
 use App\Domain\Agenda\Models\AgendaEvent;
 use App\Domain\Announcement\Models\Announcement;
 use App\Domain\Employee\Models\Employee;
+use App\Domain\Finance\Actions\ImportFaDetailAction;
+use App\Domain\Finance\Models\BudgetFaImport;
+use App\Domain\Finance\Models\BudgetYear;
 use App\Models\User;
 use Database\Seeders\RbacSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\Support\FaExcelFixture;
 use Tests\TestCase;
 
 class DashboardExecutiveTest extends TestCase
@@ -79,6 +84,26 @@ class DashboardExecutiveTest extends TestCase
             ->assertOk()
             ->assertSee('Rapat Hari Ini')
             ->assertSee('Pengumuman Baru');
+    }
+
+    public function test_dashboard_eksekutif_memakai_total_snapshot(): void
+    {
+        $this->seed(RbacSeeder::class);
+        Storage::fake('local');
+        $user = User::where('username', 'superadmin')->firstOrFail();
+        $this->actingAs($user);
+
+        BudgetYear::updateOrCreate(
+            ['year' => (int) now()->format('Y')],
+            ['initial_ceiling' => 100000000]
+        );
+        $import = app(ImportFaDetailAction::class)->handle(FaExcelFixture::make());
+        $import->update(['status' => BudgetFaImport::STATUS_PUBLISHED, 'published_at' => now()]);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertViewHas('budgetSummary', fn ($summary) => $summary['current_ceiling'] === 8521801000.0
+                && $summary['total_realizations'] === 8091567127.0);
     }
 
     public function test_dashboard_shows_employee_composition(): void

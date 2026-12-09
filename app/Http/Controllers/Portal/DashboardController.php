@@ -7,14 +7,16 @@ use App\Domain\Announcement\Models\Announcement;
 use App\Domain\Archive\Models\Archive;
 use App\Domain\DocumentGenerator\Models\DocumentTemplate;
 use App\Domain\Employee\Models\Employee;
+use App\Domain\Finance\Models\BudgetFaImport;
 use App\Domain\Finance\Models\BudgetYear;
 use App\Domain\Finance\Services\BudgetSummaryService;
+use App\Domain\Finance\Services\FaSummaryService;
 use App\Domain\Performance\Models\PerformanceEntry;
 use App\Http\Controllers\Controller;
 
 class DashboardController extends Controller
 {
-    public function index(BudgetSummaryService $budgetSummaryService)
+    public function index(BudgetSummaryService $budgetSummaryService, FaSummaryService $faSummaryService)
     {
         $user = auth()->user();
         $now = now()->timezone('Asia/Jakarta');
@@ -39,6 +41,11 @@ class DashboardController extends Controller
         if (BudgetYear::query()->where('year', (int) $now->format('Y'))->exists()) {
             try {
                 $budgetSummary = $budgetSummaryService->getSummaryForYear((int) $now->format('Y'));
+
+                $faImport = BudgetFaImport::activeForYear((int) $now->format('Y'));
+                if ($faImport) {
+                    $budgetSummary = $faSummaryService->applyToSummary($budgetSummary, $faImport);
+                }
             } catch (\RuntimeException $exception) {
                 report($exception);
                 $budgetSummary = null;
