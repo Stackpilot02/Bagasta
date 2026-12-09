@@ -59,19 +59,34 @@ class FileLibrary extends Component
 
     public function getFilesProperty()
     {
+        $dateFrom = $this->validDate($this->dateFrom);
+        $dateTo = $this->validDate($this->dateTo);
+
         return File::query()
             ->with('uploader')
             ->whereNotNull('source_module')
             ->when($this->search !== '', fn ($q) => $q->where('original_name', 'like', '%'.$this->search.'%'))
             ->when($this->sourceModule !== '', fn ($q) => $q->where('source_module', $this->sourceModule))
-            ->when($this->dateFrom, fn ($q) => $q->whereDate('updated_at', '>=', $this->dateFrom))
-            ->when($this->dateTo, fn ($q) => $q->whereDate('updated_at', '<=', $this->dateTo))
+            ->when($dateFrom, fn ($q) => $q->whereDate('updated_at', '>=', $dateFrom))
+            ->when($dateTo, fn ($q) => $q->whereDate('updated_at', '<=', $dateTo))
             ->when(
                 ! auth()->user()->hasRole('Super Admin') && ! auth()->user()->hasPermissionTo('pegawai.manage'),
                 fn ($q) => $q->where('visibility', '!=', 'restricted')
+                    ->whereNotIn('source_module', FileSource::RESTRICTED)
             )
             ->orderBy('updated_at', $this->sort === 'asc' ? 'asc' : 'desc')
-            ->paginate($this->perPage);
+            ->paginate(max(1, min($this->perPage, 100)));
+    }
+
+    private function validDate(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $date = \DateTimeImmutable::createFromFormat('Y-m-d', $value);
+
+        return $date !== false && $date->format('Y-m-d') === $value ? $value : null;
     }
 
     public function getSourceOptionsProperty(): array

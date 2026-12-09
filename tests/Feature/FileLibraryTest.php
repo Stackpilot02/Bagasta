@@ -59,6 +59,37 @@ class FileLibraryTest extends TestCase
             ->assertDontSee('Lama.pdf');
     }
 
+    public function test_perpage_nol_tidak_error(): void
+    {
+        $this->file('arsip', 'internal', 'Dokumen.pdf');
+
+        Livewire::actingAs($this->user('Pegawai'))
+            ->test(FileLibrary::class)
+            ->set('perPage', 0)
+            ->assertOk()
+            ->assertSee('Dokumen.pdf');
+    }
+
+    public function test_tanggal_tidak_valid_diabaikan(): void
+    {
+        $this->file('arsip', 'internal', 'Dokumen.pdf');
+
+        Livewire::actingAs($this->user('Pegawai'))
+            ->test(FileLibrary::class)
+            ->set('dateFrom', 'bukan-tanggal')
+            ->assertOk()
+            ->assertSee('Dokumen.pdf');
+    }
+
+    public function test_berkas_kepegawaian_tetap_tersembunyi_meski_visibility_internal(): void
+    {
+        $this->file('kepegawaian', 'internal', 'SK Internal.pdf');
+
+        Livewire::actingAs($this->user('Pegawai'))
+            ->test(FileLibrary::class)
+            ->assertDontSee('SK Internal.pdf');
+    }
+
     public function test_rentang_tanggal_terbalik_tidak_error(): void
     {
         $this->file('arsip', 'internal', 'Dokumen.pdf');
