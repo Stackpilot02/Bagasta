@@ -6,6 +6,7 @@ use App\Domain\Finance\Actions\ImportFaDetailAction;
 use App\Domain\Finance\Exceptions\InvalidFaFileException;
 use App\Domain\Finance\Models\BudgetFaImport;
 use App\Domain\Finance\Models\BudgetFaRow;
+use App\Domain\Finance\Support\RealizationAlert;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
@@ -108,6 +109,21 @@ class FaImportTest extends TestCase
         $this->expectException(InvalidFaFileException::class);
 
         app(ImportFaDetailAction::class)->handle(FaExcelFixture::make(['total_realisasi' => null]));
+    }
+
+    public function test_alert_menggunakan_ambang_lima_puluh_tujuh_puluh_lima(): void
+    {
+        $this->assertSame('red', RealizationAlert::level(16.5));
+        $this->assertSame('red', RealizationAlert::level(35.9));
+        $this->assertSame('red', RealizationAlert::level(49.99));
+        $this->assertSame('orange', RealizationAlert::level(50.0));
+        $this->assertSame('orange', RealizationAlert::level(67.1));
+        $this->assertSame('orange', RealizationAlert::level(74.99));
+        $this->assertNull(RealizationAlert::level(75.0));
+        $this->assertNull(RealizationAlert::level(98.4));
+        $this->assertSame('Realisasi rendah', RealizationAlert::label('red'));
+        $this->assertSame('Perlu perhatian', RealizationAlert::label('orange'));
+        $this->assertSame('', RealizationAlert::label('none'));
     }
 
     public function test_kode_duplikat_ditandai_nonaktif(): void
