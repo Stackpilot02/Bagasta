@@ -379,6 +379,22 @@ class FaImportTest extends TestCase
             ->assertSee('Impor FA');
     }
 
+    public function test_tampilan_keuangan_hanya_menampilkan_impor_fa_dan_penanda_realisasi_rendah(): void
+    {
+        $viewer = $this->userWith('keuangan.view');
+        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        $this->publishedImport();
+
+        Livewire::actingAs($viewer)
+            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->assertSee('Impor FA')
+            ->assertSee('Perlu perhatian')
+            ->assertDontSee('Rincian Kegiatan / Akun')
+            ->assertDontSee('Riwayat Revisi')
+            ->assertDontSee('Riwayat Realisasi')
+            ->assertSee('GG.2897');
+    }
+
     public function test_atribut_grafik_berisi_json_yang_valid(): void
     {
         $viewer = $this->userWith('keuangan.view');
