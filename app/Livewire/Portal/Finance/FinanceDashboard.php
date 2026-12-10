@@ -30,6 +30,7 @@ class FinanceDashboard extends Component
 
     public ?string $faPeriodLabel = null;
 
+    // State lama tab Keuangan; view kini hanya merender Impor FA, properti dipertahankan agar data/sesi lama tidak error.
     public int $activeTab = 1;
 
     public bool $showRevisionModal = false;

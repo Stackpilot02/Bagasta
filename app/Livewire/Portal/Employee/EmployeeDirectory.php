@@ -352,6 +352,9 @@ class EmployeeDirectory extends Component
 
     public function openDocuments(int $employeeId): void
     {
+        // Daftar dokumen memuat berkas restricted; batasi ke pengelola kepegawaian.
+        abort_unless(auth()->user()->hasPermissionTo('pegawai.manage'), 403, 'Akses ditolak.');
+
         Employee::findOrFail($employeeId);
 
         $this->resetDocumentForm();

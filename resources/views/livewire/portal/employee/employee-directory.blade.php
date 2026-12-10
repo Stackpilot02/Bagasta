@@ -517,7 +517,7 @@
                     <td class="px-4 py-2.5 text-right">
                       <div class="flex items-center justify-end gap-2">
                         <x-portal.file-actions :file="$document->file" />
-                        <button type="button" wire:click="editDocument({{ $document->id }})" class="rounded-lg border border-border-200 px-2 py-1 text-xs font-medium text-ink-700 hover:bg-surface-100">Edit</button>
+                        <button type="button" wire:click="editDocument({{ $document->id }})" wire:loading.attr="disabled" wire:target="editDocument({{ $document->id }})" class="rounded-lg border border-border-200 px-2 py-1 text-xs font-medium text-ink-700 hover:bg-surface-100 disabled:opacity-50">Edit</button>
                       </div>
                     </td>
                   </tr>
@@ -535,40 +535,40 @@
               <p class="text-sm font-semibold text-ink-900">{{ $editingDocumentId ? 'Edit Dokumen' : 'Tambah Dokumen' }}</p>
               <div class="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label class="mb-1 block text-xs font-medium text-ink-500">Jenis Dokumen *</label>
-                  <input type="text" wire:model="documentType" placeholder="Contoh: SK, KTP, Ijazah" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  <label for="documentType" class="mb-1 block text-xs font-medium text-ink-500">Jenis Dokumen *</label>
+                  <input id="documentType" type="text" wire:model="documentType" placeholder="Contoh: SK, KTP, Ijazah" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
                   @error('documentType') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                  <label class="mb-1 block text-xs font-medium text-ink-500">Nomor Dokumen</label>
-                  <input type="text" wire:model="documentNumber" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  <label for="documentNumber" class="mb-1 block text-xs font-medium text-ink-500">Nomor Dokumen</label>
+                  <input id="documentNumber" type="text" wire:model="documentNumber" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
                   @error('documentNumber') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                  <label class="mb-1 block text-xs font-medium text-ink-500">Tanggal Dokumen</label>
-                  <input type="date" wire:model="documentDate" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  <label for="documentDate" class="mb-1 block text-xs font-medium text-ink-500">Tanggal Dokumen</label>
+                  <input id="documentDate" type="date" wire:model="documentDate" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
                   @error('documentDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                  <label class="mb-1 block text-xs font-medium text-ink-500">Masa Berlaku</label>
-                  <input type="date" wire:model="validUntil" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  <label for="validUntil" class="mb-1 block text-xs font-medium text-ink-500">Masa Berlaku</label>
+                  <input id="validUntil" type="date" wire:model="validUntil" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
                   @error('validUntil') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
               </div>
               <div>
-                <label class="mb-1 block text-xs font-medium text-ink-500">Catatan</label>
-                <textarea wire:model="documentNotes" rows="2" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
+                <label for="documentNotes" class="mb-1 block text-xs font-medium text-ink-500">Catatan</label>
+                <textarea id="documentNotes" wire:model="documentNotes" rows="2" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
                 @error('documentNotes') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
               </div>
               @unless ($editingDocumentId)
                 <div>
-                  <label class="mb-1 block text-xs font-medium text-ink-500">Tautan Dokumen (opsional)</label>
-                  <input type="url" wire:model="documentExternalUrl" placeholder="https://..." class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  <label for="documentExternalUrl" class="mb-1 block text-xs font-medium text-ink-500">Tautan Dokumen (opsional)</label>
+                  <input id="documentExternalUrl" type="url" wire:model="documentExternalUrl" placeholder="https://..." class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
                   @error('documentExternalUrl') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                  <label class="mb-1 block text-xs font-medium text-ink-500">Berkas (PDF, JPG, PNG, DOC/DOCX, maks 10 MB) *</label>
-                  <input type="file" wire:model="documentFile" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  <label for="documentFile" class="mb-1 block text-xs font-medium text-ink-500">Berkas (PDF, JPG, PNG, DOC/DOCX, maks 10 MB) *</label>
+                  <input id="documentFile" type="file" wire:model="documentFile" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
                   <div wire:loading wire:target="documentFile" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
                   @error('documentFile') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                 </div>

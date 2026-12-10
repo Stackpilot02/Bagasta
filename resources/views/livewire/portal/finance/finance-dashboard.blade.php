@@ -146,7 +146,7 @@
 
         <div class="mt-4 h-[360px]">
           {{-- Satu atribut JSON dengan HEX flag: {{ }} milik Blade meng-escape kutip/ampersand, sehingga data-labels terpisah jadi string rusak dan bar tidak tergambar. --}}
-          <canvas id="faRealizationChart" data-chart="{{ json_encode($faChart, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}"></canvas>
+          <canvas id="faRealizationChart" role="img" aria-label="Grafik pagu dan realisasi {{ $faPeriodLabel }}. {{ $faChart['alert_count'] }} kegiatan memiliki realisasi di bawah 50 persen; rinciannya ada pada ringkasan Perlu perhatian di atas grafik." data-chart="{{ json_encode($faChart, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}"></canvas>
         </div>
         <p class="mt-3 text-xs italic text-ink-500">untuk melihat detailnya silahkan buka FA detail terbaru</p>
       </section>

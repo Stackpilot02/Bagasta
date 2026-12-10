@@ -94,8 +94,13 @@
   @endunless
 
   @if($extraLabel)
-    <div :class="moduleTab === 'extra' ? 'block' : 'hidden'">
-      {{ $extra }}
-    </div>
+    @if ($hideMain)
+      {{-- ponytail: mode satu tampilan (mis. Arsip) tidak boleh bergantung pada state tab; tanpa ini ?tab=main menghasilkan halaman kosong. --}}
+      <div>{{ $extra }}</div>
+    @else
+      <div :class="moduleTab === 'extra' ? 'block' : 'hidden'">
+        {{ $extra }}
+      </div>
+    @endif
   @endif
 </div>

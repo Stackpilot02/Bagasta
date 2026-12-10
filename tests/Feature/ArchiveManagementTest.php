@@ -64,10 +64,46 @@ class ArchiveManagementTest extends TestCase
 
     public function test_menu_arsip_langsung_menampilkan_semua_berkas_tanpa_tab_folder(): void
     {
+        File::create([
+            'uuid' => (string) Str::uuid(),
+            'original_name' => 'laporan-arsip.pdf',
+            'storage_disk' => 'local',
+            'storage_path' => 'archives/laporan-arsip.pdf',
+            'mime_type' => 'application/pdf',
+            'extension' => 'pdf',
+            'size_bytes' => 5,
+            'uploaded_by' => $this->manager->id,
+            'source_module' => 'arsip',
+        ]);
+
         Livewire::actingAs($this->manager)->test(ArchiveIndex::class)
             ->assertSee('Cari Nama Berkas')
+            ->assertSee('laporan-arsip.pdf')
             ->assertDontSee('Arsip Dokumen')
-            ->assertDontSee('Folder Dokumen');
+            ->assertDontSee('Folder Dokumen')
+            // Regresi: konten Semua Berkas tidak boleh bergantung pada state tab, karena ?tab=main membuat halaman kosong.
+            ->assertDontSee(':class="moduleTab === \'extra\'', false);
+    }
+
+    public function test_menu_arsip_tetap_menampilkan_semua_berkas_saat_url_memakai_tab_lama(): void
+    {
+        File::create([
+            'uuid' => (string) Str::uuid(),
+            'original_name' => 'arsip-url-lama.pdf',
+            'storage_disk' => 'local',
+            'storage_path' => 'archives/arsip-url-lama.pdf',
+            'mime_type' => 'application/pdf',
+            'extension' => 'pdf',
+            'size_bytes' => 5,
+            'uploaded_by' => $this->manager->id,
+            'source_module' => 'arsip',
+        ]);
+
+        $this->actingAs($this->manager)->get(route('archive.index', ['tab' => 'main']))
+            ->assertOk()
+            ->assertSee('Cari Nama Berkas')
+            ->assertSee('arsip-url-lama.pdf')
+            ->assertDontSee('Arsip Dokumen');
     }
 
     public function test_manager_can_edit_archive_and_replace_file(): void

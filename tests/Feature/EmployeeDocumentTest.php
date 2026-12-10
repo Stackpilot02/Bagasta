@@ -89,6 +89,7 @@ class EmployeeDocumentTest extends TestCase
         $document = $this->createExistingDocument();
         $fileId = $document->file_id;
         $path = $document->file->storage_path;
+        $content = Storage::disk('local')->get($path);
 
         Livewire::actingAs($this->admin)->test(EmployeeDirectory::class)
             ->call('openDocuments', $this->employee->id)
@@ -106,7 +107,14 @@ class EmployeeDocumentTest extends TestCase
         $this->assertSame('2026-03-01', $document->document_date->format('Y-m-d'));
         $this->assertSame($fileId, $document->file_id, 'Berkas dokumen lama tidak boleh berubah.');
         $this->assertDatabaseCount('employee_documents', 1);
-        Storage::disk('local')->assertExists($path);
+        $this->assertSame($content, Storage::disk('local')->get($path), 'Isi berkas lama tidak boleh berubah.');
+    }
+
+    public function test_pegawai_without_manage_permission_tidak_dapat_membuka_daftar_dokumen(): void
+    {
+        Livewire::actingAs($this->pegawai)->test(EmployeeDirectory::class)
+            ->call('openDocuments', $this->employee->id)
+            ->assertForbidden();
     }
 
     public function test_pegawai_without_manage_permission_cannot_save_document(): void
