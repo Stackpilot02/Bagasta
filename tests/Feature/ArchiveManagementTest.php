@@ -62,6 +62,14 @@ class ArchiveManagementTest extends TestCase
         ]);
     }
 
+    public function test_menu_arsip_langsung_menampilkan_semua_berkas_tanpa_tab_folder(): void
+    {
+        Livewire::actingAs($this->manager)->test(ArchiveIndex::class)
+            ->assertSee('Cari Nama Berkas')
+            ->assertDontSee('Arsip Dokumen')
+            ->assertDontSee('Folder Dokumen');
+    }
+
     public function test_manager_can_edit_archive_and_replace_file(): void
     {
         Livewire::actingAs($this->manager)->test(ArchiveIndex::class)

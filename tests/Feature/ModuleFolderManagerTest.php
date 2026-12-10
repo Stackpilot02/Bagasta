@@ -224,7 +224,6 @@ class ModuleFolderManagerTest extends TestCase
             'supply.index' => 'Jadwal Tugas Satpam',
             'planning-legal.index' => 'Dokumen SBM',
             'correspondence.index' => 'Inventarisir SK melalui Aplikasi Surat',
-            'archive.index' => 'SEKAR',
             'announcement.index' => 'Bukti Lapor SPT',
         ];
 
@@ -235,6 +234,13 @@ class ModuleFolderManagerTest extends TestCase
                 ->assertSee($expectedFolder)
                 ->assertSee('Upload Dokumen');
         }
+
+        // Menu Arsip hanya menampilkan daftar Semua Berkas, tanpa tab folder/arsip dokumen.
+        $this->actingAs($superAdmin)->get(route('archive.index'))
+            ->assertOk()
+            ->assertSee('Cari Nama Berkas')
+            ->assertDontSee('Folder Dokumen')
+            ->assertDontSee('Arsip Dokumen');
 
         // Pastikan grafik Kepegawaian tetap utuh dan Livewire re-render tidak bermasalah
         $this->actingAs($superAdmin)->get(route('employee.directory'))
