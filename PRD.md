@@ -616,3 +616,12 @@ Kriteria keberhasilan:
 - Alert realisasi: `< 50%` bertanda merah "Realisasi rendah"; `50%–< 75%` bertanda oranye "Perlu perhatian"; banner di atas grafik menghitung jumlah kegiatan di bawah 50%.
 - Di bawah grafik/riwayat ditampilkan catatan persis: `untuk melihat detailnya silahkan buka FA detail terbaru`.
 - Dashboard eksekutif dan menu Keuangan memakai snapshot FA aktif sebagai sumber Pagu Setelah Revisi dan Realisasi; Pagu Awal tetap berasal dari data anggaran tahunan.
+
+### 9.13 Edit Metadata Dokumen pada Menu Asal (Aditif — Desember 2026)
+
+- Pengguna yang memiliki izin kelola pada menu asal dapat memperbaiki metadata dokumen yang telah diunggah — misalnya nomor, tanggal, judul, jenis, masa berlaku, catatan, atau tautan — tanpa mengganti berkas fisiknya.
+- Menu Arsip > **Semua Berkas** hanya menyediakan aksi lihat/pratinjau, unduh, dan salin tautan; tidak ada tombol Edit di sana. Pengeditan tetap dilakukan pada menu asal dokumen.
+- Cakupan menu asal: Arsip, Pusat Dokumen, Persuratan, Kepegawaian, Perencanaan & Hukum, dan Folder Dokumen.
+- Keputusan terbaru (Desember 2026): dokumen revisi Keuangan **tidak** disertakan karena panel revisi sengaja tidak lagi ditampilkan pada dashboard Keuangan (hanya Impor FA).
+- Impor FA dan lampiran bukti kinerja tidak memakai editor metadata generik karena berkas tersebut merupakan bagian dari proses impor/entri induknya.
+- Edit metadata tidak mengubah `file_id`, path, checksum, maupun isi berkas lama; penggantian berkas fisik hanya terjadi bila pengguna secara eksplisit mengunggah berkas baru pada menu asal.
