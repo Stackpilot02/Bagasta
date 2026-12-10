@@ -106,6 +106,29 @@ class ArchiveManagementTest extends TestCase
             ->assertDontSee('Arsip Dokumen');
     }
 
+    public function test_menu_arsip_dapat_edit_metadata_tanpa_mengganti_berkas(): void
+    {
+        $fileId = $this->archive->file_id;
+        $path = $this->archive->file->storage_path;
+        $content = Storage::disk('local')->get($path);
+
+        Livewire::actingAs($this->manager)->test(ArchiveIndex::class)
+            ->call('openEdit', $this->archive->id)
+            ->set('title', 'Arsip Lama Revisi')
+            ->set('documentNumber', '002/2026')
+            ->set('documentDate', '2026-02-01')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->archive->refresh();
+
+        $this->assertSame('Arsip Lama Revisi', $this->archive->title);
+        $this->assertSame('002/2026', $this->archive->document_number);
+        $this->assertSame('2026-02-01', $this->archive->document_date->format('Y-m-d'));
+        $this->assertSame($fileId, $this->archive->file_id, 'Berkas arsip lama tidak boleh berubah.');
+        $this->assertSame($content, Storage::disk('local')->get($this->archive->file->storage_path));
+    }
+
     public function test_manager_can_edit_archive_and_replace_file(): void
     {
         Livewire::actingAs($this->manager)->test(ArchiveIndex::class)

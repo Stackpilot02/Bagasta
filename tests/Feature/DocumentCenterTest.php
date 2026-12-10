@@ -101,6 +101,7 @@ class DocumentCenterTest extends TestCase
             'version' => '1.0',
             'is_active' => true,
         ]);
+        $originalContent = Storage::disk('local')->get($file->storage_path);
 
         Livewire::actingAs($this->manager)->test(DocumentCenterIndex::class)
             ->call('openEdit', $template->id)
@@ -114,6 +115,8 @@ class DocumentCenterTest extends TestCase
             'name' => 'Formulir Cuti Revisi',
             'version' => '1.1',
         ]);
+        $this->assertSame($file->id, $template->fresh()->template_file_id);
+        $this->assertSame($originalContent, Storage::disk('local')->get($file->storage_path));
 
         Livewire::actingAs($this->manager)->test(DocumentCenterIndex::class)
             ->call('toggleActive', $template->id);

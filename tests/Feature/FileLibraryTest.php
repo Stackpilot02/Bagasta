@@ -59,6 +59,17 @@ class FileLibraryTest extends TestCase
             ->assertDontSee('Lama.pdf');
     }
 
+    public function test_semua_berkas_hanya_menyediakan_aksi_lihat_tanpa_edit(): void
+    {
+        $this->file('arsip', 'internal', 'Dokumen Umum.pdf');
+
+        Livewire::actingAs($this->user('Super Admin'))
+            ->test(FileLibrary::class)
+            ->assertSee('Dokumen Umum.pdf')
+            ->assertSee('Pratinjau')
+            ->assertDontSee('Edit');
+    }
+
     public function test_perpage_nol_tidak_error(): void
     {
         $this->file('arsip', 'internal', 'Dokumen.pdf');

@@ -8,6 +8,7 @@ use App\Domain\Correspondence\Models\IncomingLetter;
 use App\Domain\Correspondence\Models\OutgoingLetter;
 use App\Domain\Correspondence\Models\SkLetter;
 use App\Domain\Correspondence\Models\SpdLetter;
+use App\Domain\Shared\Models\File;
 use App\Livewire\Portal\Correspondence\CorrespondenceIndex;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -128,6 +129,61 @@ class CorrespondenceTest extends TestCase
         ]);
     }
 
+    public function test_edit_surat_masuk_memperbarui_nomor_dan_tanggal_tanpa_mengganti_berkas(): void
+    {
+        $file = $this->fileSurat('surat-masuk.pdf');
+        $letter = IncomingLetter::create([
+            'letter_number' => '400.12/702/2026',
+            'letter_date' => '2026-05-11',
+            'received_date' => '2026-05-11',
+            'sender' => 'Dinas Kependudukan',
+            'subject' => 'Penyampaian Data Agregat',
+            'file_id' => $file->id,
+        ]);
+
+        Livewire::actingAs($this->user)
+            ->test(CorrespondenceIndex::class)
+            ->call('setTab', 'incoming')
+            ->call('openEdit', $letter->id)
+            ->set('letterNumber', '400.12/999/2026')
+            ->set('letterDate', '2026-05-20')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $letter->refresh();
+
+        $this->assertSame('400.12/999/2026', $letter->letter_number);
+        $this->assertSame('2026-05-20', $letter->letter_date->format('Y-m-d'));
+        $this->assertSame($file->id, $letter->file_id, 'Berkas surat lama tidak boleh berubah.');
+    }
+
+    public function test_edit_surat_keluar_memperbarui_nomor_dan_tanggal_tanpa_mengganti_berkas(): void
+    {
+        $file = $this->fileSurat('surat-keluar.pdf');
+        $letter = OutgoingLetter::create([
+            'letter_number' => 'B-0286D/1221/KU.320/2026',
+            'letter_date' => '2026-06-17',
+            'recipient' => 'PPK',
+            'subject' => 'Pembayaran Belanja ATK',
+            'file_id' => $file->id,
+        ]);
+
+        Livewire::actingAs($this->user)
+            ->test(CorrespondenceIndex::class)
+            ->call('setTab', 'outgoing')
+            ->call('openEdit', $letter->id)
+            ->set('letterNumber', 'B-9999/1221/KU.320/2026')
+            ->set('letterDate', '2026-06-25')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $letter->refresh();
+
+        $this->assertSame('B-9999/1221/KU.320/2026', $letter->letter_number);
+        $this->assertSame('2026-06-25', $letter->letter_date->format('Y-m-d'));
+        $this->assertSame($file->id, $letter->file_id, 'Berkas surat lama tidak boleh berubah.');
+    }
+
     public function test_user_can_create_duty_letter(): void
     {
         Livewire::actingAs($this->user)
@@ -143,6 +199,21 @@ class CorrespondenceTest extends TestCase
         $this->assertDatabaseHas('duty_letters', [
             'employee_name' => 'Budi Santoso',
             'subject' => 'Surat Tugas Survei Pertanian',
+        ]);
+    }
+
+    private function fileSurat(string $name): File
+    {
+        return File::create([
+            'uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'original_name' => $name,
+            'storage_disk' => 'local',
+            'storage_path' => 'letters/'.$name,
+            'mime_type' => 'application/pdf',
+            'extension' => 'pdf',
+            'size_bytes' => 5,
+            'uploaded_by' => $this->user->id,
+            'source_module' => 'persuratan',
         ]);
     }
 }

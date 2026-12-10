@@ -47,19 +47,32 @@ class PlanningLegalTest extends TestCase
 
         $document = LegalDocument::firstOrFail();
         $path = $document->file->storage_path;
+        $originalContent = Storage::disk('local')->get($path);
         Storage::disk('local')->assertExists($path);
 
+        $fileId = $document->file_id;
         Livewire::actingAs($this->manager)->test(PlanningLegalIndex::class)
             ->call('openEdit', $document->id)
             ->set('title', 'SOP Tata Kelola Portal Revisi')
-            ->set('documentFile', UploadedFile::fake()->create('sop-revisi.pdf', 200, 'application/pdf'))
+            ->set('number', 'SOP/02/2026')
+            ->set('issuedDate', '2026-02-01')
             ->call('save')
             ->assertHasNoErrors();
 
         $this->assertDatabaseHas('legal_documents', [
             'id' => $document->id,
             'title' => 'SOP Tata Kelola Portal Revisi',
+            'number' => 'SOP/02/2026',
         ]);
+        $this->assertSame($fileId, $document->fresh()->file_id, 'Edit metadata tidak boleh mengganti berkas.');
+        $this->assertSame($originalContent, Storage::disk('local')->get($path));
+
+        Livewire::actingAs($this->manager)->test(PlanningLegalIndex::class)
+            ->call('openEdit', $document->id)
+            ->set('documentFile', UploadedFile::fake()->create('sop-revisi.pdf', 200, 'application/pdf'))
+            ->call('save')
+            ->assertHasNoErrors();
+
         Storage::disk('local')->assertMissing($path);
         Storage::disk('local')->assertExists($document->fresh()->file->storage_path);
 
