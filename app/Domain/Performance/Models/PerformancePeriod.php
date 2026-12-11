@@ -35,4 +35,9 @@ class PerformancePeriod extends Model
     {
         return $this->hasMany(PerformanceEntry::class);
     }
+
+    public function periodOutputs()
+    {
+        return $this->hasMany(PerformancePeriodOutput::class, 'performance_period_id');
+    }
 }
