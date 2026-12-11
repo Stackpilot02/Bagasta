@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class PerformanceOutputEntryEvidence extends Model
 {
+    protected $table = 'performance_output_entry_evidences';
+
     protected $guarded = [];
 
     protected function casts(): array
