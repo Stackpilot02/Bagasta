@@ -1,6 +1,7 @@
 <?php
 
 use App\Domain\Performance\Models\PerformanceEvidence;
+use App\Domain\Performance\Models\PerformanceOutputEntryEvidence;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\FileDownloadController;
 use App\Http\Controllers\Portal\DashboardController;
@@ -79,4 +80,29 @@ Route::middleware('auth')->group(function () {
             $evidence->file->original_name
         );
     })->name('performance.evidence.download');
+
+    Route::get('bukti-dukung-ro/{evidence}', function (PerformanceOutputEntryEvidence $evidence) {
+        abort_unless(auth()->user()->canAny(['kinerja.view_all', 'kinerja.view_own', 'file.download']), 403);
+
+        $evidence->loadMissing(['entry.periodOutput.period', 'file']);
+        $periodOutput = $evidence->entry?->periodOutput;
+
+        if (! $periodOutput) {
+            abort(403, 'Anda tidak memiliki akses ke file ini.');
+        }
+
+        if (! auth()->user()->hasPermissionTo('kinerja.view_all')
+            && (int) $periodOutput->period?->team_leader_id !== (int) auth()->user()->employee_id) {
+            abort(403, 'Anda tidak memiliki akses ke file ini.');
+        }
+
+        if (! $evidence->file || ! Storage::disk($evidence->file->storage_disk)->exists($evidence->file->storage_path)) {
+            abort(404, 'File tidak ditemukan.');
+        }
+
+        return Storage::disk($evidence->file->storage_disk)->download(
+            $evidence->file->storage_path,
+            $evidence->file->original_name
+        );
+    })->name('performance.output-evidence.download');
 });
