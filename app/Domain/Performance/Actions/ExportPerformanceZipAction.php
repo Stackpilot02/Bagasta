@@ -38,6 +38,11 @@ class ExportPerformanceZipAction
         foreach ($entries as $entry) {
             foreach ($entry->evidences as $evidence) {
                 $file = $evidence->file;
+
+                if (! $file) {
+                    continue;
+                }
+
                 $storagePath = $file->storage_path;
 
                 if (Storage::disk('local')->exists($storagePath)) {
