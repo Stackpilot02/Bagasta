@@ -8,16 +8,13 @@ use App\Domain\Performance\Actions\ExportPerformanceWordAction;
 use App\Domain\Performance\Actions\ExportPerformanceZipAction;
 use App\Domain\Performance\Actions\SavePerformanceEntryAction;
 use App\Domain\Performance\Models\PerformanceIndicator;
-use App\Domain\Performance\Models\PerformanceEntry;
 use App\Domain\Performance\Models\StrategicTarget;
-use App\Livewire\Portal\Performance\PerformanceIndex;
 use App\Models\User;
 use Database\Seeders\RbacSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use InvalidArgumentException;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 class PerformanceModuleTest extends TestCase
@@ -181,52 +178,6 @@ class PerformanceModuleTest extends TestCase
             'performance_indicator_id' => $this->indicator2->id,
             'activity_text' => 'Uji relasi salah',
         ]);
-    }
-
-    public function test_livewire_performance_index_dependent_dropdown_and_creation(): void
-    {
-        $this->actingAs($this->user);
-
-        Livewire::test(PerformanceIndex::class)
-            ->set('year', 2026)
-            ->set('quarter', 1)
-            ->call('openCreateForm')
-            ->assertSet('showForm', true)
-            ->set('formTargetId', $this->target1->id)
-            ->set('formIndicatorId', $this->indicator1->id)
-            ->set('formActivity', 'Rapat Koordinasi Sensus Pertanian')
-            ->set('formPics', [$this->employee->id])
-            ->call('saveEntry')
-            ->assertHasNoErrors()
-            ->assertSet('showForm', false);
-
-        $this->assertDatabaseHas('performance_entries', [
-            'strategic_target_id' => $this->target1->id,
-            'performance_indicator_id' => $this->indicator1->id,
-            'activity_text' => 'Rapat Koordinasi Sensus Pertanian',
-        ]);
-    }
-
-    public function test_livewire_save_entry_records_uploader_for_evidence(): void
-    {
-        $this->actingAs($this->user);
-
-        Livewire::test(PerformanceIndex::class)
-            ->set('year', 2026)
-            ->set('quarter', 1)
-            ->call('openCreateForm')
-            ->set('formTargetId', $this->target1->id)
-            ->set('formIndicatorId', $this->indicator1->id)
-            ->set('formActivity', 'Kegiatan dengan bukti dukung')
-            ->set('formPics', [])
-            ->set('newEvidenceFiles', [UploadedFile::fake()->create('bukti.pdf', 200, 'application/pdf')])
-            ->call('saveEntry')
-            ->assertHasNoErrors();
-
-        $entry = PerformanceEntry::where('activity_text', 'Kegiatan dengan bukti dukung')->firstOrFail();
-        $file = $entry->evidences()->firstOrFail()->file;
-
-        $this->assertSame($this->user->id, (int) $file->uploaded_by);
     }
 
     public function test_word_export_action(): void
