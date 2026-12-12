@@ -33,16 +33,16 @@ class ExportPerformanceOutputWordAction
         Settings::setZipClass(Settings::ZIPARCHIVE);
         $phpWord = new PhpWord;
         $section = $phpWord->addSection([
-            'orientation' => 'landscape',
-            'marginLeft' => 500,
-            'marginRight' => 500,
-            'marginTop' => 500,
-            'marginBottom' => 500,
+            'orientation' => 'portrait',
+            'marginLeft' => 900,
+            'marginRight' => 900,
+            'marginTop' => 900,
+            'marginBottom' => 900,
         ]);
 
         $this->addHeader($section, $periodOutput, $type);
         $this->addEntries($section, $periodOutput->entries);
-        $this->addEvidenceSection($section, $periodOutput->entries);
+        $this->addSignature($section, $periodOutput);
 
         $filename = sprintf(
             'Kinerja_%d_TW%d_%s_%s.docx',
@@ -52,7 +52,9 @@ class ExportPerformanceOutputWordAction
             $type,
         );
         $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.$filename;
-        @unlink($path);
+        if (file_exists($path)) {
+            @unlink($path);
+        }
         IOFactory::createWriter($phpWord, 'Word2007')->save($path);
 
         return $path;
@@ -80,84 +82,100 @@ class ExportPerformanceOutputWordAction
         $output = $periodOutput->output;
         $indicator = $output->indicator;
         $target = $indicator->strategicTarget;
-        $section->addText('LEMBAR KERJA KINERJA PER RINCIAN OUTPUT', ['bold' => true, 'size' => 14, 'name' => 'Arial']);
-        $section->addText(sprintf(
-            'Tahun: %d | Triwulan: %d | Sasaran: %s | IKU: %s',
-            $periodOutput->period->year,
-            $periodOutput->period->quarter,
-            $target->code.' - '.$target->name,
-            $indicator->code.' - '.$indicator->name,
-        ), ['size' => 10, 'name' => 'Arial']);
-        $section->addText(sprintf(
-            'RO: %s - %s | Jenis Isian: %s | PIC: %s | Batas Waktu: %s',
-            $output->code,
-            $output->name,
-            PerformanceOutputEntryType::label($type),
-            $periodOutput->pic?->name ?? '-',
-            $periodOutput->follow_up_deadline?->format('d/m/Y') ?? '-',
-        ), ['bold' => true, 'size' => 10, 'name' => 'Arial']);
-        $section->addText('');
+        $titleStyle = ['bold' => true, 'size' => 14, 'name' => 'Arial'];
+        $bodyStyle = ['size' => 10, 'name' => 'Arial'];
+        $labelStyle = ['bold' => true, 'size' => 10, 'name' => 'Arial'];
+
+        $section->addText('BADAN PUSAT STATISTIK', ['bold' => true, 'size' => 12, 'name' => 'Arial'], ['alignment' => 'center']);
+        $section->addText('KABUPATEN PADANG LAWAS', ['bold' => true, 'size' => 12, 'name' => 'Arial'], ['alignment' => 'center']);
+        $section->addText('LEMBAR KERJA KINERJA PER RINCIAN OUTPUT', $titleStyle, ['alignment' => 'center', 'spaceBefore' => 240]);
+        $section->addTextBreak(1);
+        $section->addText('A. IDENTITAS KINERJA', $labelStyle);
+        $this->addMetadata($section, 'Tahun', (string) $periodOutput->period->year, $bodyStyle);
+        $this->addMetadata($section, 'Triwulan', 'TW '.$periodOutput->period->quarter, $bodyStyle);
+        $this->addMetadata($section, 'Sasaran Strategis', $target->display_code.' - '.$target->name, $bodyStyle);
+        $this->addMetadata($section, 'IKU', $indicator->code.' - '.$indicator->name, $bodyStyle);
+        $this->addMetadata($section, 'Rincian Output', $output->code.' - '.$output->name, $bodyStyle);
+        $this->addMetadata($section, 'Jenis Isian', PerformanceOutputEntryType::label($type), $bodyStyle);
+        $this->addMetadata($section, 'PIC', $periodOutput->pic?->name ?? '-', $bodyStyle);
+        $this->addMetadata($section, 'Batas Waktu', $periodOutput->follow_up_deadline?->format('d/m/Y') ?? '-', $bodyStyle);
+        $section->addTextBreak(1);
     }
 
-    private function addEntries(Section $section, $entries): void
+    private function addMetadata(Section $section, string $label, string $value, array $style): void
     {
-        $table = $section->addTable(['borderSize' => 1, 'borderColor' => '000000', 'cellMargin' => 80]);
-        $table->addRow();
-        foreach (['No', 'Isian', 'Bukti Dukung'] as $header) {
-            $table->getRows()[0]->addCell()->addText($header, ['bold' => true, 'size' => 10, 'name' => 'Arial']);
-        }
+        $section->addText($label.': '.$value, $style, ['spaceAfter' => 0]);
+    }
+
+    private function addEntries(Section $section, iterable $entries): void
+    {
+        $section->addText('B. URAIAN ISIAN DAN BUKTI DUKUNG', ['bold' => true, 'size' => 11, 'name' => 'Arial']);
 
         foreach ($entries as $index => $entry) {
-            $row = $table->addRow();
-            $row->addCell()->addText((string) ($index + 1), ['size' => 10, 'name' => 'Arial']);
-            $row->addCell()->addText($entry->content, ['size' => 10, 'name' => 'Arial']);
-            $row->addCell()->addText($entry->evidences->pluck('title')->filter()->implode(', ') ?: '-', ['size' => 10, 'name' => 'Arial']);
+            $section->addText(
+                ($index + 1).'. '.$entry->content,
+                ['size' => 10, 'name' => 'Arial'],
+                ['spaceBefore' => 160, 'spaceAfter' => 80],
+            );
+
+            $this->addEntryEvidence($section, $entry);
         }
     }
 
-    private function addEvidenceSection(Section $section, $entries): void
+    private function addEntryEvidence(Section $section, PerformanceOutputEntry $entry): void
     {
-        $images = [];
-        $references = [];
-        foreach ($entries as $entry) {
-            foreach ($entry->evidences as $evidence) {
-                $file = $evidence->file;
-                if (! $file) {
-                    $references[] = $evidence->external_url ?: ($evidence->title ?: 'Bukti tanpa berkas');
-                    continue;
-                }
-                $disk = Storage::disk($file->storage_disk);
-                if (! $disk->exists($file->storage_path)) {
-                    $references[] = $file->original_name.' (berkas tidak ditemukan)';
-                    continue;
-                }
-                if (in_array(strtolower($file->extension), ['jpg', 'jpeg', 'png', 'gif'], true)) {
-                    $images[] = [$file, $disk];
-                } else {
-                    $references[] = $file->original_name;
-                }
-            }
-        }
+        foreach ($entry->evidences as $evidence) {
+            $file = $evidence->file;
 
-        if ($images !== []) {
-            $section->addPageBreak();
-            $section->addText('LAMPIRAN GAMBAR', ['bold' => true, 'size' => 12, 'name' => 'Arial']);
-            foreach ($images as [$file, $disk]) {
+            if (! $file) {
+                $section->addText('Bukti: '.($evidence->external_url ?: ($evidence->title ?: 'Bukti tanpa berkas')), ['italic' => true, 'size' => 9, 'name' => 'Arial']);
+
+                continue;
+            }
+
+            $disk = Storage::disk($file->storage_disk);
+            if (! $disk->exists($file->storage_path)) {
+                $section->addText('Bukti: '.$file->original_name.' (berkas tidak ditemukan)', ['italic' => true, 'size' => 9, 'name' => 'Arial']);
+
+                continue;
+            }
+
+            if (in_array(strtolower($file->extension), ['jpg', 'jpeg', 'png', 'gif'], true)) {
                 $tempImage = tempnam(sys_get_temp_dir(), 'kinerja_');
                 file_put_contents($tempImage, $disk->get($file->storage_path));
-                $section->addText($file->original_name, ['bold' => true, 'size' => 10, 'name' => 'Arial']);
-                $section->addImage($tempImage, ['width' => 500, 'height' => 375]);
+                $section->addText('Bukti: '.$file->original_name, ['italic' => true, 'size' => 9, 'name' => 'Arial']);
+                // Cukup tetapkan lebar agar rasio gambar tetap terjaga.
+                $section->addImage($tempImage, ['width' => 470]);
                 @unlink($tempImage);
+            } else {
+                $section->addText('Bukti: '.$file->original_name, ['italic' => true, 'size' => 9, 'name' => 'Arial']);
             }
         }
+    }
 
-        if ($references !== []) {
-            $section->addPageBreak();
-            $section->addText('DAFTAR LAMPIRAN BUKTI DUKUNG', ['bold' => true, 'size' => 12, 'name' => 'Arial']);
-            foreach ($references as $index => $reference) {
-                $section->addText(($index + 1).'. '.$reference, ['size' => 10, 'name' => 'Arial']);
-            }
-        }
+    private function addSignature(Section $section, PerformancePeriodOutput $periodOutput): void
+    {
+        $leader = $periodOutput->period->teamLeader;
+        $style = ['size' => 10, 'name' => 'Arial'];
+        $right = ['alignment' => 'right'];
+
+        $section->addTextBreak(2);
+        $section->addText('Padang Lawas, '.$this->indonesianDate(now()), $style, $right);
+        $section->addText('Ketua Tim,', $style, $right);
+        $section->addTextBreak(3);
+        $section->addText($leader?->name ?? '-', ['bold' => true, 'size' => 10, 'name' => 'Arial'], $right);
+        $section->addText('NIP. '.($leader?->nip ?? '-'), $style, $right);
+    }
+
+    private function indonesianDate(\DateTimeInterface $date): string
+    {
+        $months = [
+            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+        ];
+
+        return $date->format('d').' '.$months[(int) $date->format('n')].' '.$date->format('Y');
     }
 
     private function safeFilename(string $value): string
