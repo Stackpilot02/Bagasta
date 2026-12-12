@@ -199,6 +199,25 @@ class InnovationCatalogTest extends TestCase
             ->assertSee('rel="noopener noreferrer"', false);
     }
 
+    public function test_kartu_inovasi_memakai_struktur_visual_yang_sama_dengan_kartu_lembur(): void
+    {
+        Innovation::create($this->innovationData('Kartu Internal', 'internal'));
+
+        $html = Livewire::actingAs($this->user)->test(InnovationIndex::class)->html();
+        preg_match('/<article wire:key="innovation-\d+".*?<\/article>/s', $html, $matches);
+        $card = $matches[0] ?? '';
+
+        // Kartu dinamis harus memiliki kepala visual, isi terbatas, dan CTA di bagian bawah.
+        $this->assertNotSame('', $card);
+        $this->assertStringContainsString('aspect-[16/9]', $card);
+        $this->assertStringContainsString('bg-gradient-to-br', $card);
+        $this->assertStringContainsString('line-clamp-2', $card);
+        $this->assertStringContainsString('line-clamp-3', $card);
+        $this->assertStringContainsString('mt-auto pt-4', $card);
+        $this->assertStringContainsString('target="_blank"', $card);
+        $this->assertStringContainsString('rel="noopener noreferrer"', $card);
+    }
+
     public function test_kartu_generator_lembur_tetap_tersedia_di_tab_internal(): void
     {
         Livewire::actingAs($this->user)

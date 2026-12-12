@@ -33,11 +33,11 @@ final class InnovationCatalog
     ];
 
     private const ACCENT_CLASSES = [
-        'blue' => ['bar' => 'bg-bps-blue-600', 'icon' => 'bg-bps-blue-50 text-bps-blue-700 ring-bps-blue-100'],
-        'green' => ['bar' => 'bg-bps-green-600', 'icon' => 'bg-bps-green-50 text-bps-green-700 ring-bps-green-100'],
-        'orange' => ['bar' => 'bg-bps-orange-500', 'icon' => 'bg-bps-orange-50 text-bps-orange-700 ring-bps-orange-100'],
-        'purple' => ['bar' => 'bg-purple-600', 'icon' => 'bg-purple-50 text-purple-700 ring-purple-100'],
-        'red' => ['bar' => 'bg-red-600', 'icon' => 'bg-red-50 text-red-700 ring-red-100'],
+        'blue' => ['bar' => 'bg-bps-blue-600', 'icon' => 'bg-bps-blue-50 text-bps-blue-700 ring-bps-blue-100', 'band' => 'from-bps-blue-50 via-white to-bps-blue-100 text-bps-blue-600'],
+        'green' => ['bar' => 'bg-bps-green-600', 'icon' => 'bg-bps-green-50 text-bps-green-700 ring-bps-green-100', 'band' => 'from-bps-green-50 via-white to-bps-green-100 text-bps-green-600'],
+        'orange' => ['bar' => 'bg-bps-orange-500', 'icon' => 'bg-bps-orange-50 text-bps-orange-700 ring-bps-orange-100', 'band' => 'from-bps-orange-50 via-white to-bps-orange-100 text-bps-orange-600'],
+        'purple' => ['bar' => 'bg-purple-600', 'icon' => 'bg-purple-50 text-purple-700 ring-purple-100', 'band' => 'from-purple-50 via-white to-purple-100 text-purple-600'],
+        'red' => ['bar' => 'bg-red-600', 'icon' => 'bg-red-50 text-red-700 ring-red-100', 'band' => 'from-red-50 via-white to-red-100 text-red-600'],
     ];
 
     public static function categories(): array

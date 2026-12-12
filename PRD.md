@@ -263,6 +263,7 @@ Untuk bukti dukung:
 - Katalog inovasi 12 Desember 2026: menu BAGASTA Generator menampilkan tiga tab tetap — Inovasi Internal, Inovasi Eksternal, dan Inovasi Pusat. Kartu inovasi disimpan di tabel `innovations`, memuat judul, deskripsi, URL tujuan, ikon, warna aksen, urutan, dan status aktif; kartu dibuka di tab baru. Kartu Generator Lembur tetap tersedia di tab Internal dan menuju form lembur lama. Pengelolaan kartu memakai permission `generator.manage`; pengguna lain hanya melihat kartu aktif dengan permission `generator.use`.
 - Ilustrasi katalog 12 Desember 2026: kartu Generator Lembur memakai ilustrasi SVG lokal `public/images/generator/generator-lembur.svg` (dokumen, kalender, dan jam lembur) sebagai kepala kartu, dan label tombolnya menjadi **Buka** (sebelumnya "Buka Form").
 - Ikon aplikasi 13 Desember 2026: logo BAGASTA dari `Icon_bagasta.png` diolah menjadi aset web — `public/images/brand/bagasta-icon.png` (512 px, latar transparan), `public/apple-touch-icon.png` (180 px), dan `public/favicon.ico` (32 px). Favicon/`apple-touch-icon` dipasang di layout portal dan halaman login; logo teks "B" di sidebar, header mobile, dan login diganti gambar logo.
+- Penyelarasan kartu inovasi 13 Desember 2026: kartu dinamis memakai kepala visual rasio 16:9, ikon aksen berukuran besar, judul/deskripsi terbatas, tombol aksi dipasang di bagian bawah, dan kontrol pengelola dipindahkan ke toolbar overlay agar tinggi kartu konsisten dengan Generator Lembur.
 
 ---
 

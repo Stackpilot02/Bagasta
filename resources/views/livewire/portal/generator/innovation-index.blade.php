@@ -63,33 +63,43 @@
         $accent = \App\Domain\Innovation\Support\InnovationCatalog::accentClasses($innovation->accent);
         $icon = \App\Domain\Innovation\Support\InnovationCatalog::isValidIcon($innovation->icon) ? $innovation->icon : 'rocket-launch';
       @endphp
-      <article wire:key="innovation-{{ $innovation->id }}" class="group relative flex flex-col overflow-hidden rounded-2xl border border-border-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-bps-blue-300 hover:shadow-md">
-        <div class="absolute inset-x-0 top-0 h-1 {{ $accent['bar'] }}"></div>
-        <div class="flex items-start justify-between gap-3 pt-1">
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl ring-1 {{ $accent['icon'] }}">
-            <x-dynamic-component :component="'heroicon-o-'.$icon" class="h-5 w-5" />
-          </span>
+      <article wire:key="innovation-{{ $innovation->id }}" class="group relative flex flex-col overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-bps-blue-300 hover:shadow-md">
+        <div class="absolute inset-x-0 top-0 z-10 h-1 {{ $accent['bar'] }}"></div>
+        <div class="relative flex aspect-[16/9] items-center justify-center overflow-hidden bg-gradient-to-br {{ $accent['band'] }}">
+          <span class="absolute h-28 w-28 rounded-full bg-current opacity-[0.07]"></span>
+          <span class="absolute -bottom-10 -left-10 h-24 w-24 rounded-full bg-current opacity-[0.05]"></span>
+          <x-dynamic-component :component="'heroicon-o-'.$icon" class="relative h-14 w-14" />
           @unless($innovation->is_active)
-            <span class="rounded-md bg-ink-100 px-2 py-0.5 text-[10px] font-semibold uppercase text-ink-500">Nonaktif</span>
+            <span class="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-500 ring-1 ring-border-200">Nonaktif</span>
           @endunless
-        </div>
-        <h3 class="mt-4 text-sm font-semibold leading-snug text-ink-900">{{ $innovation->title }}</h3>
-        @if($innovation->description)
-          <p class="mt-2 text-xs leading-relaxed text-ink-500">{{ $innovation->description }}</p>
-        @endif
-        <div class="mt-auto pt-4">
-          <a href="{{ $innovation->url }}" target="_blank" rel="noopener noreferrer" class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
-            Buka Inovasi
-            <x-heroicon-o-arrow-top-right-on-square class="h-4 w-4" />
-          </a>
-
           @if($this->canManage)
-            <div class="mt-2 flex items-center justify-end gap-3 text-xs font-medium">
-              <button type="button" wire:click="toggleActive({{ $innovation->id }})" class="text-ink-500 hover:text-ink-800">{{ $innovation->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</button>
-              <button type="button" wire:click="openEdit({{ $innovation->id }})" class="text-primary-600 hover:text-primary-800">Edit</button>
-              <button type="button" wire:click="deleteInnovation({{ $innovation->id }})" wire:confirm="Hapus kartu inovasi ini?" class="text-red-600 hover:text-red-800">Hapus</button>
+            <div class="absolute right-2 top-2 flex items-center gap-0.5 rounded-full bg-white/90 p-0.5 shadow-sm ring-1 ring-border-200 backdrop-blur">
+              <button type="button" wire:click="toggleActive({{ $innovation->id }})" class="rounded-full p-1.5 text-ink-500 transition-colors hover:bg-surface-100 hover:text-ink-800" title="{{ $innovation->is_active ? 'Nonaktifkan' : 'Aktifkan' }}">
+                <x-heroicon-o-eye-slash class="h-4 w-4" />
+                <span class="sr-only">{{ $innovation->is_active ? 'Nonaktifkan kartu' : 'Aktifkan kartu' }}</span>
+              </button>
+              <button type="button" wire:click="openEdit({{ $innovation->id }})" class="rounded-full p-1.5 text-ink-500 transition-colors hover:bg-surface-100 hover:text-ink-800" title="Edit">
+                <x-heroicon-o-pencil-square class="h-4 w-4" />
+                <span class="sr-only">Edit kartu</span>
+              </button>
+              <button type="button" wire:click="deleteInnovation({{ $innovation->id }})" wire:confirm="Hapus kartu inovasi ini?" class="rounded-full p-1.5 text-red-600 transition-colors hover:bg-red-50 hover:text-red-700" title="Hapus">
+                <x-heroicon-o-trash class="h-4 w-4" />
+                <span class="sr-only">Hapus kartu</span>
+              </button>
             </div>
           @endif
+        </div>
+        <div class="flex flex-1 flex-col p-5 pt-4">
+          <h3 class="line-clamp-2 text-sm font-semibold leading-snug text-ink-900">{{ $innovation->title }}</h3>
+          @if($innovation->description)
+            <p class="mt-2 line-clamp-3 text-xs leading-relaxed text-ink-500">{{ $innovation->description }}</p>
+          @endif
+          <div class="mt-auto pt-4">
+            <a href="{{ $innovation->url }}" target="_blank" rel="noopener noreferrer" class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
+              Buka Inovasi
+              <x-heroicon-o-arrow-top-right-on-square class="h-4 w-4" />
+            </a>
+          </div>
         </div>
       </article>
     @empty
