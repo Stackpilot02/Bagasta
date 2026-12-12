@@ -204,6 +204,9 @@ class InnovationCatalogTest extends TestCase
         Livewire::actingAs($this->user)
             ->test(InnovationIndex::class)
             ->assertSee('Generator Lembur')
+            ->assertSee('Buka')
+            ->assertDontSee('Buka Form')
+            ->assertSee('images/generator/generator-lembur', false)
             ->assertSee(route('generator.overtime'), false);
     }
 

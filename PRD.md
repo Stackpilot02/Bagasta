@@ -261,6 +261,7 @@ Untuk bukti dukung:
 - Rekap Kinerja 12 Desember 2026: halaman Kinerja menampilkan bagian **Rekap Isian Terisi** di bawah daftar RO — satu baris per RO yang sudah punya isian, memuat jumlah tiap jenis isian (termasuk angka 0), dikelompokkan per IKU, serta tombol Buka RO yang menyetel filter Sasaran/IKU dan menggulir ke kartu RO. Rekap mengikuti filter Tahun, Triwulan, dan Ketua Tim; filter Sasaran/IKU hanya mempersempit.
 - Perbaikan 12 Desember 2026: bukti gambar disematkan langsung sebagai binary ke DOCX (sebelumnya file sementara dihapus sebelum writer berjalan sehingga Word menampilkan "linked image cannot be displayed"); blok identitas kinerja memakai tabel dua kolom tanpa garis agar label dan nilai rata.
 - Katalog inovasi 12 Desember 2026: menu BAGASTA Generator menampilkan tiga tab tetap — Inovasi Internal, Inovasi Eksternal, dan Inovasi Pusat. Kartu inovasi disimpan di tabel `innovations`, memuat judul, deskripsi, URL tujuan, ikon, warna aksen, urutan, dan status aktif; kartu dibuka di tab baru. Kartu Generator Lembur tetap tersedia di tab Internal dan menuju form lembur lama. Pengelolaan kartu memakai permission `generator.manage`; pengguna lain hanya melihat kartu aktif dengan permission `generator.use`.
+- Ilustrasi katalog 12 Desember 2026: kartu Generator Lembur memakai ilustrasi SVG lokal `public/images/generator/generator-lembur.svg` (dokumen, kalender, dan jam lembur) sebagai kepala kartu, dan label tombolnya menjadi **Buka** (sebelumnya "Buka Form").
 
 ---
 

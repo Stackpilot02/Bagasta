@@ -35,21 +35,25 @@
 
   <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
     @if($activeTab === 'internal')
-      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-border-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-bps-orange-300 hover:shadow-md">
-        <div class="absolute inset-x-0 top-0 h-1 bg-bps-orange-500"></div>
-        <div class="flex items-start justify-between gap-3 pt-1">
-          <span class="flex h-11 w-11 items-center justify-center rounded-xl bg-bps-orange-50 text-bps-orange-700 ring-1 ring-bps-orange-100">
-            <x-heroicon-o-document-duplicate class="h-5 w-5" />
-          </span>
-          <span class="rounded-full bg-bps-orange-50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-bps-orange-700">Alat Internal</span>
+      <article class="group relative flex flex-col overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-bps-orange-300 hover:shadow-md">
+        <div class="absolute inset-x-0 top-0 z-10 h-1 bg-bps-orange-500"></div>
+        <div class="relative aspect-[16/9] overflow-hidden bg-bps-blue-50">
+          <img src="{{ asset('images/generator/generator-lembur.svg') }}"
+               alt="Ilustrasi dokumen, kalender, dan jam lembur"
+               class="h-full w-full object-cover"
+               loading="lazy"
+               width="800" height="450" />
+          <span class="absolute right-3 top-3 rounded-full bg-white/90 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-bps-orange-700 ring-1 ring-bps-orange-500/20">Alat Internal</span>
         </div>
-        <h3 class="mt-4 text-sm font-semibold leading-snug text-ink-900">Generator Lembur</h3>
-        <p class="mt-2 text-xs leading-relaxed text-ink-500">Buat laporan hasil lembur, surat perintah kerja lembur, surat tugas, dan daftar hadir dalam format DOCX.</p>
-        <div class="mt-auto pt-4">
-          <a href="{{ route('generator.overtime') }}" class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-bps-orange-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-bps-orange-700 focus:outline-none focus:ring-2 focus:ring-bps-orange-500">
-            Buka Form
-            <x-heroicon-o-arrow-right class="h-4 w-4" />
-          </a>
+        <div class="flex flex-1 flex-col p-5 pt-4">
+          <h3 class="text-sm font-semibold leading-snug text-ink-900">Generator Lembur</h3>
+          <p class="mt-2 text-xs leading-relaxed text-ink-500">Buat laporan hasil lembur, surat perintah kerja lembur, surat tugas, dan daftar hadir dalam format DOCX.</p>
+          <div class="mt-auto pt-4">
+            <a href="{{ route('generator.overtime') }}" class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-bps-orange-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-bps-orange-700 focus:outline-none focus:ring-2 focus:ring-bps-orange-500">
+              Buka
+              <x-heroicon-o-arrow-right class="h-4 w-4" />
+            </a>
+          </div>
         </div>
       </article>
     @endif

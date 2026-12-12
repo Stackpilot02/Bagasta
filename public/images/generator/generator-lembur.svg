@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Ilustrasi dokumen lembur, kalender, dan jam">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#EFF8FF"/>
+      <stop offset="1" stop-color="#F8FAFC"/>
+    </linearGradient>
+    <linearGradient id="sheet" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F1F5F9"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <circle cx="668" cy="92" r="118" fill="#DFF0FF"/>
+  <circle cx="128" cy="368" r="86" fill="#FFEDD5" opacity="0.7"/>
+
+  <!-- Lembar belakang -->
+  <g transform="rotate(-7 372 268)">
+    <rect x="262" y="118" width="216" height="292" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2" opacity="0.85"/>
+  </g>
+
+  <!-- Lembar utama -->
+  <g>
+    <rect x="312" y="132" width="238" height="300" rx="12" fill="url(#sheet)" stroke="#CBD5E1" stroke-width="2"/>
+    <rect x="312" y="132" width="238" height="12" rx="6" fill="#0066B2"/>
+    <rect x="336" y="168" width="132" height="10" rx="5" fill="#005291"/>
+    <rect x="336" y="188" width="86" height="6" rx="3" fill="#94A3B8"/>
+
+    <!-- Tabel dokumen -->
+    <g stroke="#E2E8F0" stroke-width="2">
+      <rect x="336" y="214" width="190" height="104" rx="6" fill="#FFFFFF"/>
+      <line x1="336" y1="240" x2="526" y2="240"/>
+      <line x1="336" y1="266" x2="526" y2="266"/>
+      <line x1="336" y1="292" x2="526" y2="292"/>
+      <line x1="418" y1="214" x2="418" y2="318"/>
+    </g>
+    <g fill="#CBD5E1">
+      <rect x="348" y="225" width="58" height="5" rx="2.5"/>
+      <rect x="430" y="225" width="72" height="5" rx="2.5"/>
+      <rect x="348" y="251" width="58" height="5" rx="2.5"/>
+      <rect x="430" y="251" width="52" height="5" rx="2.5"/>
+      <rect x="348" y="277" width="58" height="5" rx="2.5"/>
+      <rect x="430" y="277" width="64" height="5" rx="2.5"/>
+      <rect x="348" y="303" width="58" height="5" rx="2.5"/>
+      <rect x="430" y="303" width="44" height="5" rx="2.5"/>
+    </g>
+
+    <!-- Tanda tangan dan cap -->
+    <path d="M340 380c14-16 22 6 34-8s14 12 26 2 12 8 24-2" fill="none" stroke="#005291" stroke-width="3" stroke-linecap="round"/>
+    <line x1="336" y1="398" x2="470" y2="398" stroke="#CBD5E1" stroke-width="2"/>
+    <circle cx="504" cy="386" r="24" fill="none" stroke="#F97316" stroke-width="3"/>
+    <circle cx="504" cy="386" r="15" fill="none" stroke="#F97316" stroke-width="2" opacity="0.55"/>
+    <path d="M497 386l5 5 10-11" fill="none" stroke="#EA580C" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Jam lembur -->
+  <g>
+    <circle cx="640" cy="300" r="58" fill="#FFFFFF" stroke="#005291" stroke-width="3"/>
+    <circle cx="640" cy="300" r="47" fill="#F8FAFC"/>
+    <path d="M640 262v10M678 300h-10M640 338v-10M602 300h10" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+    <path d="M640 300v-26" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M640 300l20 14" stroke="#F97316" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="640" cy="300" r="5" fill="#005291"/>
+  </g>
+
+  <!-- Kalender kerja -->
+  <g>
+    <rect x="96" y="270" width="126" height="94" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+    <path d="M96 280a10 10 0 0 1 10-10h106a10 10 0 0 1 10 10v12H96z" fill="#F97316"/>
+    <rect x="118" y="258" width="7" height="18" rx="3.5" fill="#005291"/>
+    <rect x="193" y="258" width="7" height="18" rx="3.5" fill="#005291"/>
+    <g fill="#DFF0FF">
+      <rect x="112" y="304" width="20" height="15" rx="4"/>
+      <rect x="140" y="304" width="20" height="15" rx="4"/>
+      <rect x="168" y="304" width="20" height="15" rx="4"/>
+      <rect x="112" y="327" width="20" height="15" rx="4"/>
+      <rect x="168" y="327" width="20" height="15" rx="4"/>
+    </g>
+    <rect x="140" y="327" width="20" height="15" rx="4" fill="#EA580C"/>
+  </g>
+
+  <!-- Garis aksen -->
+  <g stroke="#0066B2" stroke-width="3" stroke-linecap="round" opacity="0.35">
+    <path d="M596 138h44"/>
+    <path d="M596 152h28"/>
+  </g>
+</svg>
