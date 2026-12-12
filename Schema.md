@@ -202,6 +202,87 @@ Primary/Unique:
 
 ---
 
+## 5a. Performance — Worksheet per Rincian Output (RO)
+
+Struktur baru dipakai untuk pengisian mulai Triwulan IV 2026. Tabel lama di atas tetap dipertahankan dan dapat dibaca/diekspor melalui jalur kompatibilitas.
+
+### performance_outputs (master RO)
+- id BIGINT PK
+- performance_indicator_id BIGINT FK -> performance_indicators.id ON DELETE CASCADE
+- code VARCHAR(50)
+- name TEXT
+- description TEXT NULL
+- sort_order INTEGER DEFAULT 0
+- is_active BOOLEAN DEFAULT TRUE
+- created_at
+- updated_at
+
+Unique:
+- `(performance_indicator_id, code)`
+
+Indexes:
+- `(performance_indicator_id, sort_order)`
+
+### performance_period_outputs (unit RO per periode)
+- id BIGINT PK
+- performance_period_id BIGINT FK -> performance_periods.id ON DELETE CASCADE
+- performance_output_id BIGINT FK -> performance_outputs.id ON DELETE CASCADE
+- pic_id BIGINT NULL FK -> employees.id ON DELETE SET NULL
+- follow_up_deadline DATE NULL
+- sort_order INTEGER DEFAULT 0
+- created_at
+- updated_at
+
+Unique:
+- `(performance_period_id, performance_output_id)`
+
+Indexes:
+- `(performance_period_id, sort_order)`
+
+Business validation:
+- Tepat satu PIC aktif per unit RO-periode.
+- Satu tanggal batas waktu rencana tindak lanjut per unit RO-periode.
+- `performance_outputs.performance_indicator_id` harus berada pada tahun yang sama dengan periode.
+
+### performance_output_entries (baris isian)
+- id BIGINT PK
+- performance_period_output_id BIGINT FK -> performance_period_outputs.id ON DELETE CASCADE
+- type VARCHAR(40)
+- content TEXT
+- sort_order INTEGER DEFAULT 0
+- created_at
+- updated_at
+
+Indexes:
+- `(performance_period_output_id, type, sort_order)`
+
+Nilai `type` yang diizinkan:
+- `activity`
+- `obstacle`
+- `solution`
+- `follow_up`
+- `previous_quarter_follow_up`
+
+> Rencana tindak lanjut triwulan sebelumnya diisi manual; tidak ada penyalinan otomatis dari periode sebelumnya.
+
+### performance_output_entry_evidences (bukti per baris)
+- id BIGINT PK
+- performance_output_entry_id BIGINT FK -> performance_output_entries.id ON DELETE CASCADE
+- file_id BIGINT NULL FK -> files.id ON DELETE SET NULL
+- external_url TEXT NULL
+- title VARCHAR(255) NULL
+- description TEXT NULL
+- sort_order INTEGER DEFAULT 0
+- created_at
+- updated_at
+
+Indexes:
+- `(performance_output_entry_id, sort_order)`
+
+> Bukti boleh berupa file lokal atau tautan eksternal. Ekspor tetap berjalan saat file lokal hilang atau `file_id` kosong.
+
+---
+
 ## 6. Finance — Budget Transparency
 
 ### budget_years

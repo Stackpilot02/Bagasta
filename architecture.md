@@ -172,6 +172,27 @@ Performance Period
                 └── Evidences (many)
 ```
 
+Alur baru per Rincian Output (RO):
+
+```text
+Strategic Target
+       │
+       └── IKU
+             │
+             └── RO (master, Performance Output)
+                    │
+                    └── RO-periode (Performance Period Output)
+                             ├── PIC tunggal (Employee)
+                             ├── Batas waktu tindak lanjut
+                             └── Baris isian (performance_output_entries)
+                                      ├── activity
+                                      ├── obstacle
+                                      ├── solution
+                                      ├── follow_up
+                                      ├── previous_quarter_follow_up
+                                      └── Bukti dukung
+```
+
 Dependent dropdown:
 
 ```text
@@ -182,13 +203,42 @@ GET allowed strategic targets
 Strategic target selected
    ↓
 GET allowed IKUs
+   ↓
+IKU selected
+   ↓
+GET active ROs of that IKU and year
 ```
 
-Server tetap memvalidasi relasi walaupun UI telah memfilter opsi.
+Server tetap memvalidasi relasi walaupun UI telah memfilter opsi. Tabel dan alur `performance_entries` lama tetap tersedia untuk data historis.
 
 ---
 
 ## 8. Word Export Flow
+
+Ekspor baru dibatasi pada satu RO-periode dan satu jenis isian:
+
+```text
+User clicks Download Word/ZIP on one RO + one type
+        ↓
+Load RO-periode, IKU, Sasaran, PIC, deadline
+        ↓
+Load matching entries only
+        ↓
+Render DOCX (metadata + rows + evidence)
+        ↓
+ZIP optional: DOCX + evidence of that RO/type only
+        ↓
+Return .docx or .zip
+```
+
+Nama file memuat tahun, triwulan, kode RO, dan jenis isian:
+
+```text
+Kinerja_{tahun}_TW{triwulan}_{kode-ro}_{jenis}.docx
+Kinerja_{tahun}_TW{triwulan}_{kode-ro}_{jenis}.zip
+```
+
+Ekspor lama seluruh periode tetap tersedia untuk membaca `performance_entries` historis.
 
 ```text
 User clicks Download Word
