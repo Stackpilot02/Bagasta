@@ -69,7 +69,7 @@
       </div>
       @else
       @forelse($this->periodOutputs as $periodOutput)
-      <section wire:key="period-output-{{ $periodOutput->id }}" class="rounded-xl border border-border-200 bg-white shadow-sm">
+      <section id="performance-output-{{ $periodOutput->id }}" wire:key="period-output-{{ $periodOutput->id }}" class="rounded-xl border border-border-200 bg-white shadow-sm">
         <div class="flex flex-wrap items-start justify-between gap-3 border-b border-border-200 p-4">
           <div>
             <p class="text-xs font-medium uppercase tracking-wide text-primary-700">{{ $periodOutput->output->code }}</p>
@@ -121,6 +121,50 @@
       @endif
     </div>
   </section>
+
+  <section class="rounded-2xl border border-border-200 bg-white shadow-sm">
+    <div class="border-b border-border-200 px-5 py-4">
+      <h2 class="text-base font-semibold text-ink-900">Rekap Isian Terisi</h2>
+      <p class="mt-1 text-xs text-ink-500">Ringkasan RO yang sudah memiliki isian pada {{ $year }} · TW {{ $quarter }}.</p>
+    </div>
+    <div class="space-y-4 p-5">
+      @forelse(collect($this->filledOutputRecap)->groupBy('indicator_id') as $indicatorRecap)
+      @php($firstRecap = $indicatorRecap->first())
+      <div>
+        <h3 class="mb-2 text-sm font-semibold text-ink-800">{{ $firstRecap['indicator_code'] }} · {{ $firstRecap['indicator_name'] }}</h3>
+        <div class="space-y-2">
+          @foreach($indicatorRecap as $recap)
+          <div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-200 p-3">
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-primary-700">{{ $recap['output_code'] }}</p>
+              <p class="text-sm font-semibold text-ink-900">{{ $recap['output_name'] }}</p>
+              <p class="mt-0.5 text-xs text-ink-500">PIC: {{ $recap['pic_name'] ?? '-' }}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              @foreach($recap['counts'] as $type => $count)
+              <span class="rounded-full border px-2 py-0.5 text-xs tabular-nums {{ $count > 0 ? 'border-primary-200 bg-primary-50 font-semibold text-primary-700' : 'border-border-200 text-ink-400' }}">
+                {{\App\Domain\Performance\Support\PerformanceOutputEntryType::shortLabel($type)}} {{ $count }}
+              </span>
+              @endforeach
+            </div>
+            <button type="button" wire:click="openRecapRo({{ $recap['period_output_id'] }})" class="rounded-md bg-primary-50 px-2.5 py-1.5 text-xs font-medium text-primary-700 hover:bg-primary-100">Buka RO</button>
+          </div>
+          @endforeach
+        </div>
+      </div>
+      @empty
+      <p class="rounded-lg border border-dashed border-border-300 bg-surface-50 p-6 text-center text-sm text-ink-500">Belum ada isian pada filter yang dipilih.</p>
+      @endforelse
+    </div>
+  </section>
+
+  @script
+  <script>
+    $wire.on('scroll-to-performance-output', ({ id }) => {
+      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    });
+  </script>
+  @endscript
 
   @if($showRoForm)
   <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900/40 backdrop-blur-sm" wire:click.self="closeRoForm">

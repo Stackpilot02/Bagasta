@@ -227,8 +227,65 @@ class PerformanceIndex extends Component
             return collect();
         }
 
-        return PerformancePeriodOutput::query()
+        return $this->outputsQuery()
             ->with(['period.teamLeader', 'output.indicator.strategicTarget', 'pic', 'entries.evidences.file'])
+            ->whereHas('output', fn ($output) => $output->where('performance_indicator_id', $this->performanceIndicatorId))
+            ->orderBy('sort_order')->orderBy('id')->get();
+    }
+
+    /**
+     * Rekap satu baris per RO yang sudah punya isian, tanpa perlu memilih IKU.
+     */
+    public function getFilledOutputRecapProperty(): array
+    {
+        $types = array_keys(PerformanceOutputEntryType::labels());
+
+        return $this->outputsQuery()
+            ->with(['output.indicator.strategicTarget', 'pic', 'entries'])
+            ->when($this->performanceIndicatorId, fn ($query) => $query->whereHas('output', fn ($output) => $output->where('performance_indicator_id', $this->performanceIndicatorId)))
+            ->orderBy('sort_order')->orderBy('id')->get()
+            ->filter(fn (PerformancePeriodOutput $periodOutput) => $periodOutput->entries->isNotEmpty())
+            ->map(function (PerformancePeriodOutput $periodOutput) use ($types): array {
+                $counts = array_fill_keys($types, 0);
+                foreach ($periodOutput->entries as $entry) {
+                    $counts[$entry->type] = ($counts[$entry->type] ?? 0) + 1;
+                }
+
+                return [
+                    'period_output_id' => $periodOutput->id,
+                    'target_id' => $periodOutput->output->indicator->strategic_target_id,
+                    'indicator_id' => $periodOutput->output->performance_indicator_id,
+                    'indicator_code' => $periodOutput->output->indicator->code,
+                    'indicator_name' => $periodOutput->output->indicator->name,
+                    'output_code' => $periodOutput->output->code,
+                    'output_name' => $periodOutput->output->name,
+                    'pic_name' => $periodOutput->pic?->name,
+                    'counts' => $counts,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Buka kartu RO dari rekap: setel filter Sasaran + IKU lalu minta browser menggulir.
+     */
+    public function openRecapRo(int $periodOutputId): void
+    {
+        $periodOutput = $this->findAccessiblePeriodOutput($periodOutputId);
+
+        $this->strategicTargetId = $periodOutput->output->indicator->strategic_target_id;
+        $this->performanceIndicatorId = $periodOutput->output->performance_indicator_id;
+
+        $this->dispatch('scroll-to-performance-output', id: 'performance-output-'.$periodOutput->id);
+    }
+
+    /**
+     * Query dasar RO periode yang menghormati filter dan aturan akses.
+     */
+    private function outputsQuery()
+    {
+        return PerformancePeriodOutput::query()
             ->whereHas('period', function ($query) {
                 $query->where('year', $this->year)->where('quarter', $this->quarter);
 
@@ -250,9 +307,7 @@ class PerformanceIndex extends Component
                     }
                 });
             })
-            ->when($this->strategicTargetId, fn ($query) => $query->whereHas('output.indicator', fn ($indicator) => $indicator->where('strategic_target_id', $this->strategicTargetId)))
-            ->whereHas('output', fn ($output) => $output->where('performance_indicator_id', $this->performanceIndicatorId))
-            ->orderBy('sort_order')->orderBy('id')->get();
+            ->when($this->strategicTargetId, fn ($query) => $query->whereHas('output.indicator', fn ($indicator) => $indicator->where('strategic_target_id', $this->strategicTargetId)));
     }
 
     public function openRoForm(): void

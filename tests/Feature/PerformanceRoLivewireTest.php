@@ -361,6 +361,76 @@ class PerformanceRoLivewireTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_rekap_isian_hanya_memuat_ro_yang_sudah_diisi_dan_bisa_membuka_ro(): void
+    {
+        $this->actingAs($this->user);
+
+        $period = PerformancePeriod::create([
+            'year' => 2026,
+            'quarter' => 4,
+            'team_leader_id' => $this->leader->id,
+            'team_id' => $this->leader->team_id,
+        ]);
+        $filled = PerformancePeriodOutput::create([
+            'performance_period_id' => $period->id,
+            'performance_output_id' => $this->output->id,
+            'pic_id' => $this->leader->id,
+        ]);
+        $emptyOutput = PerformanceOutput::create([
+            'performance_indicator_id' => $this->output->performance_indicator_id,
+            'code' => 'RO-02',
+            'name' => 'Rincian Output Kosong',
+            'is_active' => true,
+        ]);
+        PerformancePeriodOutput::create([
+            'performance_period_id' => $period->id,
+            'performance_output_id' => $emptyOutput->id,
+            'pic_id' => $this->leader->id,
+        ]);
+
+        foreach (['satu', 'dua', 'tiga'] as $content) {
+            app(SavePerformanceOutputEntryAction::class)->execute(
+                $filled,
+                PerformanceOutputEntry::TYPE_ACTIVITY,
+                'Kegiatan '.$content,
+                [],
+                $this->user->id,
+            );
+        }
+        app(SavePerformanceOutputEntryAction::class)->execute(
+            $filled,
+            PerformanceOutputEntry::TYPE_OBSTACLE,
+            'Kendala satu',
+            [],
+            $this->user->id,
+        );
+
+        $component = Livewire::test(PerformanceIndex::class)
+            ->set('year', 2026)
+            ->set('quarter', 4);
+
+        $recap = $component->instance()->filledOutputRecap;
+
+        $this->assertCount(1, $recap);
+        $this->assertSame($filled->id, $recap[0]['period_output_id']);
+        $this->assertSame(3, $recap[0]['counts'][PerformanceOutputEntry::TYPE_ACTIVITY]);
+        $this->assertSame(1, $recap[0]['counts'][PerformanceOutputEntry::TYPE_OBSTACLE]);
+        $this->assertSame(0, $recap[0]['counts'][PerformanceOutputEntry::TYPE_SOLUTION]);
+        $this->assertSame(0, $recap[0]['counts'][PerformanceOutputEntry::TYPE_FOLLOW_UP]);
+
+        $component->set('strategicTargetId', $this->output->indicator->strategic_target_id)
+            ->set('performanceIndicatorId', $this->output->performance_indicator_id)
+            ->assertSee('Rekap Isian Terisi')
+            ->assertSee('Buka RO')
+            ->assertSee('Kegiatan 3')
+            ->assertSee('Kendala 1')
+            ->assertSee('RTL TW Lalu 0')
+            ->call('openRecapRo', $filled->id)
+            ->assertSet('strategicTargetId', $this->output->indicator->strategic_target_id)
+            ->assertSet('performanceIndicatorId', $this->output->performance_indicator_id)
+            ->assertDispatched('scroll-to-performance-output', id: 'performance-output-'.$filled->id);
+    }
+
     public function test_ro_page_has_one_workflow_without_legacy_actions_or_zip(): void
     {
         $this->actingAs($this->user);
