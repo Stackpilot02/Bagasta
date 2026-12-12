@@ -223,6 +223,17 @@ Untuk bukti dukung:
 - file PDF/Word/Excel dicantumkan sebagai daftar lampiran;
 - sistem juga menyediakan paket ZIP berisi Word + seluruh bukti dukung.
 
+#### Ketentuan hasil rapat Kinerja (Desember 2026)
+- Struktur pengisian mengikuti hierarki **Sasaran Strategis → IKU → Rincian Output (RO)**.
+- Satu IKU dapat memiliki satu atau beberapa RO; satu RO dapat memiliki beberapa baris kegiatan.
+- Setiap RO memiliki daftar baris terpisah untuk kegiatan, kendala, solusi, tindak lanjut, dan rencana tindak lanjut triwulan sebelumnya.
+- Setiap baris mendukung tambah, edit, lihat, hapus, pengurutan, dan unggah bukti gambar.
+- Rencana tindak lanjut triwulan sebelumnya diisi manual pada pengisian Triwulan IV saat ini. Penyalinan otomatis dari triwulan sebelumnya belum diterapkan.
+- Setiap RO memiliki tepat satu PIC yang dipilih dari data pegawai dan satu tanggal batas waktu rencana tindak lanjut.
+- Ekspor dilakukan per **RO dan jenis isian**. Beberapa baris kegiatan dalam satu RO menjadi satu file Word; aturan yang sama berlaku untuk kendala, solusi, tindak lanjut, dan rencana tindak lanjut triwulan sebelumnya.
+- Paket ZIP, bila digunakan, hanya berisi Word dan bukti dukung untuk RO serta jenis isian yang sedang diekspor.
+- Ketentuan baru ini memperbarui aturan ekspor umum dan aturan PIC pada bagian sebelumnya untuk alur Kinerja berbasis RO.
+
 ---
 
 ### 5.5 BMN
