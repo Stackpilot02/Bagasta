@@ -4,12 +4,37 @@ namespace Tests\Feature;
 
 use App\Domain\Innovation\Models\Innovation;
 use App\Domain\Innovation\Support\InnovationCatalog;
+use App\Livewire\Portal\Generator\InnovationIndex;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Spatie\Permission\Models\Permission;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class InnovationCatalogTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected User $user;
+
+    protected User $manager;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+        Permission::findOrCreate('generator.use', 'web');
+        Permission::findOrCreate('generator.manage', 'web');
+
+        $this->user = User::factory()->create(['username' => 'pegawai_inovasi']);
+        $this->user->givePermissionTo('generator.use');
+
+        $this->manager = User::factory()->create(['username' => 'pengelola_inovasi']);
+        $this->manager->givePermissionTo(['generator.use', 'generator.manage']);
+    }
 
     public function test_kartu_inovasi_dapat_disimpan_dengan_kategori_yang_valid(): void
     {
@@ -76,5 +101,101 @@ class InnovationCatalogTest extends TestCase
             $this->assertNotSame('', trim($classes['bar']));
             $this->assertNotSame('', trim($classes['icon']));
         }
+    }
+
+    public function test_pengguna_hanya_melihat_kartu_aktif_dari_tab_yang_dipilih(): void
+    {
+        Innovation::create($this->innovationData('Aktif Internal', 'internal'));
+        Innovation::create($this->innovationData('Nonaktif Internal', 'internal', ['is_active' => false]));
+        Innovation::create($this->innovationData('Aktif Pusat', 'pusat'));
+
+        Livewire::actingAs($this->user)
+            ->test(InnovationIndex::class)
+            ->assertSee('Aktif Internal')
+            ->assertDontSee('Nonaktif Internal')
+            ->assertDontSee('Aktif Pusat')
+            ->set('activeTab', 'pusat')
+            ->assertSee('Aktif Pusat')
+            ->assertDontSee('Aktif Internal');
+    }
+
+    public function test_pengguna_tanpa_izin_tidak_dapat_membuka_katalog(): void
+    {
+        $guest = User::factory()->create(['username' => 'tanpa_izin']);
+
+        Livewire::actingAs($guest)->test(InnovationIndex::class)->assertForbidden();
+    }
+
+    public function test_pengguna_biasa_tidak_dapat_menjalankan_crud(): void
+    {
+        $innovation = Innovation::create($this->innovationData('Kartu Aman', 'internal'));
+
+        Livewire::actingAs($this->user)
+            ->test(InnovationIndex::class)
+            ->call('openCreate')
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('innovations', ['id' => $innovation->id, 'title' => 'Kartu Aman']);
+    }
+
+    public function test_pengelola_dapat_membuat_mengubah_menonaktifkan_dan_menghapus_kartu(): void
+    {
+        $component = Livewire::actingAs($this->manager)->test(InnovationIndex::class);
+
+        $component->call('openCreate')
+            ->set('formCategory', 'external')
+            ->set('formTitle', 'Portal Eksternal')
+            ->set('formDescription', 'Akses portal eksternal.')
+            ->set('formUrl', 'https://example.go.id/portal')
+            ->set('formIcon', 'globe-alt')
+            ->set('formAccent', 'green')
+            ->set('formSortOrder', 3)
+            ->call('saveInnovation')
+            ->assertHasNoErrors();
+
+        $innovation = Innovation::where('title', 'Portal Eksternal')->firstOrFail();
+
+        $component->call('openEdit', $innovation->id)
+            ->set('formTitle', 'Portal Eksternal Revisi')
+            ->call('saveInnovation')
+            ->call('toggleActive', $innovation->id);
+
+        $this->assertDatabaseHas('innovations', [
+            'id' => $innovation->id,
+            'title' => 'Portal Eksternal Revisi',
+            'is_active' => false,
+        ]);
+
+        $component->call('deleteInnovation', $innovation->id);
+
+        $this->assertDatabaseMissing('innovations', ['id' => $innovation->id]);
+    }
+
+    public function test_data_kartu_dengan_nilai_tidak_valid_ditolak(): void
+    {
+        Livewire::actingAs($this->manager)
+            ->test(InnovationIndex::class)
+            ->call('openCreate')
+            ->set('formCategory', 'luar')
+            ->set('formTitle', '')
+            ->set('formUrl', 'javascript:alert(1)')
+            ->set('formIcon', 'ikon-tidak-dikenal')
+            ->set('formAccent', 'warna-tidak-dikenal')
+            ->call('saveInnovation')
+            ->assertHasErrors(['formCategory', 'formTitle', 'formUrl', 'formIcon', 'formAccent']);
+    }
+
+    private function innovationData(string $title, string $category, array $overrides = []): array
+    {
+        return array_merge([
+            'category' => $category,
+            'title' => $title,
+            'description' => 'Deskripsi singkat.',
+            'url' => 'https://example.go.id/inovasi',
+            'icon' => 'rocket-launch',
+            'accent' => 'blue',
+            'sort_order' => 0,
+            'is_active' => true,
+        ], $overrides);
     }
 }
