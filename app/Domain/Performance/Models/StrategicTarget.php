@@ -24,4 +24,15 @@ class StrategicTarget extends Model
     {
         return $this->hasMany(PerformanceIndicator::class);
     }
+
+    /**
+     * Kode sasaran ditampilkan seperti di Excel (tanpa awalan "SS-").
+     * Data lama yang sudah terlanjur memakai awalan tetap terbaca.
+     */
+    public function getDisplayCodeAttribute(): string
+    {
+        $code = trim((string) $this->code);
+
+        return preg_replace('/^SS[-\s]*/i', '', $code) ?: $code;
+    }
 }
