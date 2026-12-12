@@ -164,7 +164,7 @@
         <ul class="space-y-1 text-sm font-medium">
           @can('generator.use')
           <li>
-            <a href="{{ route('generator.overtime') }}" class="group flex items-center gap-3 rounded-xl px-3 py-2 transition-all duration-150 {{ request()->routeIs('generator.*') ? 'bg-bps-orange-50 font-semibold text-bps-orange-700 ring-1 ring-bps-orange-500/20' : 'text-ink-600 hover:bg-bps-orange-50/60 hover:text-bps-orange-700' }}">
+            <a href="{{ route('generator.index') }}" class="group flex items-center gap-3 rounded-xl px-3 py-2 transition-all duration-150 {{ request()->routeIs('generator.*') ? 'bg-bps-orange-50 font-semibold text-bps-orange-700 ring-1 ring-bps-orange-500/20' : 'text-ink-600 hover:bg-bps-orange-50/60 hover:text-bps-orange-700' }}">
               <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg {{ request()->routeIs('generator.*') ? 'bg-bps-orange-600 text-white' : 'bg-bps-orange-50 text-bps-orange-600 group-hover:bg-bps-orange-100' }}">
                 <x-heroicon-o-document-duplicate class="h-4 w-4 shrink-0" />
               </span>

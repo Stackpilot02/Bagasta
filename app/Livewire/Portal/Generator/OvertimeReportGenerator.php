@@ -129,6 +129,6 @@ class OvertimeReportGenerator extends Component
     {
         abort_unless(auth()->user()->can('generator.use'), 403);
 
-        return view('livewire.portal.generator.overtime-report-generator')->layout('components.layouts.portal', ['title' => 'BAGASTA Generator']);
+        return view('livewire.portal.generator.overtime-report-generator')->layout('components.layouts.portal', ['title' => 'Generator Lembur']);
     }
 }

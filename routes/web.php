@@ -15,6 +15,7 @@ use App\Livewire\Portal\Documentation\DocumentationIndex;
 use App\Livewire\Portal\DocumentCenter\DocumentCenterIndex;
 use App\Livewire\Portal\Employee\EmployeeDirectory;
 use App\Livewire\Portal\Finance\FinanceDashboard;
+use App\Livewire\Portal\Generator\InnovationIndex;
 use App\Livewire\Portal\Generator\OvertimeReportGenerator;
 use App\Livewire\Portal\Helpdesk\HelpdeskIndex;
 use App\Livewire\Portal\Performance\PerformanceIndex;
@@ -49,6 +50,7 @@ Route::middleware('auth')->group(function () {
     Route::get('dokumentasi', DocumentationIndex::class)->name('documentation.index');
     Route::get('pusat-dokumen', DocumentCenterIndex::class)->name('document-center.index');
     Route::get('pusat-dokumen/{template}/download', [FileDownloadController::class, 'documentTemplate'])->name('document-center.download');
+    Route::get('generator', InnovationIndex::class)->name('generator.index');
     Route::get('generator/lembur', OvertimeReportGenerator::class)->name('generator.overtime');
     Route::get('search', GlobalSearch::class)->name('search.global');
     Route::get('audit-log', AuditLogIndex::class)->name('audit-log.index');

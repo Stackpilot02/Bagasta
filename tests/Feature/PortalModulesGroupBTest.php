@@ -42,6 +42,7 @@ class PortalModulesGroupBTest extends TestCase
             'helpdesk.index',
             'documentation.index',
             'document-center.index',
+            'generator.index',
             'generator.overtime',
             'search.global',
             'audit-log.index',
@@ -71,7 +72,21 @@ class PortalModulesGroupBTest extends TestCase
         $user = User::factory()->create(['username' => 'generator_user']);
         $user->givePermissionTo('generator.use');
 
-        $this->actingAs($user)->get(route('generator.overtime'))->assertOk();
+        $this->actingAs($user)->get(route('generator.overtime'))->assertOk()->assertSee('Generator Lembur');
+    }
+
+    public function test_authorized_user_can_access_generator_catalog(): void
+    {
+        $user = User::factory()->create(['username' => 'katalog_user']);
+        $user->givePermissionTo('generator.use');
+
+        $this->actingAs($user)
+            ->get(route('generator.index'))
+            ->assertOk()
+            ->assertSee('Inovasi Internal')
+            ->assertSee('Generator Lembur')
+            ->assertSee(route('generator.overtime'), false)
+            ->assertSee(route('generator.index'), false);
     }
 
     public function test_authorized_user_can_access_search(): void
