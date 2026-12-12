@@ -34,7 +34,7 @@ class OvertimeReportGenerator extends Component
 
     public function mount(): void
     {
-        Gate::allowIf(auth()->user()->can('generator.use'));
+        Gate::allowIf(auth()->user()->canAny(['generator.use', 'generator.manage']));
 
         $this->employeeId = auth()->user()->employee_id;
     }
@@ -69,7 +69,7 @@ class OvertimeReportGenerator extends Component
 
     public function generate(DocumentGeneratorService $generator)
     {
-        abort_unless(auth()->user()->can('generator.use'), 403, 'Akses ditolak.');
+        abort_unless(auth()->user()->canAny(['generator.use', 'generator.manage']), 403, 'Akses ditolak.');
 
         $rules = [
             'documentType' => 'required|in:'.implode(',', array_keys(DocumentGeneratorService::TYPES)),
@@ -127,7 +127,7 @@ class OvertimeReportGenerator extends Component
 
     public function render()
     {
-        abort_unless(auth()->user()->can('generator.use'), 403);
+        abort_unless(auth()->user()->canAny(['generator.use', 'generator.manage']), 403);
 
         return view('livewire.portal.generator.overtime-report-generator')->layout('components.layouts.portal', ['title' => 'Generator Lembur']);
     }

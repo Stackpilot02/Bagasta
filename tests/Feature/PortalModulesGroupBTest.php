@@ -89,6 +89,21 @@ class PortalModulesGroupBTest extends TestCase
             ->assertSee(route('generator.index'), false);
     }
 
+    public function test_pengelola_tanpa_generator_use_tetap_dapat_membuka_katalog_dan_form_lembur(): void
+    {
+        Permission::findOrCreate('generator.manage', 'web');
+
+        $manager = User::factory()->create(['username' => 'pengelola_saja']);
+        $manager->givePermissionTo('generator.manage');
+
+        $this->actingAs($manager)
+            ->get(route('generator.index'))
+            ->assertOk()
+            ->assertSee(route('generator.index'), false);
+
+        $this->actingAs($manager)->get(route('generator.overtime'))->assertOk();
+    }
+
     public function test_authorized_user_can_access_search(): void
     {
         $user = User::factory()->create(['username' => 'search_user']);
