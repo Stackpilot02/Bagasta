@@ -10,7 +10,9 @@ return new class extends Migration
     {
         Schema::create('performance_output_entry_evidences', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('performance_output_entry_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('performance_output_entry_id')
+                ->constrained(indexName: 'perf_output_evidences_entry_foreign')
+                ->cascadeOnDelete();
             $table->foreignId('file_id')->nullable()->constrained()->nullOnDelete();
             $table->text('external_url')->nullable();
             $table->string('title', 255)->nullable();
