@@ -6,6 +6,7 @@ use App\Domain\Employee\Models\Employee;
 use App\Domain\Performance\Actions\ImportPerformanceWorkbookAction;
 use App\Domain\Performance\Models\PerformanceOutput;
 use App\Domain\Performance\Models\PerformanceOutputEntry;
+use App\Domain\Performance\Models\PerformancePeriod;
 use App\Domain\Performance\Models\PerformancePeriodOutput;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -117,7 +118,7 @@ class PerformanceWorkbookImportTest extends TestCase
         $this->assertNull($unmatched->pic_id);
 
         $fourthQuarter = $this->periodOutput('2905 BMA 004', 4);
-        $this->assertEntry($fourthQuarter, PerformanceOutputEntry::TYPE_PREVIOUS_QUARTER_FOLLOW_UP, "1. RTL TW III");
+        $this->assertEntry($fourthQuarter, PerformanceOutputEntry::TYPE_PREVIOUS_QUARTER_FOLLOW_UP, '1. RTL TW III');
         $this->assertEntry($fourthQuarter, PerformanceOutputEntry::TYPE_ACTIVITY, 'Aktivitas TW IV');
     }
 
@@ -210,19 +211,195 @@ class PerformanceWorkbookImportTest extends TestCase
             $output = PerformanceOutput::where('code', '2902 BMA 006')->firstOrFail();
             $this->assertSame('Sensus Ekonomi', $output->name);
 
+            $activity = $this->periodOutput('2902 BMA 006', 3)
+                ->entries()
+                ->where('type', PerformanceOutputEntry::TYPE_ACTIVITY)
+                ->value('content');
+
+            $this->assertStringContainsString('1. Kegiatan X', $activity);
+            $this->assertStringNotContainsString('2900 BMA 005', $activity);
+
+            // Kode tanpa penanda RO yang diikuti nama tetap dianggap header.
+            $metodologi = PerformanceOutput::where('code', '2900 BMA 005')->firstOrFail();
+            $this->assertSame('Dokumen Metodologi', $metodologi->name);
+
+            $metodologiActivity = $this->periodOutput('2900 BMA 005', 3)
+                ->entries()
+                ->where('type', PerformanceOutputEntry::TYPE_ACTIVITY)
+                ->value('content');
+
+            $this->assertSame('1. Kegiatan Y', $metodologiActivity);
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_variant_ro_code_with_same_name_is_merged(): void
+    {
+        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'kinerja-variant-'.uniqid().'.xlsx';
+
+        PerformanceWorkbookFixture::write($path, [
+            'TW III 2026' => [
+                10 => [
+                    'A' => '1.2.1.1',
+                    'B' => 'Sasaran A',
+                    'C' => 'IKU A',
+                    'D' => "RO : 2909 BMA 005. Peternakan\n1. RTL TW II",
+                    'E' => "RO : 2909 BMA 005. Peternakan\nAktivitas\nRO : 8130. BMA 005. Peternakan\nAktivitas varian",
+                    'F' => "RO : 2909 BMA 005. Peternakan\nKendala",
+                    'I' => 'Budi Santoso, SE',
+                    'J' => 46387,
+                ],
+            ],
+        ]);
+
+        try {
+            app(ImportPerformanceWorkbookAction::class)
+                ->execute($path, 2026, [3], $this->budi->id);
+
+            $this->assertDatabaseMissing('performance_outputs', ['code' => '8130 BMA 005']);
+            $this->assertSame(1, PerformanceOutput::where('name', 'Peternakan')->count());
+
+            $periodOutput = $this->periodOutput('2909 BMA 005', 3);
+            $this->assertEntry($periodOutput, PerformanceOutputEntry::TYPE_ACTIVITY, 'Aktivitas varian');
+            $this->assertEntry($periodOutput, PerformanceOutputEntry::TYPE_PREVIOUS_QUARTER_FOLLOW_UP, '1. RTL TW II');
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_code_label_line_is_not_saved_as_entry(): void
+    {
+        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'kinerja-label-'.uniqid().'.xlsx';
+
+        PerformanceWorkbookFixture::write($path, [
+            'TW III 2026' => [
+                10 => [
+                    'A' => '1.3.1.1',
+                    'B' => 'Sasaran A',
+                    'C' => 'IKU A',
+                    'D' => 'Rincian Output : 2902 BMA 006. Sensus Ekonomi',
+                    'E' => "2902.FAN.ZZ1 Pemenuhan Prioritas Direktif Presiden\n1. Kegiatan Sensus",
+                    'F' => '2902.FAN.ZZ1 Pemenuhan Prioritas Direktif Presiden',
+                    'I' => 'Budi Santoso, SE',
+                    'J' => 46387,
+                ],
+            ],
+        ]);
+
+        try {
+            app(ImportPerformanceWorkbookAction::class)
+                ->execute($path, 2026, [3], $this->budi->id);
+
             $periodOutput = $this->periodOutput('2902 BMA 006', 3);
             $activity = $periodOutput->entries()
                 ->where('type', PerformanceOutputEntry::TYPE_ACTIVITY)
                 ->value('content');
 
-            $this->assertStringContainsString('1. Kegiatan X', $activity);
-            $this->assertStringContainsString('2900 BMA 005. Dokumen Metodologi', $activity);
-
-            // Kode tanpa penanda RO bukan header baru.
-            $this->assertDatabaseMissing('performance_outputs', ['code' => '2900 BMA 005']);
+            $this->assertSame('1. Kegiatan Sensus', $activity);
+            $this->assertNull(
+                $periodOutput->entries()->where('type', PerformanceOutputEntry::TYPE_OBSTACLE)->value('content'),
+            );
+            $this->assertDatabaseMissing('performance_outputs', ['code' => '2902 FAN ZZ1']);
         } finally {
             @unlink($path);
         }
+    }
+
+    public function test_row_header_is_used_when_cell_has_no_header(): void
+    {
+        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'kinerja-rowheader-'.uniqid().'.xlsx';
+
+        PerformanceWorkbookFixture::write($path, [
+            'TW III 2026' => [
+                10 => [
+                    'A' => '2.7.1.1',
+                    'B' => 'Sasaran A',
+                    'C' => 'IKU A',
+                    'D' => "Indeks Pelayanan Publik\nRO : 2901 CAN 004. Layanan TIK",
+                    'E' => 'RO : 2897 BMA 004. Diseminasi',
+                    'F' => "Indeks Pelayanan Publik\nRO : 2901 CAN 004. Layanan TIK",
+                    'I' => 'Budi Santoso, SE',
+                    'J' => 46387,
+                ],
+            ],
+        ]);
+
+        try {
+            app(ImportPerformanceWorkbookAction::class)
+                ->execute($path, 2026, [3], $this->budi->id);
+
+            $layanan = $this->periodOutput('2901 CAN 004', 3);
+            $this->assertEntry($layanan, PerformanceOutputEntry::TYPE_OBSTACLE, 'Indeks Pelayanan Publik');
+
+            $diseminasi = $this->periodOutput('2897 BMA 004', 3);
+            $this->assertNull(
+                $diseminasi->entries()->where('type', PerformanceOutputEntry::TYPE_OBSTACLE)->value('content'),
+            );
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_same_name_ro_is_merged_across_quarters(): void
+    {
+        $path = sys_get_temp_dir().DIRECTORY_SEPARATOR.'kinerja-crossquarter-'.uniqid().'.xlsx';
+
+        PerformanceWorkbookFixture::write($path, [
+            'TW III 2026' => [
+                10 => [
+                    'A' => '1.3.1.1',
+                    'B' => 'Sasaran A',
+                    'C' => 'IKU A',
+                    'D' => "2900 BMA 005. Dokumen Metodologi\n1. RTL TW II",
+                    'E' => '1. Kegiatan TW III',
+                    'I' => 'Budi Santoso, SE',
+                    'J' => 46387,
+                ],
+            ],
+            'TW IV 2026' => [
+                10 => [
+                    'A' => '1.3.1.1',
+                    'B' => 'Sasaran A',
+                    'C' => 'IKU A',
+                    'D' => "2903 BMA 005. Dokumen Metodologi\n1. RTL TW III",
+                    'E' => 'Kegiatan TW IV',
+                    'I' => 'Budi Santoso, SE',
+                    'J' => 46387,
+                ],
+            ],
+        ]);
+
+        try {
+            app(ImportPerformanceWorkbookAction::class)
+                ->execute($path, 2026, [3, 4], $this->budi->id);
+
+            $this->assertSame(1, PerformanceOutput::where('name', 'Dokumen Metodologi')->count());
+            $this->assertDatabaseMissing('performance_outputs', ['code' => '2903 BMA 005']);
+
+            $this->assertEntry($this->periodOutput('2900 BMA 005', 3), PerformanceOutputEntry::TYPE_ACTIVITY, '1. Kegiatan TW III');
+            $this->assertEntry($this->periodOutput('2900 BMA 005', 4), PerformanceOutputEntry::TYPE_ACTIVITY, 'Kegiatan TW IV');
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    public function test_reimport_keeps_existing_period_team_leader(): void
+    {
+        PerformancePeriod::create([
+            'year' => 2026,
+            'quarter' => 3,
+            'team_leader_id' => $this->siti->id,
+        ]);
+
+        app(ImportPerformanceWorkbookAction::class)
+            ->execute($this->path, 2026, [3, 4], $this->budi->id);
+
+        $this->assertSame(2, PerformancePeriod::where('year', 2026)->count());
+        $this->assertSame(
+            $this->siti->id,
+            PerformancePeriod::where('year', 2026)->where('quarter', 3)->value('team_leader_id'),
+        );
     }
 
     private function periodOutput(string $code, int $quarter): PerformancePeriodOutput

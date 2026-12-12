@@ -238,6 +238,11 @@ Untuk bukti dukung:
 - Halaman admin **Kinerja → Periode Kinerja** dipakai untuk menentukan tahun, triwulan, Ketua Tim, dan tim. Ketua Tim diisi manual oleh pengguna; impor hanya memakai akun admin sebagai placeholder.
 - Impor data Excel dijalankan dengan `php artisan kinerja:import-ro {file} --year=2026 --quarters=3,4 --team-leader=1`. Opsi `--dry-run` menampilkan ringkasan tanpa menyimpan; `--force` mengganti isian RO yang sudah ada.
 - Impor membaca master Sasaran Strategis/IKU/RO dari lembar TW III serta isian TW III dan TW IV yang sudah tersedia. Isian sejenis dari satu RO digabung menjadi satu baris per jenis agar mudah diedit.
+- Baris kode RO tanpa penanda `RO`/`Rincian Output` (mis. `2903 BMA 005. Dokumen ...`) tetap dibaca sebagai header RO, bukan isi lanjutan.
+- Kode RO yang berbeda tetapi bernama sama pada IKU yang sama digabung menjadi satu RO (mis. `2909` dan `8130 BMA 005`) agar tidak tercatat ganda antar triwulan.
+- Baris kode kegiatan non-RO (mis. `2902.FAN.ZZ1`) tidak disimpan sebagai isian.
+- Bila sebuah sel tidak memuat header RO tetapi baris yang sama memuat header, isian mengikuti header pada baris tersebut.
+- Impor ulang tidak membuat periode baru bila tahun dan triwulan sudah ada; Ketua Tim yang sudah diatur melalui halaman admin dipertahankan.
 - PIC pada RO dapat membuka dan mengisi RO yang ditugaskan kepadanya meskipun periode tersebut milik Ketua Tim lain.
 
 ---

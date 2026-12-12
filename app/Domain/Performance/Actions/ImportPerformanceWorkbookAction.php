@@ -12,6 +12,7 @@ use App\Domain\Performance\Models\StrategicTarget;
 use App\Domain\Performance\Support\PerformanceOutputEntryType;
 use App\Domain\Performance\Support\PerformanceWorkbookReader;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Throwable;
@@ -106,6 +107,7 @@ class ImportPerformanceWorkbookAction
             $quarterPlan = $this->parseQuarter($rows, $year, $quarter, $employees, $employeesByName);
 
             $this->mergePlan($plan, $quarterPlan);
+            $this->mergeOutputsByName($plan);
 
             $perQuarter[$quarter] = [
                 'sheet' => $sheetName,
@@ -126,7 +128,7 @@ class ImportPerformanceWorkbookAction
 
     /**
      * @param  array<int, array<string, string>>  $rows
-     * @param  \Illuminate\Support\Collection<int, Employee>  $employees
+     * @param  Collection<int, Employee>  $employees
      * @param  array<string, Employee>  $employeesByName
      * @return array<string, mixed>
      */
@@ -236,7 +238,10 @@ class ImportPerformanceWorkbookAction
                             return;
                         }
 
-                        $code = $currentRo[$column] ?? $lastCode ?? $rowHeaderCode;
+                        // Utamakan header pada baris yang sama agar isian tidak
+                        // menempel pada RO lama ketika sel hanya memuat header
+                        // di kolom lain (mis. kolom aktivitas).
+                        $code = $currentRo[$column] ?? $rowHeaderCode ?? $lastCode;
 
                         if ($code === null) {
                             $plan['warnings'][] = "Baris {$rowNumber} kolom {$column} tidak memiliki RO dan dilewati.";
@@ -263,7 +268,6 @@ class ImportPerformanceWorkbookAction
                                 $ikuCode,
                                 $header['code'],
                                 $header['name'],
-                                $column !== 'D',
                             );
 
                             $currentRo[$column] = $code;
@@ -283,13 +287,18 @@ class ImportPerformanceWorkbookAction
                             continue;
                         }
 
+                        // Baris kode kegiatan non-RO (mis. "2902.FAN.ZZ1")
+                        // bukan isian, jadi tidak disimpan sebagai konten.
+                        if ($this->isCodeLabelLine($trimmed)) {
+                            continue;
+                        }
+
                         if ($pendingName[$column] !== null) {
                             $code = $this->resolveOutputCode(
                                 $plan,
                                 $ikuCode,
                                 $pendingName[$column],
                                 $trimmed,
-                                $column !== 'D',
                             );
 
                             $this->ensureOutput($plan, $outputSort, $ikuCode, $code, $trimmed);
@@ -408,20 +417,47 @@ class ImportPerformanceWorkbookAction
             return null;
         }
 
-        // Hanya baris berawalan penanda RO yang dianggap sebagai header.
-        // Baris kode tanpa penanda (mis. 2900 BMA 005) adalah isi lanjutan.
-        $pattern = '/^(?i:rincian\s*ou(?:tput|put)?|ro)\s*[:.\-]?\s*'
-            .'(\d{4})\s*[.\s]\s*(BMA|UBB|QDB|CAN)\s*[.\s]\s*(\d{3})(?![A-Z0-9])'
-            .'\s*[.:\-]*\s*(.*)$/u';
+        $codePattern = '(\d{4})\s*[.\s]\s*(BMA|UBB|QDB|CAN)\s*[.\s]\s*(\d{3})(?![A-Z0-9])';
 
-        if (! preg_match($pattern, $line, $matches)) {
-            return null;
+        // Header dengan penanda RO/Rincian Output.
+        $withMarker = '/^(?i:rincian\s*ou(?:tput|put)?|ro)\s*[:.\-]?\s*'
+            .$codePattern.'\s*[.:\-]*\s*(.*)$/u';
+
+        if (preg_match($withMarker, $line, $matches)) {
+            return [
+                'code' => $this->formatOutputCode($matches),
+                'name' => trim($matches[4]),
+            ];
         }
 
-        return [
-            'code' => strtoupper(trim($matches[1].' '.$matches[2].' '.$matches[3])),
-            'name' => trim($matches[4]),
-        ];
+        // Sebagian sel menulis kode RO tanpa penanda (mis. "2903 BMA 005.
+        // Dokumen ...") dan tetap harus dibaca sebagai header, bukan isian.
+        $withoutMarker = '/^'.$codePattern.'\s*[.:\-]*\s*(.+)$/u';
+
+        if (preg_match($withoutMarker, $line, $matches)) {
+            return [
+                'code' => $this->formatOutputCode($matches),
+                'name' => trim($matches[4]),
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<int, string>  $matches
+     */
+    private function formatOutputCode(array $matches): string
+    {
+        return strtoupper(trim($matches[1].' '.$matches[2].' '.$matches[3]));
+    }
+
+    /**
+     * Kode kegiatan non-RO seperti "2902.FAN.ZZ1" bukan isian.
+     */
+    private function isCodeLabelLine(string $line): bool
+    {
+        return (bool) preg_match('/^\d{4}\s*[.\s]\s*[A-Z]{2,4}\s*[.\s]\s*[A-Z0-9]{2,4}\b/u', $line);
     }
 
     /**
@@ -443,19 +479,18 @@ class ImportPerformanceWorkbookAction
     }
 
     /**
-     * Kode RO pada kolom isian (bukan kolom RTL) kadang berbeda tipis dari
-     * kolom RTL untuk RO yang sama. Bila kodenya belum dikenal, gunakan kode
-     * RO lain dengan nama yang identik pada IKU yang sama.
+     * Kode RO yang berbeda tipis tetapi bernama sama pada IKU yang sama
+     * dianggap satu RO (mis. 2909/8130 BMA 005).
      *
      * @param  array<string, mixed>  $plan
      */
-    private function resolveOutputCode(array $plan, string $ikuCode, string $code, string $name, bool $matchByName): string
+    private function resolveOutputCode(array $plan, string $ikuCode, string $code, string $name): string
     {
         if (isset($plan['outputs'][$ikuCode.'|'.$code])) {
             return $code;
         }
 
-        if (! $matchByName || $name === '') {
+        if ($name === '') {
             return $code;
         }
 
@@ -556,6 +591,104 @@ class ImportPerformanceWorkbookAction
         $plan['entries'] += $quarterPlan['entries'];
         $plan['warnings'] = array_merge($plan['warnings'], $quarterPlan['warnings']);
         $plan['pics'] += $quarterPlan['pics'];
+    }
+
+    /**
+     * Menggabungkan RO berbeda kode tetapi bernama sama pada IKU yang sama,
+     * supaya satu RO tidak tercatat ganda antar triwulan.
+     *
+     * @param  array<string, mixed>  $plan
+     */
+    private function mergeOutputsByName(array &$plan): void
+    {
+        $groups = [];
+
+        foreach ($plan['outputs'] as $key => $output) {
+            if (trim($output['name']) === '') {
+                continue;
+            }
+
+            $nameKey = $output['iku_code'].'|'.$this->normalizeName($output['name']);
+            $groups[$nameKey][] = $key;
+        }
+
+        foreach ($groups as $keys) {
+            if (count($keys) < 2) {
+                continue;
+            }
+
+            $canonicalKey = array_shift($keys);
+            $canonical = $plan['outputs'][$canonicalKey];
+            $canonicalCode = $canonical['code'];
+            $ikuCode = $canonical['iku_code'];
+
+            foreach ($keys as $key) {
+                $removedCode = $plan['outputs'][$key]['code'];
+
+                $this->moveEntriesToCode($plan, $ikuCode, $removedCode, $canonicalCode);
+                $this->movePeriodOutputToCode($plan, $ikuCode, $removedCode, $canonicalCode);
+
+                unset($plan['outputs'][$key]);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
+     */
+    private function moveEntriesToCode(array &$plan, string $ikuCode, string $fromCode, string $toCode): void
+    {
+        foreach (array_keys($plan['entries']) as $key) {
+            [$quarter, $entryIku, $code] = explode('|', (string) $key, 3);
+
+            if ($entryIku !== $ikuCode || $code !== $fromCode) {
+                continue;
+            }
+
+            $targetKey = $quarter.'|'.$ikuCode.'|'.$toCode;
+
+            foreach ($plan['entries'][$key] as $type => $contents) {
+                $plan['entries'][$targetKey][$type] = array_merge(
+                    $plan['entries'][$targetKey][$type] ?? [],
+                    $contents,
+                );
+            }
+
+            unset($plan['entries'][$key]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $plan
+     */
+    private function movePeriodOutputToCode(array &$plan, string $ikuCode, string $fromCode, string $toCode): void
+    {
+        foreach (array_keys($plan['period_outputs']) as $key) {
+            [$quarter, $periodIku, $code] = explode('|', (string) $key, 3);
+
+            if ($periodIku !== $ikuCode || $code !== $fromCode) {
+                continue;
+            }
+
+            $source = $plan['period_outputs'][$key];
+            $targetKey = $quarter.'|'.$ikuCode.'|'.$toCode;
+
+            if (! isset($plan['period_outputs'][$targetKey])) {
+                $source['code'] = $toCode;
+                $plan['period_outputs'][$targetKey] = $source;
+            } else {
+                if ($plan['period_outputs'][$targetKey]['pic_id'] === null && $source['pic_id'] !== null) {
+                    $plan['period_outputs'][$targetKey]['pic_id'] = $source['pic_id'];
+                    $plan['period_outputs'][$targetKey]['pic_name'] = $source['pic_name'];
+                }
+
+                if ($plan['period_outputs'][$targetKey]['follow_up_deadline'] === null && $source['follow_up_deadline'] !== null) {
+                    $plan['period_outputs'][$targetKey]['follow_up_deadline'] = $source['follow_up_deadline'];
+                }
+            }
+
+            unset($plan['period_outputs'][$key]);
+        }
     }
 
     /**
@@ -675,9 +808,11 @@ class ImportPerformanceWorkbookAction
                     [
                         'year' => $year,
                         'quarter' => $quarter,
-                        'team_leader_id' => $leader->id,
                     ],
-                    ['team_id' => $leader->team_id],
+                    [
+                        'team_leader_id' => $leader->id,
+                        'team_id' => $leader->team_id,
+                    ],
                 );
 
                 $values = ['sort_order' => $output->sort_order];
@@ -785,7 +920,7 @@ class ImportPerformanceWorkbookAction
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Employee>  $employees
+     * @param  Collection<int, Employee>  $employees
      * @return array<string, Employee>
      */
     private function employeeMap($employees): array
@@ -800,7 +935,7 @@ class ImportPerformanceWorkbookAction
     }
 
     /**
-     * @param  \Illuminate\Support\Collection<int, Employee>  $employees
+     * @param  Collection<int, Employee>  $employees
      * @param  array<string, Employee>  $employeesByName
      */
     private function matchEmployee(string $name, $employees, array $employeesByName): ?Employee
