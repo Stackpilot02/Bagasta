@@ -257,6 +257,7 @@ Untuk bukti dukung:
 - Data lama `performance_entries` dan action ekspor legacy tidak dihapus; kompatibilitas backend tetap dipertahankan sesuai batasan perubahan.
 - Dideploy ke produksi pada 12 Desember 2026 dan diverifikasi: halaman login 200, `/kinerja` 302 ke login untuk tamu, data produksi utuh (14 Sasaran Strategis, 17 IKU, 157 isian, 58 RO periode).
 - Perbaikan ukuran 12 Desember 2026: lebar bukti gambar dibatasi 300 pt (maksimum selebar area teks) dan tinggi dihitung dari rasio asli gambar, sehingga gambar tidak lagi memenuhi halaman atau gepeng.
+- Aturan Arsip 12 Desember 2026: file transaksi dari Keuangan/Realisasi Anggaran dan Kinerja/Sasaran & Realisasi tidak tampil di Semua Berkas; file dari Folder Dokumen Keuangan dan Kinerja tetap tampil melalui relasi dokumen folder.
 - Perbaikan 12 Desember 2026: bukti gambar disematkan langsung sebagai binary ke DOCX (sebelumnya file sementara dihapus sebelum writer berjalan sehingga Word menampilkan "linked image cannot be displayed"); blok identitas kinerja memakai tabel dua kolom tanpa garis agar label dan nilai rata.
 
 ---

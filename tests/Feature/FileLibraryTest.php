@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Models\ModuleDocument;
+use App\Domain\Shared\Models\ModuleFolder;
 use App\Livewire\Portal\Archive\FileLibrary;
 use App\Models\User;
 use Database\Seeders\RbacSeeder;
@@ -43,14 +45,51 @@ class FileLibraryTest extends TestCase
             ->assertSee('SK Rahasia.pdf');
     }
 
-    public function test_filter_asal_menu_dan_tanggal_bekerja(): void
+    public function test_berkas_realisasi_dan_kinerja_tidak_tampil_di_semua_berkas(): void
     {
-        $this->file('arsip', 'internal', 'Lama.pdf', now()->subDays(10));
-        $this->file('keuangan', 'internal', 'Baru.pdf', now());
+        $this->file('keuangan', 'internal', 'Realisasi Anggaran.xlsx');
+        $this->file('kinerja', 'internal', 'Bukti Kinerja.pdf');
+        $this->file('arsip', 'internal', 'Dokumen Umum.pdf');
 
         Livewire::actingAs($this->user('Pegawai'))
             ->test(FileLibrary::class)
-            ->set('sourceModule', 'keuangan')
+            ->assertSee('Dokumen Umum.pdf')
+            ->assertDontSee('Realisasi Anggaran.xlsx')
+            ->assertDontSee('Bukti Kinerja.pdf');
+    }
+
+    public function test_dokumen_folder_keuangan_dan_kinerja_tetap_tampil_di_semua_berkas(): void
+    {
+        $keuangan = $this->file('keuangan', 'internal', 'Folder Keuangan.xlsx');
+        $kinerja = $this->file('kinerja', 'internal', 'Folder Kinerja.pdf');
+
+        foreach (['keuangan' => $keuangan, 'kinerja' => $kinerja] as $module => $file) {
+            $folder = ModuleFolder::create([
+                'module_key' => $module,
+                'name' => 'Dokumen '.$module,
+                'created_by' => null,
+            ]);
+            ModuleDocument::create([
+                'module_folder_id' => $folder->id,
+                'title' => $file->original_name,
+                'file_id' => $file->id,
+            ]);
+        }
+
+        Livewire::actingAs($this->user('Pegawai'))
+            ->test(FileLibrary::class)
+            ->assertSee('Folder Keuangan.xlsx')
+            ->assertSee('Folder Kinerja.pdf');
+    }
+
+    public function test_filter_asal_menu_dan_tanggal_bekerja(): void
+    {
+        $this->file('arsip', 'internal', 'Lama.pdf', now()->subDays(10));
+        $this->file('persuratan', 'internal', 'Baru.pdf', now());
+
+        Livewire::actingAs($this->user('Pegawai'))
+            ->test(FileLibrary::class)
+            ->set('sourceModule', 'persuratan')
             ->assertSee('Baru.pdf')
             ->assertDontSee('Lama.pdf')
             ->set('sourceModule', '')

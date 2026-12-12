@@ -26,6 +26,9 @@ final class FileSource
         'lainnya' => 'Lainnya',
     ];
 
+    /** Modul yang berkas transaksionalnya tidak masuk daftar Arsip; dokumen folder tetap masuk. */
+    public const ARCHIVE_EXCLUDED = ['keuangan', 'kinerja'];
+
     /** Modul yang berkasnya hanya boleh dilihat Super Admin / Admin Kepegawaian. */
     public const RESTRICTED = ['kepegawaian'];
 
