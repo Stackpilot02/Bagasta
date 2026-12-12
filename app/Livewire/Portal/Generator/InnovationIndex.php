@@ -186,7 +186,7 @@ class InnovationIndex extends Component
 
     private function canManage(): bool
     {
-        return auth()->user()?->hasPermissionTo('generator.manage') ?? false;
+        return auth()->user()?->can('generator.manage') ?? false;
     }
 
     private function ensureCanView(): void
