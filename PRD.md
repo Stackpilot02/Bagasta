@@ -244,6 +244,17 @@ Untuk bukti dukung:
 - Bila sebuah sel tidak memuat header RO tetapi baris yang sama memuat header, isian mengikuti header pada baris tersebut.
 - Impor ulang tidak membuat periode baru bila tahun dan triwulan sudah ada; Ketua Tim yang sudah diatur melalui halaman admin dipertahankan.
 - PIC pada RO dapat membuka dan mengisi RO yang ditugaskan kepadanya meskipun periode tersebut milik Ketua Tim lain.
+- Halaman portal Kinerja memakai satu alur utama berbasis RO; alur lama Tambah Kinerja dan tabel legacy tetap dipertahankan di backend tetapi tidak ditampilkan pada halaman ini.
+- Filter portal ditampilkan berurutan: Tahun, Triwulan, Sasaran Strategis, IKU, lalu Ketua Tim untuk pengguna lintas tim. IKU hanya aktif setelah Sasaran Strategis dipilih; daftar RO hanya ditampilkan setelah IKU dipilih.
+- Pencarian aktivitas dihapus karena penyaringan Sasaran Strategis dan IKU menjadi alur utama.
+- Tombol Tambah RO hanya ditampilkan pada konteks Sasaran Strategis dan IKU yang sudah dipilih untuk pengguna pengelola master.
+- Ekspor portal hanya menyediakan Word per RO dan jenis isian pada box jenis isian masing-masing. ZIP tidak ditampilkan pada portal.
+- Kode Sasaran Strategis ditampilkan tanpa awalan `SS` dan mengikuti kode angka dari Excel.
+- Word per RO/jenis memakai susunan naskah dinas sederhana: identitas, uraian bernomor, bukti gambar tepat setelah uraian pemiliknya, referensi berkas non-gambar, dan blok tanda tangan Ketua Tim.
+
+### Catatan implementasi 12 Desember 2026
+- Implementasi UI, format kode Sasaran Strategis, dan ekspor Word telah dipisahkan dalam commit fitur/perbaikan tersendiri pada branch `feat/kinerja-ui-ekspor`.
+- Data lama `performance_entries` dan action ekspor legacy tidak dihapus; kompatibilitas backend tetap dipertahankan sesuai batasan perubahan.
 
 ---
 
