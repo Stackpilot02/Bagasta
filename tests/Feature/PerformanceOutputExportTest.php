@@ -17,6 +17,7 @@ use App\Domain\Shared\Models\File;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use Tests\TestCase;
 use ZipArchive;
@@ -116,7 +117,7 @@ class PerformanceOutputExportTest extends TestCase
         }
 
         $file = File::create([
-            'uuid' => (string) \Illuminate\Support\Str::uuid(),
+            'uuid' => (string) Str::uuid(),
             'original_name' => $name,
             'storage_disk' => 'local',
             'storage_path' => $path,
@@ -150,10 +151,22 @@ class PerformanceOutputExportTest extends TestCase
         $xml = $zip->getFromName('word/document.xml');
         $zip->close();
 
+        $this->assertStringContainsString('LEMBAR KERJA KINERJA PER RINCIAN OUTPUT', $xml);
+        $this->assertStringContainsString('A. IDENTITAS KINERJA', $xml);
+        $this->assertStringContainsString('B. URAIAN ISIAN DAN BUKTI DUKUNG', $xml);
+        $this->assertStringContainsString('Ketua Tim,', $xml);
+        $this->assertStringContainsString('NIP. 199001012020011001', $xml);
         $this->assertStringContainsString('Kegiatan pertama yang diekspor.', $xml);
         $this->assertStringContainsString('Kegiatan kedua yang diekspor.', $xml);
         $this->assertStringContainsString('https://example.test/bukti-lama', $xml);
         $this->assertStringNotContainsString('Kendala rahasia tidak boleh ikut.', $xml);
+        $this->assertStringNotContainsString('<w:tbl', $xml);
+        $firstEntryPosition = strpos($xml, 'Kegiatan pertama yang diekspor.');
+        $imagePosition = strpos($xml, '<w:pict');
+        $secondEntryPosition = strpos($xml, 'Kegiatan kedua yang diekspor.');
+        $this->assertLessThan($imagePosition, $firstEntryPosition);
+        $this->assertLessThan($secondEntryPosition, $imagePosition);
+        $this->assertStringNotContainsString('LAMPIRAN GAMBAR', $xml);
 
         @unlink($path);
     }

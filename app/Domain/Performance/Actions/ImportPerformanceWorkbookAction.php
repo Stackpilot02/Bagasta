@@ -742,14 +742,32 @@ class ImportPerformanceWorkbookAction
             $outputs = [];
 
             foreach ($plan['targets'] as $target) {
-                $targets[$target['code']] = StrategicTarget::query()->updateOrCreate(
-                    ['year' => $year, 'code' => $target['code']],
-                    [
-                        'name' => $target['name'],
-                        'sort_order' => $target['sort_order'],
-                        'is_active' => true,
-                    ],
-                );
+                $record = StrategicTarget::query()->firstOrNew([
+                    'year' => $year,
+                    'code' => $target['code'],
+                ]);
+
+                // Data lama memakai awalan "SS-"; ubah di tempat agar impor
+                // ulang tidak membuat sasaran ganda.
+                if (! $record->exists) {
+                    $legacy = StrategicTarget::query()
+                        ->where('year', $year)
+                        ->where('code', 'SS-'.$target['code'])
+                        ->first();
+
+                    if ($legacy) {
+                        $record = $legacy;
+                        $record->code = $target['code'];
+                    }
+                }
+
+                $record->fill([
+                    'name' => $target['name'],
+                    'sort_order' => $target['sort_order'],
+                    'is_active' => true,
+                ])->save();
+
+                $targets[$target['code']] = $record;
             }
 
             foreach ($plan['indicators'] as $indicator) {
@@ -968,7 +986,8 @@ class ImportPerformanceWorkbookAction
     {
         $parts = explode('.', $ikuCode);
 
-        return 'SS-'.implode('.', array_slice($parts, 0, 3));
+        // Kode sasaran mengikuti angka pada Excel (mis. 1.1.1), tanpa awalan.
+        return implode('.', array_slice($parts, 0, 3));
     }
 
     private function roman(int $quarter): string

@@ -8,6 +8,7 @@ use App\Domain\Performance\Models\PerformanceOutput;
 use App\Domain\Performance\Models\PerformanceOutputEntry;
 use App\Domain\Performance\Models\PerformancePeriod;
 use App\Domain\Performance\Models\PerformancePeriodOutput;
+use App\Domain\Performance\Models\StrategicTarget;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\PerformanceWorkbookFixture;
@@ -400,6 +401,30 @@ class PerformanceWorkbookImportTest extends TestCase
             $this->siti->id,
             PerformancePeriod::where('year', 2026)->where('quarter', 3)->value('team_leader_id'),
         );
+    }
+
+    public function test_imported_strategic_target_code_is_the_excel_numeric_code(): void
+    {
+        app(ImportPerformanceWorkbookAction::class)
+            ->execute($this->path, 2026, [3, 4], $this->budi->id);
+
+        $this->assertSame('1.1.1', StrategicTarget::where('year', 2026)->firstOrFail()->code);
+    }
+
+    public function test_reimport_migrates_legacy_ss_prefix_without_duplicate(): void
+    {
+        StrategicTarget::create([
+            'year' => 2026,
+            'code' => 'SS-1.1.1',
+            'name' => 'Sasaran A',
+            'is_active' => true,
+        ]);
+
+        app(ImportPerformanceWorkbookAction::class)
+            ->execute($this->path, 2026, [3, 4], $this->budi->id);
+
+        $this->assertDatabaseHas('strategic_targets', ['year' => 2026, 'code' => '1.1.1']);
+        $this->assertDatabaseMissing('strategic_targets', ['year' => 2026, 'code' => 'SS-1.1.1']);
     }
 
     private function periodOutput(string $code, int $quarter): PerformancePeriodOutput
