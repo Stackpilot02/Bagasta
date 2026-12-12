@@ -255,6 +255,7 @@ Untuk bukti dukung:
 ### Catatan implementasi 12 Desember 2026
 - Implementasi UI, format kode Sasaran Strategis, dan ekspor Word telah dipisahkan dalam commit fitur/perbaikan tersendiri pada branch `feat/kinerja-ui-ekspor`.
 - Data lama `performance_entries` dan action ekspor legacy tidak dihapus; kompatibilitas backend tetap dipertahankan sesuai batasan perubahan.
+- Dideploy ke produksi pada 12 Desember 2026 dan diverifikasi: halaman login 200, `/kinerja` 302 ke login untuk tamu, data produksi utuh (14 Sasaran Strategis, 17 IKU, 157 isian, 58 RO periode).
 
 ---
 

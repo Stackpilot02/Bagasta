@@ -105,6 +105,16 @@ Retensi: backup DB 14 hari, backup `storage/app` 28 hari.
    ```
    `files:backfill-source` hanya perlu sekali setelah rilis Pusat Berkas; perintah ini idempoten dan hanya mengisi berkas yang belum punya `source_module`.
 4. Jika `composer.lock` berubah: bangun ulang `vendor/` lokal lalu unggah ulang (lihat bagian `proc_open`).
+5. **Jangan pernah mengunggah `bootstrap/cache/*.php` dari lokal.** Cache config/packages hasil build lokal bisa mereferensikan paket dev (mis. `laravel/boost`) yang tidak ada di `vendor` produksi dan membuat situs gagal total. Hapus dulu di server sebelum menjalankan artisan bila terlanjur terunggah:
+   ```bash
+   rm -f bootstrap/cache/config.php bootstrap/cache/packages.php bootstrap/cache/services.php
+   ```
+6. Selalu buat backup sebelum ekstrak kode:
+   ```bash
+   cd /home/baga7755/backups
+   mysqldump --defaults-file=/home/baga7755/.my.cnf --single-transaction --quick baga7755_bagasta | gzip > db-pre-<rilis>.sql.gz
+   tar -czf code-pre-<rilis>.tar.gz -C /home/baga7755/bagasta app resources routes config bootstrap public database composer.json composer.lock artisan
+   ```
 
 ## Dengan Paksa HTTPS
 
