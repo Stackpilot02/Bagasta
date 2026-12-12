@@ -1,7 +1,7 @@
 # Desain Restrukturisasi Kinerja Berbasis Rincian Output (RO)
 
 Tanggal: 11 Desember 2026
-Status: Draft untuk persetujuan
+Status: Diimplementasikan pada branch `feat/kinerja-ro` (menunggu review PR)
 
 ## Tujuan
 
