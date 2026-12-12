@@ -185,6 +185,49 @@ class InnovationCatalogTest extends TestCase
             ->assertHasErrors(['formCategory', 'formTitle', 'formUrl', 'formIcon', 'formAccent']);
     }
 
+    public function test_katalog_menampilkan_tiga_tab_dan_tautan_kartu(): void
+    {
+        Innovation::create($this->innovationData('Kartu Internal', 'internal'));
+
+        Livewire::actingAs($this->user)
+            ->test(InnovationIndex::class)
+            ->assertSee('Inovasi Internal')
+            ->assertSee('Inovasi Eksternal')
+            ->assertSee('Inovasi Pusat')
+            ->assertSee('Buka Inovasi')
+            ->assertSee('target="_blank"', false)
+            ->assertSee('rel="noopener noreferrer"', false);
+    }
+
+    public function test_kartu_generator_lembur_tetap_tersedia_di_tab_internal(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(InnovationIndex::class)
+            ->assertSee('Generator Lembur')
+            ->assertSee(route('generator.overtime'), false);
+    }
+
+    public function test_pengguna_biasa_tidak_melihat_kontrol_pengelolaan(): void
+    {
+        Livewire::actingAs($this->user)
+            ->test(InnovationIndex::class)
+            ->assertDontSee('Tambah Inovasi')
+            ->assertDontSee('Kelola');
+    }
+
+    public function test_pengelola_melihat_kontrol_dan_kartu_nonaktif(): void
+    {
+        Innovation::create($this->innovationData('Kartu Nonaktif', 'internal', ['is_active' => false]));
+
+        Livewire::actingAs($this->manager)
+            ->test(InnovationIndex::class)
+            ->assertSee('Tambah Inovasi')
+            ->assertSee('Kartu Nonaktif')
+            ->assertSee('Nonaktif')
+            ->assertSee('Edit')
+            ->assertSee('Hapus');
+    }
+
     private function innovationData(string $title, string $category, array $overrides = []): array
     {
         return array_merge([
