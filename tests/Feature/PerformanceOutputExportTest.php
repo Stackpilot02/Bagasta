@@ -160,13 +160,61 @@ class PerformanceOutputExportTest extends TestCase
         $this->assertStringContainsString('Kegiatan kedua yang diekspor.', $xml);
         $this->assertStringContainsString('https://example.test/bukti-lama', $xml);
         $this->assertStringNotContainsString('Kendala rahasia tidak boleh ikut.', $xml);
-        $this->assertStringNotContainsString('<w:tbl', $xml);
+        $this->assertStringContainsString('<w:tbl', $xml);
         $firstEntryPosition = strpos($xml, 'Kegiatan pertama yang diekspor.');
         $imagePosition = strpos($xml, '<w:pict');
         $secondEntryPosition = strpos($xml, 'Kegiatan kedua yang diekspor.');
         $this->assertLessThan($imagePosition, $firstEntryPosition);
         $this->assertLessThan($secondEntryPosition, $imagePosition);
         $this->assertStringNotContainsString('LAMPIRAN GAMBAR', $xml);
+
+        @unlink($path);
+    }
+
+    public function test_word_export_embeds_evidence_image_instead_of_linking_missing_file(): void
+    {
+        $path = app(ExportPerformanceOutputWordAction::class)->execute([
+            'period_output_id' => $this->periodOutput->id,
+            'type' => PerformanceOutputEntry::TYPE_ACTIVITY,
+        ]);
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($path));
+
+        $media = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if (str_starts_with($name, 'word/media/') && str_ends_with($name, '.png')) {
+                $media[$name] = strlen((string) $zip->getFromName($name));
+            }
+        }
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+
+        $this->assertNotEmpty($media, 'DOCX harus memuat berkas gambar di word/media.');
+        $this->assertGreaterThan(50, max($media), 'Gambar yang disematkan tidak boleh kosong.');
+        $this->assertMatchesRegularExpression('/<v:imagedata[^>]+r:id="rId\d+"/', $xml);
+
+        @unlink($path);
+    }
+
+    public function test_word_export_aligns_identity_metadata_with_tab_stops(): void
+    {
+        $path = app(ExportPerformanceOutputWordAction::class)->execute([
+            'period_output_id' => $this->periodOutput->id,
+            'type' => PerformanceOutputEntry::TYPE_ACTIVITY,
+        ]);
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($path));
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+
+        $this->assertStringContainsString('<w:tbl', $xml);
+        $this->assertGreaterThanOrEqual(8, substr_count($xml, '<w:tc>'));
+        $this->assertStringContainsString('<w:t xml:space="preserve">Tahun</w:t>', $xml);
+        $this->assertStringContainsString('<w:t xml:space="preserve">2026</w:t>', $xml);
+        $this->assertStringNotContainsString('Tahun: 2026', $xml);
 
         @unlink($path);
     }

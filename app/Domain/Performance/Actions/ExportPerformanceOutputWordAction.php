@@ -91,20 +91,31 @@ class ExportPerformanceOutputWordAction
         $section->addText('LEMBAR KERJA KINERJA PER RINCIAN OUTPUT', $titleStyle, ['alignment' => 'center', 'spaceBefore' => 240]);
         $section->addTextBreak(1);
         $section->addText('A. IDENTITAS KINERJA', $labelStyle);
-        $this->addMetadata($section, 'Tahun', (string) $periodOutput->period->year, $bodyStyle);
-        $this->addMetadata($section, 'Triwulan', 'TW '.$periodOutput->period->quarter, $bodyStyle);
-        $this->addMetadata($section, 'Sasaran Strategis', $target->display_code.' - '.$target->name, $bodyStyle);
-        $this->addMetadata($section, 'IKU', $indicator->code.' - '.$indicator->name, $bodyStyle);
-        $this->addMetadata($section, 'Rincian Output', $output->code.' - '.$output->name, $bodyStyle);
-        $this->addMetadata($section, 'Jenis Isian', PerformanceOutputEntryType::label($type), $bodyStyle);
-        $this->addMetadata($section, 'PIC', $periodOutput->pic?->name ?? '-', $bodyStyle);
-        $this->addMetadata($section, 'Batas Waktu', $periodOutput->follow_up_deadline?->format('d/m/Y') ?? '-', $bodyStyle);
-        $section->addTextBreak(1);
-    }
 
-    private function addMetadata(Section $section, string $label, string $value, array $style): void
-    {
-        $section->addText($label.': '.$value, $style, ['spaceAfter' => 0]);
+        // Tabel tanpa garis agar label dan nilai rata dalam dua kolom.
+        $identity = $section->addTable([
+            'borderSize' => 0,
+            'borderColor' => 'FFFFFF',
+            'cellMargin' => 0,
+        ]);
+        $rows = [
+            ['Tahun', (string) $periodOutput->period->year],
+            ['Triwulan', 'TW '.$periodOutput->period->quarter],
+            ['Sasaran Strategis', $target->display_code.' - '.$target->name],
+            ['IKU', $indicator->code.' - '.$indicator->name],
+            ['Rincian Output', $output->code.' - '.$output->name],
+            ['Jenis Isian', PerformanceOutputEntryType::label($type)],
+            ['PIC', $periodOutput->pic?->name ?? '-'],
+            ['Batas Waktu', $periodOutput->follow_up_deadline?->format('d/m/Y') ?? '-'],
+        ];
+
+        foreach ($rows as [$label, $value]) {
+            $identity->addRow();
+            $identity->addCell(2600, ['valign' => 'top'])->addText($label, $labelStyle, ['spaceAfter' => 0]);
+            $identity->addCell(6400, ['valign' => 'top'])->addText($value, $bodyStyle, ['spaceAfter' => 0]);
+        }
+
+        $section->addTextBreak(1);
     }
 
     private function addEntries(Section $section, iterable $entries): void
@@ -141,12 +152,9 @@ class ExportPerformanceOutputWordAction
             }
 
             if (in_array(strtolower($file->extension), ['jpg', 'jpeg', 'png', 'gif'], true)) {
-                $tempImage = tempnam(sys_get_temp_dir(), 'kinerja_');
-                file_put_contents($tempImage, $disk->get($file->storage_path));
                 $section->addText('Bukti: '.$file->original_name, ['italic' => true, 'size' => 9, 'name' => 'Arial']);
-                // Cukup tetapkan lebar agar rasio gambar tetap terjaga.
-                $section->addImage($tempImage, ['width' => 470]);
-                @unlink($tempImage);
+                // Kirim binary langsung agar writer menyematkan gambar ke DOCX.
+                $section->addImage($disk->get($file->storage_path), ['width' => 470]);
             } else {
                 $section->addText('Bukti: '.$file->original_name, ['italic' => true, 'size' => 9, 'name' => 'Arial']);
             }
