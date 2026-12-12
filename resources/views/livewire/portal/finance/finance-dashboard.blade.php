@@ -35,24 +35,6 @@
       >
         <x-heroicon-o-arrow-path class="h-4 w-4" /> Muat Ulang
       </button>
-
-      @can('keuangan.manage')
-        <button
-          type="button"
-          wire:click="openRevisionModal"
-          class="inline-flex items-center gap-2 rounded-xl bg-bps-orange-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-bps-orange-700"
-        >
-          <x-heroicon-o-pencil-square class="h-4 w-4" /> Tambah Revisi
-        </button>
-
-        <button
-          type="button"
-          wire:click="openRealizationModal"
-          class="inline-flex items-center gap-2 rounded-xl bg-bps-green-600 px-3.5 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-bps-green-700"
-        >
-          <x-heroicon-o-banknotes class="h-4 w-4" /> Tambah Realisasi
-        </button>
-      @endcan
     </div>
   </div>
 
@@ -90,7 +72,12 @@
           </span>
         </div>
         <p class="mt-2 font-mono text-xl font-extrabold tabular-nums text-bps-blue-700">Rp {{ number_format($summary['current_ceiling'], 2, ',', '.') }}</p>
-        <p class="mt-1.5 inline-flex rounded-full bg-bps-blue-50 px-2.5 py-0.5 text-xs font-semibold text-bps-blue-700">Revisi ke-{{ $summary['latest_revision_number'] ?? '-' }}</p>
+        @if ($faPeriodLabel)
+          <p class="mt-1.5 inline-flex rounded-full bg-bps-green-50 px-2.5 py-0.5 text-xs font-semibold text-bps-green-700">FA {{ $faPeriodLabel }}</p>
+          <p class="mt-1 text-[11px] text-ink-500">Lock: Rp {{ number_format($summary['fa_lock'], 0, ',', '.') }} · Periode Lalu: Rp {{ number_format($summary['fa_realisasi_lalu'], 0, ',', '.') }} · Periode Ini: Rp {{ number_format($summary['fa_realisasi_ini'], 0, ',', '.') }}</p>
+        @else
+          <p class="mt-1.5 inline-flex rounded-full bg-bps-blue-50 px-2.5 py-0.5 text-xs font-semibold text-bps-blue-700">Revisi ke-{{ $summary['latest_revision_number'] ?? '-' }}</p>
+        @endif
       </section>
 
       <section class="relative overflow-hidden rounded-2xl border border-bps-green-500/20 bg-gradient-to-br from-bps-green-50/70 via-white to-white p-5 shadow-sm lg:p-6">
@@ -120,167 +107,60 @@
       </section>
     </div>
 
-    <div class="relative mt-6 overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
-      <div class="bps-tricolor-bar h-1 w-full"></div>
-      <div class="flex border-b border-border-200 bg-surface-100/50 text-sm font-semibold text-ink-600">
-        <button
-          type="button"
-          wire:click="$set('activeTab', 1)"
-          class="px-5 py-3.5 transition-colors hover:bg-bps-blue-50/60 {{ $activeTab === 1 ? 'border-b-2 border-bps-blue-600 bg-white text-bps-blue-700' : '' }}"
-        >
-          Rincian Kegiatan / Akun
-        </button>
-        <button
-          type="button"
-          wire:click="$set('activeTab', 2)"
-          class="px-5 py-3.5 transition-colors hover:bg-bps-orange-50/60 {{ $activeTab === 2 ? 'border-b-2 border-bps-orange-600 bg-white text-bps-orange-700' : '' }}"
-        >
-          Riwayat Revisi
-        </button>
-        <button
-          type="button"
-          wire:click="$set('activeTab', 3)"
-          class="px-5 py-3.5 transition-colors hover:bg-bps-green-50/60 {{ $activeTab === 3 ? 'border-b-2 border-bps-green-600 bg-white text-bps-green-700' : '' }}"
-        >
-          Riwayat Realisasi
-        </button>
-      </div>
+    @if ($faChart)
+      <section class="relative mt-6 overflow-hidden rounded-2xl border border-border-200 bg-white p-5 shadow-sm lg:p-6">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-ink-900">Grafik Realisasi {{ $faPeriodLabel }}</h2>
+            <p class="text-xs text-ink-500">Pagu revisi dibanding realisasi kumulatif per kegiatan.</p>
+          </div>
+          @if ($faChart['alert_count'] > 0)
+            <p class="rounded-full bg-danger/10 px-3 py-1 text-xs font-semibold text-danger">{{ $faChart['alert_count'] }} kegiatan memiliki realisasi di bawah 50%</p>
+          @endif
+        </div>
 
-      <div class="p-5 lg:p-6">
-        @if ($activeTab === 1)
-          @if (count($summary['activity_breakdown']) === 0)
-            <div class="rounded-xl border border-dashed border-border-200 bg-app-bg p-6 text-center text-sm text-ink-500">
-              Belum ada alokasi anggaran untuk tahun {{ $selectedYear }}.
-            </div>
-          @else
-            <div class="space-y-4">
-              @foreach ($summary['activity_breakdown'] as $activity)
-                <div class="rounded-xl border border-border-200 bg-app-bg p-4">
-                  <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p class="text-sm font-semibold text-ink-900">{{ $activity['program_code'] }} - {{ $activity['program_name'] ?? '-' }}</p>
-                      <p class="text-sm text-ink-700">{{ $activity['activity_code'] }} - {{ $activity['activity_name'] }}</p>
-                    </div>
-                    <p class="text-sm font-semibold text-ink-900">Rp {{ number_format($activity['total_allocation'], 2, ',', '.') }}</p>
-                  </div>
-
-                  @if (count($activity['accounts']) > 0)
-                    <div class="mt-3 overflow-x-auto">
-                      <table class="min-w-full text-left text-sm text-ink-700">
-                        <thead>
-                          <tr class="border-b border-border-200 text-xs font-semibold uppercase tracking-wider text-ink-500">
-                            <th class="pb-2 pr-4">Kode Akun</th>
-                            <th class="pb-2 pr-4">Nama Akun</th>
-                            <th class="pb-2 text-right">Total</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          @foreach ($activity['accounts'] as $account)
-                            <tr class="border-b border-border-200 last:border-0">
-                              <td class="py-2 pr-4">{{ $account['account_code'] }}</td>
-                              <td class="py-2 pr-4">{{ $account['account_name'] }}</td>
-                              <td class="py-2 text-right">Rp {{ number_format($account['total'], 2, ',', '.') }}</td>
-                            </tr>
-                          @endforeach
-                        </tbody>
-                      </table>
-                    </div>
-                  @endif
+        @php($lowRealization = collect($faChart['persentase'])->map(fn ($percentage, $index) => ['label' => $faChart['labels'][$index] ?? '-', 'uraian' => $faChart['uraian'][$index] ?? '-', 'percentage' => $percentage])->filter(fn ($activity) => $activity['percentage'] < 50)->values())
+        @if ($lowRealization->isNotEmpty())
+          <div class="mt-4 rounded-xl border border-danger/20 bg-danger/5 p-4">
+            <p class="text-xs font-bold uppercase tracking-wide text-danger">Perlu perhatian</p>
+            <div class="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              @foreach ($lowRealization as $activity)
+                <div class="rounded-lg border border-danger/10 bg-white px-3 py-2 text-xs">
+                  <p class="font-semibold text-ink-900">{{ $activity['label'] }}</p>
+                  <p class="mt-0.5 line-clamp-2 text-ink-500">{{ $activity['uraian'] }}</p>
+                  <p class="mt-1 font-bold text-danger">{{ number_format($activity['percentage'], 2, ',', '.') }}%</p>
                 </div>
               @endforeach
             </div>
-          @endif
+          </div>
         @endif
 
-        @if ($activeTab === 2)
-          @php
-            $revisions = \App\Domain\Finance\Models\BudgetYear::where('year', $selectedYear)->first()?->revisions()?->latest('revision_date')->get() ?? collect();
-          @endphp
+        @foreach ($faChart['programs'] as $program)
+          <div class="mt-4 inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-bps-green-500/20 bg-bps-green-50/40 px-4 py-2 text-xs text-ink-700">
+            <span class="font-semibold text-bps-green-700">{{ $program['code'] }}</span>
+            <span>{{ $program['label'] }}</span>
+            <span>Pagu Rp {{ number_format($program['pagu'], 0, ',', '.') }}</span>
+            <span>Realisasi Rp {{ number_format($program['realisasi'], 0, ',', '.') }}</span>
+          </div>
+        @endforeach
 
-          @if ($revisions->isEmpty())
-            <div class="rounded-xl border border-dashed border-border-200 bg-app-bg p-6 text-center text-sm text-ink-500">
-              Belum ada riwayat revisi anggaran untuk tahun {{ $selectedYear }}.
-            </div>
-          @else
-            <div class="overflow-x-auto">
-              <table class="min-w-full text-left text-sm text-ink-700">
-                <thead>
-                  <tr class="border-b border-border-200 text-xs font-semibold uppercase tracking-wider text-ink-500">
-                    <th class="pb-2 pr-4">Revisi</th>
-                    <th class="pb-2 pr-4">Tanggal</th>
-                    <th class="pb-2 pr-4">Judul</th>
-                    <th class="pb-2 pr-4 text-right">Sebelum</th>
-                    <th class="pb-2 pr-4 text-right">Perubahan</th>
-                    <th class="pb-2 pr-4 text-right">Sesudah</th>
-                    <th class="pb-2 text-center">Dokumen</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @foreach ($revisions as $revision)
-                    <tr class="border-b border-border-200 last:border-0">
-                      <td class="py-2 pr-4 font-medium text-ink-900">{{ $revision->revision_number }}</td>
-                      <td class="py-2 pr-4">{{ $revision->revision_date->translatedFormat('d M Y') }}</td>
-                      <td class="py-2 pr-4">{{ $revision->title }}</td>
-                      <td class="py-2 pr-4 text-right">Rp {{ number_format($revision->amount_before, 2, ',', '.') }}</td>
-                      <td class="py-2 pr-4 text-right {{ $revision->amount_change >= 0 ? 'text-success' : 'text-danger' }}">
-                        {{ $revision->amount_change >= 0 ? '+' : '-' }} Rp {{ number_format(abs($revision->amount_change), 2, ',', '.') }}
-                      </td>
-                      <td class="py-2 pr-4 text-right">Rp {{ number_format($revision->amount_after, 2, ',', '.') }}</td>
-                      <td class="py-2 text-center">
-                        @if ($revision->documentFile)
-                          <x-portal.file-actions :file="$revision->documentFile" />
-                        @else
-                          <span class="text-xs text-ink-400">-</span>
-                        @endif
-                      </td>
-                    </tr>
-                  @endforeach
-                </tbody>
-              </table>
-            </div>
-          @endif
-        @endif
+        <div class="mt-4 h-[360px]">
+          {{-- Satu atribut JSON dengan HEX flag: {{ }} milik Blade meng-escape kutip/ampersand, sehingga data-labels terpisah jadi string rusak dan bar tidak tergambar. --}}
+          <canvas id="faRealizationChart" role="img" aria-label="Grafik pagu dan realisasi {{ $faPeriodLabel }}. {{ $faChart['alert_count'] }} kegiatan memiliki realisasi di bawah 50 persen; rinciannya ada pada ringkasan Perlu perhatian di atas grafik." data-chart="{{ json_encode($faChart, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) }}"></canvas>
+        </div>
+        <p class="mt-3 text-xs italic text-ink-500">untuk melihat detailnya silahkan buka FA detail terbaru</p>
+      </section>
+    @endif
 
-        @if ($activeTab === 3)
-          @php
-            $realizations = \App\Domain\Finance\Models\BudgetRealization::query()
-              ->with('budgetActivity.program', 'budgetAccount')
-              ->where('budget_year_id', \App\Domain\Finance\Models\BudgetYear::where('year', $selectedYear)->value('id') ?? 0)
-              ->latest('realization_date')
-              ->get();
-          @endphp
+    <div class="relative mt-6 overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
+      <div class="bps-tricolor-bar h-1 w-full"></div>
+      <div class="flex items-center justify-between border-b border-border-200 bg-surface-100/50 px-5 py-3.5">
+        <p class="text-sm font-semibold text-ink-900">Impor FA</p>
+        <p class="text-xs text-ink-500">Berkas Excel FA yang sudah diunggah</p>
+      </div>
 
-          @if ($realizations->isEmpty())
-            <div class="rounded-xl border border-dashed border-border-200 bg-app-bg p-6 text-center text-sm text-ink-500">
-              Belum ada riwayat realisasi anggaran untuk tahun {{ $selectedYear }}.
-            </div>
-          @else
-            <div class="overflow-x-auto">
-              <table class="min-w-full text-left text-sm text-ink-700">
-                <thead>
-                  <tr class="border-b border-border-200 text-xs font-semibold uppercase tracking-wider text-ink-500">
-                    <th class="pb-2 pr-4">Tanggal</th>
-                    <th class="pb-2 pr-4">Kegiatan</th>
-                    <th class="pb-2 pr-4">Akun</th>
-                    <th class="pb-2 pr-4">Sumber</th>
-                    <th class="pb-2 text-right">Nominal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @foreach ($realizations as $realization)
-                    <tr class="border-b border-border-200 last:border-0">
-                      <td class="py-2 pr-4">{{ $realization->realization_date->translatedFormat('d M Y') }}</td>
-                      <td class="py-2 pr-4">{{ $realization->budgetActivity?->code }} - {{ $realization->budgetActivity?->name ?? '-' }}</td>
-                      <td class="py-2 pr-4">{{ $realization->budgetAccount?->code ?? '-' }} - {{ $realization->budgetAccount?->name ?? '-' }}</td>
-                      <td class="py-2 pr-4">{{ $realization->source ?? '-' }}</td>
-                      <td class="py-2 text-right">Rp {{ number_format($realization->amount, 2, ',', '.') }}</td>
-                    </tr>
-                  @endforeach
-                </tbody>
-              </table>
-            </div>
-          @endif
-        @endif
+      <div class="p-5 lg:p-6">
+        <livewire:portal.finance.fa-import-manager :year="$selectedYear" :key="'fa-import-'.$selectedYear" />
       </div>
     </div>
   @endif
@@ -521,4 +401,76 @@
       </div>
     </div>
   @endif
+
+  @once
+    <script src="{{ asset('vendor/chart.umd.min.js') }}"></script>
+    <script>
+      (function () {
+        function read(el, key) {
+          try { return JSON.parse(el.dataset[key] || '{}'); } catch (error) { return {}; }
+        }
+
+        function renderFaChart() {
+          var el = document.getElementById('faRealizationChart');
+          if (!el || typeof Chart === 'undefined') return;
+          if (window.faRealizationChartInstance) window.faRealizationChartInstance.destroy();
+
+          var chart = read(el, 'chart');
+          var labels = chart.labels || [];
+          var uraian = chart.uraian || [];
+          var persentase = chart.persentase || [];
+          var sisa = chart.sisa || [];
+
+          window.faRealizationChartInstance = new Chart(el, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [
+                { label: 'Pagu Revisi', data: chart.pagu || [], backgroundColor: '#0284c7', borderRadius: 4 },
+                { label: 'Realisasi s.d. Periode', data: chart.realisasi || [], backgroundColor: function (context) {
+                  var i = context.dataIndex;
+                  return Number(persentase[i]) < 50 ? '#dc2626' : '#059669';
+                }, borderRadius: 4 }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                x: { ticks: { maxRotation: 60, minRotation: 45, font: { size: 10 } } },
+                y: { beginAtZero: true }
+              },
+              plugins: {
+                legend: { position: 'bottom' },
+                tooltip: {
+                  callbacks: {
+                    title: function (items) { return labels[items[0].dataIndex] + ' — ' + (uraian[items[0].dataIndex] || ''); },
+                    label: function (ctx) { return ctx.dataset.label + ': Rp ' + Number(ctx.raw).toLocaleString('id-ID'); },
+                    afterBody: function (items) {
+                      var i = items[0].dataIndex;
+                      return ['Realisasi: ' + Number(persentase[i]).toFixed(2) + '%', 'Sisa: Rp ' + Number(sisa[i]).toLocaleString('id-ID')];
+                    }
+                  }
+                }
+              }
+            }
+          });
+        }
+
+        function boot() {
+          renderFaChart();
+          document.addEventListener('livewire:init', function () {
+            Livewire.hook('morphed', function () { renderFaChart(); });
+          });
+        }
+
+        // ponytail: render saat ini juga kalau DOM sudah siap — script bisa dieksekusi setelah DOMContentLoaded (mis. cache/urutan script).
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', boot);
+        } else {
+          boot();
+        }
+      })();
+    </script>
+  @endonce
 </x-portal.module-tabs>

@@ -223,6 +223,23 @@ Untuk bukti dukung:
 - file PDF/Word/Excel dicantumkan sebagai daftar lampiran;
 - sistem juga menyediakan paket ZIP berisi Word + seluruh bukti dukung.
 
+#### Ketentuan hasil rapat Kinerja (Desember 2026)
+- Struktur pengisian mengikuti hierarki **Sasaran Strategis → IKU → Rincian Output (RO)**.
+- Satu IKU dapat memiliki satu atau beberapa RO; satu RO dapat memiliki beberapa baris kegiatan.
+- Setiap RO memiliki daftar baris terpisah untuk kegiatan, kendala, solusi, tindak lanjut, dan rencana tindak lanjut triwulan sebelumnya.
+- Setiap baris mendukung tambah, edit, lihat, hapus, pengurutan, dan unggah bukti gambar.
+- Rencana tindak lanjut triwulan sebelumnya diisi manual pada pengisian Triwulan IV saat ini. Penyalinan otomatis dari triwulan sebelumnya belum diterapkan.
+- Setiap RO memiliki tepat satu PIC yang dipilih dari data pegawai dan satu tanggal batas waktu rencana tindak lanjut.
+- Ekspor dilakukan per **RO dan jenis isian**. Beberapa baris kegiatan dalam satu RO menjadi satu file Word; aturan yang sama berlaku untuk kendala, solusi, tindak lanjut, dan rencana tindak lanjut triwulan sebelumnya.
+- Paket ZIP, bila digunakan, hanya berisi Word dan bukti dukung untuk RO serta jenis isian yang sedang diekspor.
+- Ketentuan baru ini memperbarui aturan ekspor umum dan aturan PIC pada bagian sebelumnya untuk alur Kinerja berbasis RO.
+
+##### Pengelolaan Periode dan Impor Data Kinerja (Desember 2026)
+- Halaman admin **Kinerja → Periode Kinerja** dipakai untuk menentukan tahun, triwulan, Ketua Tim, dan tim. Ketua Tim diisi manual oleh pengguna; impor hanya memakai akun admin sebagai placeholder.
+- Impor data Excel dijalankan dengan `php artisan kinerja:import-ro {file} --year=2026 --quarters=3,4 --team-leader=1`. Opsi `--dry-run` menampilkan ringkasan tanpa menyimpan; `--force` mengganti isian RO yang sudah ada.
+- Impor membaca master Sasaran Strategis/IKU/RO dari lembar TW III serta isian TW III dan TW IV yang sudah tersedia. Isian sejenis dari satu RO digabung menjadi satu baris per jenis agar mudah diedit.
+- PIC pada RO dapat membuka dan mengisi RO yang ditugaskan kepadanya meskipun periode tersebut milik Ketua Tim lain.
+
 ---
 
 ### 5.5 BMN
@@ -604,3 +621,24 @@ Kriteria keberhasilan:
 - Menu Arsip memiliki tab **Semua Berkas** yang menggabungkan berkas dari seluruh menu, dilengkapi filter nama, asal menu, rentang tanggal diubah, urutan, dan jumlah baris per halaman.
 - Berkas asal **Kepegawaian** dikecualikan dari daftar gabungan dan hanya dapat diakses Super Admin atau pemegang izin `pegawai.manage`; aturan yang sama berlaku pada pratinjau dan unduh langsung.
 - Berkas lama dilengkapi metadata sekali lewat perintah `php artisan files:backfill-source` (idempoten).
+
+### 9.12 Impor FA Asli dan Grafik Realisasi (Aditif — Desember 2026)
+
+- Admin Keuangan dapat mengunggah berkas FA asli `.xlsx`; sistem mengekstrak baris ringkasan berkode `GG` serta pengecualian `FAN.ZZ1`, `EBD.955`, dan `WA.2886`, dan melewati baris catatan `*Lock Pagu`.
+- Total KPI diambil dari baris `JUMLAH SELURUHNYA` pada berkas (bukan penjumlahan baris ringkasan karena baris induk dan turunan bertumpang tindih), dengan dukungan pergeseran kolom realisasi/sisa pada berkas asli.
+- Hasil ekstraksi ditampilkan sebagai pratinjau yang dapat diperiksa, diedit, ditambah barisnya, dinonaktifkan per baris, disimpan sebagai draf, lalu diterbitkan oleh operator.
+- Setiap periode menyimpan snapshot sendiri; hanya satu snapshot `published` per tahun, dan snapshot lama tetap tersedia sebagai riwayat yang dapat diduplikasi atau diaktifkan kembali.
+- Berkas FA asli disimpan sebagai dokumen sumber pada tabel `files` dengan modul asal `keuangan`.
+- Grafik menampilkan **Pagu Revisi** dibanding **Realisasi s.d. Periode** per kegiatan, dengan tooltip persentase dan sisa anggaran.
+- Alert realisasi: `< 50%` bertanda merah "Realisasi rendah"; `50%–< 75%` bertanda oranye "Perlu perhatian"; banner di atas grafik menghitung jumlah kegiatan di bawah 50%.
+- Di bawah grafik/riwayat ditampilkan catatan persis: `untuk melihat detailnya silahkan buka FA detail terbaru`.
+- Dashboard eksekutif dan menu Keuangan memakai snapshot FA aktif sebagai sumber Pagu Setelah Revisi dan Realisasi; Pagu Awal tetap berasal dari data anggaran tahunan.
+
+### 9.13 Edit Metadata Dokumen pada Menu Asal (Aditif — Desember 2026)
+
+- Pengguna yang memiliki izin kelola pada menu asal dapat memperbaiki metadata dokumen yang telah diunggah — misalnya nomor, tanggal, judul, jenis, masa berlaku, catatan, atau tautan — tanpa mengganti berkas fisiknya.
+- Menu Arsip > **Semua Berkas** hanya menyediakan aksi lihat/pratinjau, unduh, dan salin tautan; tidak ada tombol Edit di sana. Pengeditan tetap dilakukan pada menu asal dokumen.
+- Cakupan menu asal: Arsip, Pusat Dokumen, Persuratan, Kepegawaian, Perencanaan & Hukum, dan Folder Dokumen.
+- Keputusan terbaru (Desember 2026): dokumen revisi Keuangan **tidak** disertakan karena panel revisi sengaja tidak lagi ditampilkan pada dashboard Keuangan (hanya Impor FA).
+- Impor FA dan lampiran bukti kinerja tidak memakai editor metadata generik karena berkas tersebut merupakan bagian dari proses impor/entri induknya.
+- Edit metadata tidak mengubah `file_id`, path, checksum, maupun isi berkas lama; penggantian berkas fisik hanya terjadi bila pengguna secara eksplisit mengunggah berkas baru pada menu asal.

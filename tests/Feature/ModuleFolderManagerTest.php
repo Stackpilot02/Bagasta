@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Shared\Models\File;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
 use App\Livewire\Portal\Employee\EmployeeDirectory;
@@ -12,6 +13,7 @@ use Database\Seeders\RbacSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -211,6 +213,51 @@ class ModuleFolderManagerTest extends TestCase
         Storage::disk('local')->assertMissing($storedPath);
     }
 
+    public function test_edit_metadata_dokumen_folder_tanpa_mengganti_berkas(): void
+    {
+        Storage::fake('local');
+        $this->seed([RbacSeeder::class, ModuleFolderSeeder::class]);
+
+        $bmnAdmin = User::factory()->create(['username' => 'admin_bmn_edit']);
+        $bmnAdmin->assignRole('Admin BMN');
+
+        $folder = ModuleFolder::where('module_key', 'bmn')->firstOrFail();
+
+        Storage::disk('local')->put('module-documents/bmn/dokumen.pdf', 'isi-lama');
+        $file = File::create([
+            'uuid' => (string) Str::uuid(),
+            'original_name' => 'dokumen.pdf',
+            'storage_disk' => 'local',
+            'storage_path' => 'module-documents/bmn/dokumen.pdf',
+            'mime_type' => 'application/pdf',
+            'extension' => 'pdf',
+            'size_bytes' => 8,
+            'uploaded_by' => $bmnAdmin->id,
+            'source_module' => 'bmn',
+        ]);
+
+        $document = ModuleDocument::create([
+            'module_folder_id' => $folder->id,
+            'title' => 'Dokumen Awal',
+            'file_id' => $file->id,
+            'created_by' => $bmnAdmin->id,
+        ]);
+
+        Livewire::actingAs($bmnAdmin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('openEditDocument', $document->id)
+            ->set('documentTitle', 'Dokumen Setelah Edit')
+            ->set('documentDescription', 'Nomor 123 tanggal 1 Februari 2026')
+            ->call('saveDocument')
+            ->assertHasNoErrors();
+
+        $document->refresh();
+
+        $this->assertSame('Dokumen Setelah Edit', $document->title);
+        $this->assertSame($file->id, $document->file_id, 'Berkas dokumen lama tidak boleh berubah.');
+        $this->assertSame('isi-lama', Storage::disk('local')->get($file->storage_path));
+    }
+
     public function test_module_pages_render_folder_tab_and_keep_employee_charts_intact(): void
     {
         $this->seed([RbacSeeder::class, ModuleFolderSeeder::class]);
@@ -224,7 +271,6 @@ class ModuleFolderManagerTest extends TestCase
             'supply.index' => 'Jadwal Tugas Satpam',
             'planning-legal.index' => 'Dokumen SBM',
             'correspondence.index' => 'Inventarisir SK melalui Aplikasi Surat',
-            'archive.index' => 'SEKAR',
             'announcement.index' => 'Bukti Lapor SPT',
         ];
 
@@ -235,6 +281,13 @@ class ModuleFolderManagerTest extends TestCase
                 ->assertSee($expectedFolder)
                 ->assertSee('Upload Dokumen');
         }
+
+        // Menu Arsip hanya menampilkan daftar Semua Berkas, tanpa tab folder/arsip dokumen.
+        $this->actingAs($superAdmin)->get(route('archive.index'))
+            ->assertOk()
+            ->assertSee('Cari Nama Berkas')
+            ->assertDontSee('Folder Dokumen')
+            ->assertDontSee('Arsip Dokumen');
 
         // Pastikan grafik Kepegawaian tetap utuh dan Livewire re-render tidak bermasalah
         $this->actingAs($superAdmin)->get(route('employee.directory'))

@@ -33,6 +33,10 @@ class EmployeeDirectory extends Component
 
     public bool $showDocuments = false;
 
+    public bool $showDocumentForm = false;
+
+    public ?int $editingDocumentId = null;
+
     public ?int $documentEmployeeId = null;
 
     public string $documentType = '';
@@ -348,9 +352,14 @@ class EmployeeDirectory extends Component
 
     public function openDocuments(int $employeeId): void
     {
+        // Daftar dokumen memuat berkas restricted; batasi ke pengelola kepegawaian.
+        abort_unless(auth()->user()->hasPermissionTo('pegawai.manage'), 403, 'Akses ditolak.');
+
         Employee::findOrFail($employeeId);
 
         $this->resetDocumentForm();
+        $this->editingDocumentId = null;
+        $this->showDocumentForm = false;
         $this->documentEmployeeId = $employeeId;
         $this->showDocuments = true;
     }
@@ -358,12 +367,51 @@ class EmployeeDirectory extends Component
     public function closeDocuments(): void
     {
         $this->showDocuments = false;
+        $this->closeDocumentForm();
+    }
+
+    public function openDocumentForm(): void
+    {
+        abort_unless(auth()->user()->hasPermissionTo('pegawai.manage'), 403, 'Akses ditolak.');
+
+        $this->resetDocumentForm();
+        $this->editingDocumentId = null;
+        $this->showDocumentForm = true;
+    }
+
+    public function editDocument(int $id): void
+    {
+        abort_unless(auth()->user()->hasPermissionTo('pegawai.manage'), 403, 'Akses ditolak.');
+
+        $document = EmployeeDocument::query()
+            ->where('employee_id', $this->documentEmployeeId)
+            ->findOrFail($id);
+
+        $this->resetErrorBag();
+        $this->editingDocumentId = $document->id;
+        $this->documentType = $document->document_type;
+        $this->documentNumber = $document->document_number;
+        $this->documentDate = $document->document_date?->format('Y-m-d');
+        $this->validUntil = $document->valid_until?->format('Y-m-d');
+        $this->documentNotes = $document->notes;
+        $this->showDocumentForm = true;
+    }
+
+    public function closeDocumentForm(): void
+    {
+        $this->showDocumentForm = false;
         $this->resetDocumentForm();
     }
 
     public function saveDocument(): void
     {
         abort_unless(auth()->user()->hasPermissionTo('pegawai.manage'), 403, 'Akses ditolak.');
+
+        $editing = $this->editingDocumentId
+            ? EmployeeDocument::query()
+                ->where('employee_id', $this->documentEmployeeId)
+                ->findOrFail($this->editingDocumentId)
+            : null;
 
         $this->validate([
             'documentEmployeeId' => 'required|integer|exists:employees,id',
@@ -373,8 +421,26 @@ class EmployeeDirectory extends Component
             'validUntil' => 'nullable|date|after_or_equal:documentDate',
             'documentNotes' => 'nullable|string|max:1000',
             'documentExternalUrl' => 'nullable|url:http,https|max:500',
-            'documentFile' => 'required|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
+            'documentFile' => ($editing ? 'nullable' : 'required').'|file|mimes:pdf,jpg,jpeg,png,doc,docx|max:10240',
         ]);
+
+        $metadata = [
+            'document_type' => $this->documentType,
+            'document_number' => $this->documentNumber ?: null,
+            'document_date' => $this->documentDate ?: null,
+            'valid_until' => $this->validUntil ?: null,
+            'notes' => $this->documentNotes ?: null,
+        ];
+
+        if ($editing) {
+            // Edit metadata saja; berkas lama tidak diganti agar dokumen yang sudah diunggah tetap utuh.
+            $editing->update($metadata);
+
+            $this->closeDocumentForm();
+            $this->dispatch('toast', message: 'Dokumen pegawai berhasil diperbarui.');
+
+            return;
+        }
 
         $file = app(StoreFile::class)->handle(
             $this->documentFile,
@@ -386,15 +452,11 @@ class EmployeeDirectory extends Component
 
         EmployeeDocument::create([
             'employee_id' => $this->documentEmployeeId,
-            'document_type' => $this->documentType,
-            'document_number' => $this->documentNumber ?: null,
-            'document_date' => $this->documentDate ?: null,
-            'valid_until' => $this->validUntil ?: null,
+            ...$metadata,
             'file_id' => $file->id,
-            'notes' => $this->documentNotes ?: null,
         ]);
 
-        $this->resetDocumentForm();
+        $this->closeDocumentForm();
         $this->dispatch('toast', message: 'Dokumen pegawai berhasil disimpan.');
     }
 

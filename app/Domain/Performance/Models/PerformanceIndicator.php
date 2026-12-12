@@ -29,4 +29,9 @@ class PerformanceIndicator extends Model
     {
         return $this->hasMany(PerformanceEntry::class);
     }
+
+    public function outputs()
+    {
+        return $this->hasMany(PerformanceOutput::class, 'performance_indicator_id');
+    }
 }

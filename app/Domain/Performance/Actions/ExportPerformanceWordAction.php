@@ -130,6 +130,18 @@ class ExportPerformanceWordAction
         foreach ($entries as $entry) {
             foreach ($entry->evidences as $evidence) {
                 $file = $evidence->file;
+
+                if (! $file) {
+                    $nonImageEntries->push([
+                        'entry' => $entry,
+                        'evidence' => $evidence,
+                        'path' => null,
+                        'original_name' => $evidence->external_url ?: ($evidence->title ?: 'Bukti tanpa berkas'),
+                    ]);
+
+                    continue;
+                }
+
                 $storagePath = $file->storage_path;
 
                 if (in_array(strtolower($file->extension), ['jpg', 'jpeg', 'png', 'gif'])) {

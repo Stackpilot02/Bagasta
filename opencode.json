@@ -7,12 +7,17 @@
         "servers": {
             "laravel-boost": {
                 "type": "local",
-                "enabled": true,
                 "command": [
                     "php",
                     "artisan",
                     "boost:mcp"
-                ]
+                ],
+                "cwd": ".",
+                "protocol": "legacy",
+                "timeout": {
+                    "startup": 120000,
+                    "catalog": 120000
+                }
             }
         }
     }

@@ -13,7 +13,7 @@
 @php($serviceCounts = $stats['serviceGroups']->values()->toArray())
 
 <x-portal.module-tabs module-key="kepegawaian" main-label="Data Pegawai">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+<script src="{{ asset('vendor/chart.umd.min.js') }}"></script>
 
 <div class="space-y-6">
   <div class="grid gap-4 sm:grid-cols-3">
@@ -487,7 +487,16 @@
             </button>
           </div>
 
-          <div class="mt-4 overflow-hidden rounded-xl border border-border-200">
+          <div class="mt-4 flex items-center justify-between gap-3">
+            <p class="text-xs text-ink-500">Dokumen yang sudah diunggah</p>
+            @if (! $showDocumentForm)
+              <button type="button" wire:click="openDocumentForm" class="inline-flex items-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-xs font-semibold text-white hover:bg-primary-800">
+                <x-heroicon-o-plus class="h-4 w-4" /> Tambah Dokumen
+              </button>
+            @endif
+          </div>
+
+          <div class="mt-3 overflow-hidden rounded-xl border border-border-200">
             <table class="min-w-full divide-y divide-border-200 text-sm text-left">
               <thead class="bg-surface-100 text-xs font-semibold text-ink-600">
                 <tr>
@@ -508,7 +517,7 @@
                     <td class="px-4 py-2.5 text-right">
                       <div class="flex items-center justify-end gap-2">
                         <x-portal.file-actions :file="$document->file" />
-                        <button type="button" wire:click="deleteDocument({{ $document->id }})" wire:confirm="Hapus dokumen ini?" class="rounded-lg border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50">Hapus</button>
+                        <button type="button" wire:click="editDocument({{ $document->id }})" wire:loading.attr="disabled" wire:target="editDocument({{ $document->id }})" class="rounded-lg border border-border-200 px-2 py-1 text-xs font-medium text-ink-700 hover:bg-surface-100 disabled:opacity-50">Edit</button>
                       </div>
                     </td>
                   </tr>
@@ -521,50 +530,55 @@
             </table>
           </div>
 
-          <form wire:submit="saveDocument" class="mt-5 space-y-3 border-t border-border-200 pt-5">
-            <div class="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label class="mb-1 block text-xs font-medium text-ink-500">Jenis Dokumen *</label>
-                <input type="text" wire:model="documentType" placeholder="Contoh: SK, KTP, Ijazah" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
-                @error('documentType') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+          @if ($showDocumentForm)
+            <form wire:submit="saveDocument" class="mt-5 space-y-3 border-t border-border-200 pt-5">
+              <p class="text-sm font-semibold text-ink-900">{{ $editingDocumentId ? 'Edit Dokumen' : 'Tambah Dokumen' }}</p>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label for="documentType" class="mb-1 block text-xs font-medium text-ink-500">Jenis Dokumen *</label>
+                  <input id="documentType" type="text" wire:model="documentType" placeholder="Contoh: SK, KTP, Ijazah" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  @error('documentType') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                  <label for="documentNumber" class="mb-1 block text-xs font-medium text-ink-500">Nomor Dokumen</label>
+                  <input id="documentNumber" type="text" wire:model="documentNumber" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  @error('documentNumber') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                  <label for="documentDate" class="mb-1 block text-xs font-medium text-ink-500">Tanggal Dokumen</label>
+                  <input id="documentDate" type="date" wire:model="documentDate" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  @error('documentDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                  <label for="validUntil" class="mb-1 block text-xs font-medium text-ink-500">Masa Berlaku</label>
+                  <input id="validUntil" type="date" wire:model="validUntil" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  @error('validUntil') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
               </div>
               <div>
-                <label class="mb-1 block text-xs font-medium text-ink-500">Nomor Dokumen</label>
-                <input type="text" wire:model="documentNumber" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
-                @error('documentNumber') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                <label for="documentNotes" class="mb-1 block text-xs font-medium text-ink-500">Catatan</label>
+                <textarea id="documentNotes" wire:model="documentNotes" rows="2" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
+                @error('documentNotes') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
               </div>
-              <div>
-                <label class="mb-1 block text-xs font-medium text-ink-500">Tanggal Dokumen</label>
-                <input type="date" wire:model="documentDate" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
-                @error('documentDate') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+              @unless ($editingDocumentId)
+                <div>
+                  <label for="documentExternalUrl" class="mb-1 block text-xs font-medium text-ink-500">Tautan Dokumen (opsional)</label>
+                  <input id="documentExternalUrl" type="url" wire:model="documentExternalUrl" placeholder="https://..." class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  @error('documentExternalUrl') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                  <label for="documentFile" class="mb-1 block text-xs font-medium text-ink-500">Berkas (PDF, JPG, PNG, DOC/DOCX, maks 10 MB) *</label>
+                  <input id="documentFile" type="file" wire:model="documentFile" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+                  <div wire:loading wire:target="documentFile" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
+                  @error('documentFile') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                </div>
+              @endunless
+              <div class="flex items-center justify-end gap-2">
+                <button type="button" wire:click="closeDocumentForm" class="rounded-lg border border-border-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100">Batal</button>
+                <button type="submit" class="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800">{{ $editingDocumentId ? 'Simpan Perubahan' : 'Simpan Dokumen' }}</button>
               </div>
-              <div>
-                <label class="mb-1 block text-xs font-medium text-ink-500">Masa Berlaku</label>
-                <input type="date" wire:model="validUntil" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
-                @error('validUntil') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-              </div>
-            </div>
-            <div>
-              <label class="mb-1 block text-xs font-medium text-ink-500">Catatan</label>
-              <textarea wire:model="documentNotes" rows="2" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
-              @error('documentNotes') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-            </div>
-            <div>
-              <label class="mb-1 block text-xs font-medium text-ink-500">Tautan Dokumen (opsional)</label>
-              <input type="url" wire:model="documentExternalUrl" placeholder="https://..." class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
-              @error('documentExternalUrl') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-            </div>
-            <div>
-              <label class="mb-1 block text-xs font-medium text-ink-500">Berkas (PDF, JPG, PNG, DOC/DOCX, maks 10 MB) *</label>
-              <input type="file" wire:model="documentFile" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
-              <div wire:loading wire:target="documentFile" class="mt-1 text-xs text-ink-400">Mengunggah...</div>
-              @error('documentFile') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-            </div>
-            <div class="flex items-center justify-end gap-2">
-              <button type="button" wire:click="closeDocuments" class="rounded-lg border border-border-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-100">Tutup</button>
-              <button type="submit" class="rounded-lg bg-primary-700 px-4 py-2 text-sm font-semibold text-white hover:bg-primary-800">Simpan Dokumen</button>
-            </div>
-          </form>
+            </form>
+          @endif
         </div>
       </div>
     </div>
