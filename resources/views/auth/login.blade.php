@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Masuk — {{ config('app.name', 'BAGASTA') }}</title>
+  <link rel="icon" type="image/png" href="{{ asset('images/brand/bagasta-icon.png') }}">
+  <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="relative h-full font-sans antialiased">
@@ -12,13 +15,8 @@
     <div class="relative hidden overflow-hidden bg-gradient-to-br from-bps-blue-700 via-bps-blue-600 to-bps-green-700 p-10 text-white lg:flex lg:flex-col lg:justify-between">
       <div class="relative z-10">
         <div class="flex items-center gap-3">
-          <div class="relative flex h-11 w-11 items-center justify-center rounded-xl bg-white/15 text-lg font-extrabold shadow-inner ring-1 ring-white/25 backdrop-blur-xs">
-            B
-            <span class="absolute -bottom-1 -right-1 flex gap-0.5 rounded-full bg-white px-1 py-0.5 shadow-xs">
-              <span class="h-1.5 w-1.5 rounded-full bg-bps-blue-600"></span>
-              <span class="h-1.5 w-1.5 rounded-full bg-bps-green-500"></span>
-              <span class="h-1.5 w-1.5 rounded-full bg-bps-orange-500"></span>
-            </span>
+          <div class="relative flex h-11 w-11 items-center justify-center rounded-xl bg-white p-1.5 shadow-inner ring-1 ring-white/25">
+            <img src="{{ asset('images/brand/bagasta-icon.png') }}" alt="Logo BAGASTA" class="h-full w-full object-contain" />
           </div>
           <div>
             <div class="text-xl font-extrabold tracking-tight">BAGASTA</div>
@@ -65,8 +63,8 @@
         <div class="overflow-hidden rounded-2xl border border-border-200/90 bg-white shadow-md shadow-bps-blue-600/5">
           <div class="bps-tricolor-bar h-1.5 w-full"></div>
           <div class="p-6 sm:p-8">
-            <div class="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-bps-blue-50 via-bps-green-50 to-bps-orange-50 ring-1 ring-bps-blue-500/15">
-              <span class="text-base font-extrabold text-bps-blue-600">B</span>
+            <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white p-1.5 ring-1 ring-bps-blue-500/15">
+              <img src="{{ asset('images/brand/bagasta-icon.png') }}" alt="Logo BAGASTA" class="h-full w-full object-contain" />
             </div>
             <h2 class="text-center text-xl font-extrabold text-ink-900">Masuk ke BAGASTA</h2>
             <p class="mt-1 text-center text-sm text-ink-500">Gunakan akun pegawai untuk mengakses portal.</p>

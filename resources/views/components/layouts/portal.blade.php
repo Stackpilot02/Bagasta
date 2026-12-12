@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ $title ?? config('app.name', 'BAGASTA') }}</title>
+  <link rel="icon" type="image/png" href="{{ asset('images/brand/bagasta-icon.png') }}">
+  <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   @livewireStyles
   @stack('styles')
@@ -30,10 +33,7 @@
     >
       <div class="flex h-16 items-center justify-between border-b border-border-200/80 px-5 pt-1">
         <div class="flex items-center gap-3 min-w-0">
-          <div class="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-bps-blue-600 via-bps-blue-500 to-bps-green-500 text-sm font-extrabold tracking-tight text-white shadow-sm shadow-bps-blue-500/25">
-            B
-            <span class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-bps-orange-500"></span>
-          </div>
+          <img src="{{ asset('images/brand/bagasta-icon.png') }}" alt="" width="40" height="40" class="h-10 w-10 shrink-0 object-contain" />
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <span class="truncate text-[15px] font-bold tracking-tight text-ink-900">BAGASTA</span>
@@ -274,7 +274,10 @@
             <span class="sr-only">Buka menu</span>
             <x-heroicon-o-bars-3 class="h-6 w-6" />
           </button>
-          <span class="text-[15px] font-bold text-ink-900">BAGASTA</span>
+          <span class="flex items-center gap-2">
+            <img src="{{ asset('images/brand/bagasta-icon.png') }}" alt="" width="28" height="28" class="h-7 w-7 object-contain" />
+            <span class="text-[15px] font-bold text-ink-900">BAGASTA</span>
+          </span>
         </div>
 
         <div class="hidden w-full max-w-xl lg:block">
