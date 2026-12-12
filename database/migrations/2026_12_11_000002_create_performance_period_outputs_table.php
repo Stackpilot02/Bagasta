@@ -17,8 +17,11 @@ return new class extends Migration
             $table->integer('sort_order')->default(0);
             $table->timestamps();
 
-            $table->unique(['performance_period_id', 'performance_output_id']);
-            $table->index(['performance_period_id', 'sort_order']);
+            $table->unique(
+                ['performance_period_id', 'performance_output_id'],
+                'perf_period_outputs_unique',
+            );
+            $table->index(['performance_period_id', 'sort_order'], 'perf_period_outputs_sort_index');
         });
     }
 
