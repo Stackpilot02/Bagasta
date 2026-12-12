@@ -219,10 +219,24 @@ class PerformanceIndex extends Component
             ->with(['period.teamLeader', 'output.indicator.strategicTarget', 'pic', 'entries.evidences.file'])
             ->whereHas('period', function ($query) {
                 $query->where('year', $this->year)->where('quarter', $this->quarter);
+
                 $teamLeaderId = $this->effectiveTeamLeaderId();
-                if ($teamLeaderId !== null) {
-                    $query->where('team_leader_id', $teamLeaderId);
-                }
+                $employeeId = (int) auth()->user()->employee_id;
+
+                $query->where(function ($periodQuery) use ($teamLeaderId, $employeeId) {
+                    if ($teamLeaderId !== null) {
+                        $periodQuery->where('team_leader_id', $teamLeaderId);
+                    }
+
+                    // PIC tetap dapat melihat RO yang ditugaskan kepadanya
+                    // meskipun periode tersebut milik Ketua Tim lain.
+                    if (! auth()->user()->hasPermissionTo('kinerja.view_all') && $employeeId > 0) {
+                        $periodQuery->orWhereHas(
+                            'periodOutputs',
+                            fn ($outputQuery) => $outputQuery->where('pic_id', $employeeId),
+                        );
+                    }
+                });
             })
             ->when($this->strategicTargetId, fn ($query) => $query->whereHas('output.indicator', fn ($indicator) => $indicator->where('strategic_target_id', $this->strategicTargetId)))
             ->when($this->performanceIndicatorId, fn ($query) => $query->whereHas('output', fn ($output) => $output->where('performance_indicator_id', $this->performanceIndicatorId)))
@@ -534,8 +548,8 @@ class PerformanceIndex extends Component
 
     public function openItemForm(int $periodOutputId, string $type): void
     {
-        $this->findAccessiblePeriodOutput($periodOutputId);
-        $this->ensureCanManageEntries();
+        $periodOutput = $this->findAccessiblePeriodOutput($periodOutputId);
+        $this->ensureCanManageEntries($periodOutput);
         PerformanceOutputEntryType::assertValid($type);
 
         $this->resetItemForm();
@@ -547,7 +561,7 @@ class PerformanceIndex extends Component
     public function openEditItemForm(int $entryId): void
     {
         $entry = $this->findAccessibleOutputEntry($entryId);
-        $this->ensureCanManageEntries();
+        $this->ensureCanManageEntries($entry->periodOutput);
 
         $this->resetItemForm();
         $this->editingItemId = $entry->id;
@@ -565,8 +579,6 @@ class PerformanceIndex extends Component
 
     public function saveItem(): void
     {
-        $this->ensureCanManageEntries();
-
         $this->validate([
             'formItemContent' => 'required|string',
             'newItemEvidenceFiles' => 'array',
@@ -574,6 +586,7 @@ class PerformanceIndex extends Component
         ]);
 
         $periodOutput = $this->findAccessiblePeriodOutput((int) $this->itemPeriodOutputId);
+        $this->ensureCanManageEntries($periodOutput);
 
         app(SavePerformanceOutputEntryAction::class)->execute(
             $periodOutput,
@@ -612,7 +625,7 @@ class PerformanceIndex extends Component
     public function deleteItem(int $entryId): void
     {
         $entry = $this->findAccessibleOutputEntry($entryId);
-        $this->ensureCanManageEntries();
+        $this->ensureCanManageEntries($entry->periodOutput);
 
         app(DeletePerformanceOutputEntryAction::class)->execute($entry);
         $this->dispatch('toast', message: 'Isian kinerja berhasil dihapus.');
@@ -622,7 +635,7 @@ class PerformanceIndex extends Component
     {
         $evidence = PerformanceOutputEntryEvidence::with(['entry.periodOutput.period', 'file'])->findOrFail($evidenceId);
         $this->ensurePeriodOutputAccess($evidence->entry?->periodOutput);
-        $this->ensureCanManageEntries();
+        $this->ensureCanManageEntries($evidence->entry?->periodOutput);
 
         if ($evidence->file) {
             Storage::disk($evidence->file->storage_disk)->delete($evidence->file->storage_path);
@@ -636,9 +649,21 @@ class PerformanceIndex extends Component
         $evidence->delete();
     }
 
-    private function ensureCanManageEntries(): void
+    /**
+     * Ketua Tim/Admin berhak mengelola seluruh isian. PIC hanya berhak
+     * mengelola isian pada RO yang ditugaskan kepadanya.
+     */
+    private function ensureCanManageEntries(?PerformancePeriodOutput $periodOutput = null): void
     {
-        abort_unless(auth()->user()->hasPermissionTo('kinerja.manage_entries'), 403, 'Anda tidak memiliki akses untuk mengubah data kinerja.');
+        if (auth()->user()->hasPermissionTo('kinerja.manage_entries')) {
+            return;
+        }
+
+        if ($periodOutput !== null && (int) $periodOutput->pic_id === (int) auth()->user()->employee_id) {
+            return;
+        }
+
+        abort(403, 'Anda tidak memiliki akses untuk mengubah data kinerja.');
     }
 
     private function findAccessiblePeriodOutput(int $periodOutputId): PerformancePeriodOutput
@@ -667,9 +692,18 @@ class PerformanceIndex extends Component
             return;
         }
 
-        if ((int) $periodOutput->period?->team_leader_id !== (int) auth()->user()->employee_id) {
-            abort(403, 'Anda tidak memiliki akses ke data tersebut.');
+        $employeeId = (int) auth()->user()->employee_id;
+
+        if ((int) $periodOutput->period?->team_leader_id === $employeeId) {
+            return;
         }
+
+        // PIC berhak mengisi isian pada RO yang ditugaskan kepadanya.
+        if ((int) $periodOutput->pic_id === $employeeId) {
+            return;
+        }
+
+        abort(403, 'Anda tidak memiliki akses ke data tersebut.');
     }
 
     private function resetRoForm(): void

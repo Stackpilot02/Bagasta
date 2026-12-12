@@ -234,6 +234,12 @@ Untuk bukti dukung:
 - Paket ZIP, bila digunakan, hanya berisi Word dan bukti dukung untuk RO serta jenis isian yang sedang diekspor.
 - Ketentuan baru ini memperbarui aturan ekspor umum dan aturan PIC pada bagian sebelumnya untuk alur Kinerja berbasis RO.
 
+##### Pengelolaan Periode dan Impor Data Kinerja (Desember 2026)
+- Halaman admin **Kinerja → Periode Kinerja** dipakai untuk menentukan tahun, triwulan, Ketua Tim, dan tim. Ketua Tim diisi manual oleh pengguna; impor hanya memakai akun admin sebagai placeholder.
+- Impor data Excel dijalankan dengan `php artisan kinerja:import-ro {file} --year=2026 --quarters=3,4 --team-leader=1`. Opsi `--dry-run` menampilkan ringkasan tanpa menyimpan; `--force` mengganti isian RO yang sudah ada.
+- Impor membaca master Sasaran Strategis/IKU/RO dari lembar TW III serta isian TW III dan TW IV yang sudah tersedia. Isian sejenis dari satu RO digabung menjadi satu baris per jenis agar mudah diedit.
+- PIC pada RO dapat membuka dan mengisi RO yang ditugaskan kepadanya meskipun periode tersebut milik Ketua Tim lain.
+
 ---
 
 ### 5.5 BMN

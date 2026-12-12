@@ -268,4 +268,90 @@ class PerformanceRoLivewireTest extends TestCase
             ->call('openItemForm', $periodOutput->id, PerformanceOutputEntry::TYPE_ACTIVITY)
             ->assertForbidden();
     }
+
+    public function test_pic_can_fill_ro_assigned_to_them_even_from_other_team_leader(): void
+    {
+        $picEmployee = Employee::create([
+            'nip' => '199301012020012004',
+            'name' => 'Pegawai PIC',
+            'employment_status' => 'Aktif',
+            'is_active' => true,
+        ]);
+        $picUser = User::unguarded(fn () => User::create([
+            'name' => 'Pegawai PIC',
+            'username' => 'pegawai-pic',
+            'email' => 'pegawai-pic@example.test',
+            'password' => bcrypt('password'),
+            'employee_id' => $picEmployee->id,
+            'is_active' => true,
+        ]));
+        $picUser->assignRole('Pegawai');
+
+        $period = PerformancePeriod::create([
+            'year' => 2026,
+            'quarter' => 4,
+            'team_leader_id' => $this->leader->id,
+            'team_id' => $this->leader->team_id,
+        ]);
+        $periodOutput = PerformancePeriodOutput::create([
+            'performance_period_id' => $period->id,
+            'performance_output_id' => $this->output->id,
+            'pic_id' => $picEmployee->id,
+        ]);
+
+        $this->actingAs($picUser);
+
+        // RO milik PIC tetap tampil meski periode milik Ketua Tim lain.
+        Livewire::test(PerformanceIndex::class)
+            ->set('year', 2026)
+            ->set('quarter', 4)
+            ->assertSee('RO-01')
+            ->call('openItemForm', $periodOutput->id, PerformanceOutputEntry::TYPE_ACTIVITY)
+            ->set('formItemContent', 'Kegiatan oleh PIC')
+            ->call('saveItem')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('performance_output_entries', [
+            'performance_period_output_id' => $periodOutput->id,
+            'type' => PerformanceOutputEntry::TYPE_ACTIVITY,
+            'content' => 'Kegiatan oleh PIC',
+        ]);
+    }
+
+    public function test_employee_who_is_not_pic_cannot_fill_ro(): void
+    {
+        $otherEmployee = Employee::create([
+            'nip' => '199301012020012005',
+            'name' => 'Pegawai Lain',
+            'employment_status' => 'Aktif',
+            'is_active' => true,
+        ]);
+        $otherUser = User::unguarded(fn () => User::create([
+            'name' => 'Pegawai Lain',
+            'username' => 'pegawai-lain',
+            'email' => 'pegawai-lain@example.test',
+            'password' => bcrypt('password'),
+            'employee_id' => $otherEmployee->id,
+            'is_active' => true,
+        ]));
+        $otherUser->assignRole('Pegawai');
+
+        $period = PerformancePeriod::create([
+            'year' => 2026,
+            'quarter' => 4,
+            'team_leader_id' => $this->leader->id,
+            'team_id' => $this->leader->team_id,
+        ]);
+        $periodOutput = PerformancePeriodOutput::create([
+            'performance_period_id' => $period->id,
+            'performance_output_id' => $this->output->id,
+            'pic_id' => $this->leader->id,
+        ]);
+
+        $this->actingAs($otherUser);
+
+        Livewire::test(PerformanceIndex::class)
+            ->call('openItemForm', $periodOutput->id, PerformanceOutputEntry::TYPE_ACTIVITY)
+            ->assertForbidden();
+    }
 }
