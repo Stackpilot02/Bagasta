@@ -153,12 +153,28 @@ class ExportPerformanceOutputWordAction
 
             if (in_array(strtolower($file->extension), ['jpg', 'jpeg', 'png', 'gif'], true)) {
                 $section->addText('Bukti: '.$file->original_name, ['italic' => true, 'size' => 9, 'name' => 'Arial']);
-                // Kirim binary langsung agar writer menyematkan gambar ke DOCX.
-                $section->addImage($disk->get($file->storage_path), ['width' => 470]);
+                $contents = $disk->get($file->storage_path);
+                // Batasi area gambar dan pertahankan rasio asli agar tidak memenuhi halaman.
+                $section->addImage($contents, $this->evidenceImageStyle($contents));
             } else {
                 $section->addText('Bukti: '.$file->original_name, ['italic' => true, 'size' => 9, 'name' => 'Arial']);
             }
         }
+    }
+
+    private function evidenceImageStyle(string $contents): array
+    {
+        $dimensions = @getimagesizefromstring($contents);
+        if (! $dimensions || $dimensions[0] < 1 || $dimensions[1] < 1) {
+            return ['width' => 300];
+        }
+
+        $width = min(300, $dimensions[0]);
+
+        return [
+            'width' => $width,
+            'height' => $dimensions[1] * ($width / $dimensions[0]),
+        ];
     }
 
     private function addSignature(Section $section, PerformancePeriodOutput $periodOutput): void

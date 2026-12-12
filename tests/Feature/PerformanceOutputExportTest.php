@@ -198,6 +198,34 @@ class PerformanceOutputExportTest extends TestCase
         @unlink($path);
     }
 
+    public function test_word_export_limits_evidence_image_without_distorting_aspect_ratio(): void
+    {
+        $image = imagecreatetruecolor(1600, 1200);
+        ob_start();
+        imagepng($image);
+        $contents = ob_get_clean();
+        imagedestroy($image);
+        Storage::disk('local')->put('performance-evidence/foto.png', $contents);
+
+        $path = app(ExportPerformanceOutputWordAction::class)->execute([
+            'period_output_id' => $this->periodOutput->id,
+            'type' => PerformanceOutputEntry::TYPE_ACTIVITY,
+        ]);
+
+        $zip = new ZipArchive;
+        $this->assertTrue($zip->open($path));
+        $xml = $zip->getFromName('word/document.xml');
+        $zip->close();
+
+        preg_match('/<v:shape[^>]+style="([^"]+)"/', $xml, $shape);
+        preg_match('/width:([0-9.]+)pt;\s*height:([0-9.]+)pt/', $shape[1] ?? '', $dimensions);
+
+        $this->assertSame(300.0, (float) ($dimensions[1] ?? 0));
+        $this->assertSame(225.0, (float) ($dimensions[2] ?? 0));
+
+        @unlink($path);
+    }
+
     public function test_word_export_aligns_identity_metadata_with_tab_stops(): void
     {
         $path = app(ExportPerformanceOutputWordAction::class)->execute([
