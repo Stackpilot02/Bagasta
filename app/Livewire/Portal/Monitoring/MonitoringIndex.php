@@ -199,7 +199,7 @@ class MonitoringIndex extends Component
                 'exists:module_folders,id',
                 Rule::requiredIf($this->formType === MonitoringItem::TYPE_DOCUMENT),
             ],
-            'formIcon' => ['required', 'string', 'max:50'],
+            'formIcon' => ['required', 'string', 'max:50', 'regex:/^o-[a-z0-9-]+$/'],
             'formAccent' => ['required', Rule::in(MonitoringItem::ACCENTS)],
             'formDescription' => ['nullable', 'string', 'max:500'],
             'formSortOrder' => ['integer', 'min:0', 'max:9999'],
@@ -347,7 +347,7 @@ class MonitoringIndex extends Component
         }
 
         return app(MonitoringProgressService::class)
-            ->summary($item, $this->year, $this->monthForItem(), $this->teamId);
+            ->summary($item, $this->year, $this->monthForItem(), $this->teamId, $this->search);
     }
 
     /**
@@ -438,6 +438,7 @@ class MonitoringIndex extends Component
         abort_unless($item !== null && $item->isDocument() && $this->correctionEmployeeId !== null, 403);
 
         $data = $this->validate([
+            'correctionEmployeeId' => ['required', 'integer', Rule::exists('employees', 'id')->where('is_active', true)],
             'correctionStatus' => ['required', Rule::in(['done', 'pending'])],
             'correctionNote' => ['nullable', 'string', 'max:500'],
         ]);
@@ -468,16 +469,19 @@ class MonitoringIndex extends Component
         $item = $this->selectedItem;
         abort_unless($item !== null && $item->isDocument(), 403);
 
-        MonitoringOverride::query()
+        $override = MonitoringOverride::query()
             ->where('monitoring_item_id', $item->id)
             ->where('employee_id', $employeeId)
             ->where('period_year', $this->year)
             ->when($this->monthForItem() !== null,
                 fn ($q) => $q->where('period_month', $this->monthForItem()),
                 fn ($q) => $q->whereNull('period_month'))
-            ->delete();
+            ->first();
 
-        app(AuditLogger::class)->record('monitoring.correction.cleared', $item);
+        if ($override) {
+            $override->delete();
+            app(AuditLogger::class)->record('monitoring.correction.cleared', $override);
+        }
         $this->closeCorrection();
         $this->dispatch('toast', message: 'Koreksi dihapus; status kembali ke perhitungan otomatis.');
     }
@@ -512,6 +516,7 @@ class MonitoringIndex extends Component
         abort_unless($item !== null && $item->isNumeric() && $this->entryEmployeeId !== null, 403);
 
         $data = $this->validate([
+            'entryEmployeeId' => ['required', 'integer', Rule::exists('employees', 'id')->where('is_active', true)],
             'entryTitle' => ['required', 'string', 'max:255'],
             'entryValue' => ['required', 'numeric', 'min:0.01', 'max:1000'],
             'entryNote' => ['nullable', 'string', 'max:500'],
@@ -541,8 +546,15 @@ class MonitoringIndex extends Component
         $item = $this->selectedItem;
         abort_unless($item !== null && $item->isNumeric(), 403);
 
+        // Hanya entri manual pada periode terpilih yang boleh dihapus; entri hasil
+        // verifikasi usulan dikelola lewat alur usulan agar statusnya tetap konsisten.
         $entry = MonitoringEntry::query()
             ->where('monitoring_item_id', $item->id)
+            ->where('source', 'manual')
+            ->where('period_year', $this->year)
+            ->when($this->monthForItem() !== null,
+                fn ($q) => $q->where('period_month', $this->monthForItem()),
+                fn ($q) => $q->whereNull('period_month'))
             ->findOrFail($entryId);
 
         $entry->delete();

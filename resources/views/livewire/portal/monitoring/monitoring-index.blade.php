@@ -66,6 +66,7 @@
           <div>
             <h2 class="text-sm font-semibold text-ink-900">Usulan Menunggu Verifikasi</h2>
             <p class="text-xs text-ink-500">{{ $this->pendingSubmissions->count() }} usulan belum dihitung ke total JP.</p>
+            @error('status') <p class="mt-1 text-xs font-medium text-danger">{{ $message }}</p> @enderror
           </div>
         </div>
       </div>
@@ -263,7 +264,7 @@
                                   <span class="ml-1 rounded bg-bps-green-50 px-1.5 py-0.5 text-[10px] font-semibold text-bps-green-700">Usulan</span>
                                 @endif
                               </span>
-                              @if($this->canManage)
+                              @if($this->canManage && $entry->source === 'manual')
                                 <button type="button" wire:click="deleteEntry({{ $entry->id }})" wire:confirm="Hapus entri ini?" class="rounded p-1 text-ink-400 hover:bg-danger/10 hover:text-danger" title="Hapus entri">
                                   <x-heroicon-o-trash class="h-3.5 w-3.5" />
                                 </button>
@@ -434,6 +435,9 @@
                       <p class="text-xs text-ink-500">
                         {{ $item->isDocument() ? 'Dokumen' : 'Angka' }} · {{ $item->period_type === 'monthly' ? 'Bulanan' : 'Tahunan' }} · Target {{ $item->formattedTarget() }}
                       </p>
+                      @if($item->isDocument() && ! $item->source_folder_id)
+                        <span class="mt-1 inline-flex rounded-full bg-bps-orange-50 px-2 py-0.5 text-[10px] font-semibold text-bps-orange-700">Folder sumber hilang</span>
+                      @endif
                     </div>
                     <div class="flex items-center gap-1">
                       <button type="button" wire:click="openEditItem({{ $item->id }})" class="rounded-lg p-1.5 text-ink-500 hover:bg-surface-100 hover:text-bps-blue-700" title="Ubah">

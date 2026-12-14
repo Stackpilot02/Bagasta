@@ -59,6 +59,25 @@ class MonitoringCards extends Component
             ->get();
     }
 
+    /**
+     * Label periode modal pengajuan, mengikuti tipe periode item.
+     */
+    public function getJpPeriodLabelProperty(): string
+    {
+        $item = $this->jpItem;
+
+        if (! $item) {
+            return '';
+        }
+
+        $now = now()->timezone('Asia/Jakarta');
+
+        return $item->periodLabel(
+            (int) $now->format('Y'),
+            $item->period_type === MonitoringItem::PERIOD_MONTHLY ? (int) $now->format('n') : null,
+        );
+    }
+
     public function openJpModal(int $itemId): void
     {
         $item = MonitoringItem::find($itemId);

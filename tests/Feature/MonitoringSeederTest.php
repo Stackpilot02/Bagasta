@@ -27,6 +27,7 @@ class MonitoringSeederTest extends TestCase
             'unit_label' => 'JP',
         ]);
         $this->assertDatabaseHas('monitoring_items', ['slug' => 'skp-bulanan', 'period_type' => MonitoringItem::PERIOD_MONTHLY]);
+        $this->assertDatabaseHas('monitoring_items', ['slug' => 'skp-bulanan', 'source_module_key' => 'kinerja']);
     }
 
     public function test_folder_yang_tidak_ada_dilewati_tanpa_error(): void

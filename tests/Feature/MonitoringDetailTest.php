@@ -108,6 +108,7 @@ class MonitoringDetailTest extends TestCase
             ->set('search', 'Jhoni')
             ->assertSee('Jhoni')
             ->assertDontSee('Rina')
+            ->assertSee('0/1')
             ->set('search', '')
             ->set('teamId', $this->employee->team_id)
             ->assertSee('Jhoni')

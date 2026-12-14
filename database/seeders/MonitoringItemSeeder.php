@@ -85,14 +85,19 @@ class MonitoringItemSeeder extends Seeder
             }
 
             $attributes = $definition;
-            unset($attributes['folder_name'], $attributes['source_module_key']);
+            unset($attributes['folder_name']);
             $attributes['source_folder_id'] = $folder->id;
             $attributes['is_active'] = true;
 
-            MonitoringItem::query()->firstOrCreate(
+            $item = MonitoringItem::query()->firstOrCreate(
                 ['slug' => $definition['slug']],
                 $attributes,
             );
+
+            // Lengkapi baris lama yang dibuat saat kolom sumber belum diisi.
+            if ($item->source_module_key === null) {
+                $item->update(['source_module_key' => $sourceModuleKey]);
+            }
         }
     }
 }

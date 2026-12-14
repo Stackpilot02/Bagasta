@@ -32,7 +32,9 @@ class MonitoringProgressService
         $documents = $item->isDocument()
             ? $this->documentsByEmployee($item, $year, $month)
             : collect();
-        $overrides = $this->overridesByEmployee($item, $year, $month);
+        $overrides = $item->isDocument()
+            ? $this->overridesByEmployee($item, $year, $month)
+            : [];
         $entryTotals = $item->isNumeric()
             ? $this->entryTotals($item, $year, $month)
             : collect();
@@ -66,9 +68,9 @@ class MonitoringProgressService
      *
      * @return array{total: int, done: int, percentage: float}
      */
-    public function summary(MonitoringItem $item, int $year, ?int $month, ?int $teamId = null): array
+    public function summary(MonitoringItem $item, int $year, ?int $month, ?int $teamId = null, string $search = ''): array
     {
-        $rows = $this->rows($item, $year, $month, $teamId);
+        $rows = $this->rows($item, $year, $month, $teamId, $search);
         $total = $rows->count();
         $done = $rows->where('done', true)->count();
 
@@ -88,7 +90,9 @@ class MonitoringProgressService
     {
         $month = $this->normalizeMonth($item, $month);
         $target = (float) $item->target_value;
-        $override = $this->overridesByEmployee($item, $year, $month)[$employeeId] ?? null;
+        $override = $item->isDocument()
+            ? ($this->overridesByEmployee($item, $year, $month)[$employeeId] ?? null)
+            : null;
 
         if ($item->isNumeric()) {
             $value = (float) ($this->entryTotals($item, $year, $month)[$employeeId] ?? 0);

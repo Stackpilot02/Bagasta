@@ -15,6 +15,7 @@ use App\Domain\Shared\Models\ModuleFolder;
 use App\Livewire\Portal\Monitoring\MonitoringCards;
 use App\Livewire\Portal\Monitoring\MonitoringIndex;
 use App\Models\User;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -142,6 +143,26 @@ class MonitoringJpTest extends TestCase
             ->call('cancelSubmission', $submission->id);
 
         $this->assertDatabaseMissing('monitoring_submissions', ['id' => $submission->id]);
+    }
+
+    public function test_entri_hasil_verifikasi_tidak_dapat_dihapus_dari_halaman_detail(): void
+    {
+        $submission = app(CreateMonitoringSubmissionAction::class)->execute($this->item, $this->employee->id, 'Workshop', null, 8);
+        $entry = app(ApproveMonitoringSubmissionAction::class)->execute($submission, 8, $this->user->id);
+
+        $manager = User::factory()->create(['username' => 'pengelola_hapus_jp']);
+        $manager->givePermissionTo(['monitoring.view', 'monitoring.manage']);
+
+        try {
+            Livewire::actingAs($manager)->test(MonitoringIndex::class, ['itemId' => $this->item->id, 'year' => 2026])
+                ->call('deleteEntry', $entry->id);
+
+            $this->fail('Entri hasil verifikasi seharusnya tidak dapat dihapus dari halaman detail.');
+        } catch (ModelNotFoundException) {
+            // Diharapkan: hanya entri manual yang boleh dihapus.
+        }
+
+        $this->assertDatabaseHas('monitoring_entries', ['id' => $entry->id]);
     }
 
     public function test_pengelola_memverifikasi_dari_halaman_detail(): void

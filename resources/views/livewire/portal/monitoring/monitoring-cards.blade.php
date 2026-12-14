@@ -104,7 +104,7 @@
         <div class="mb-4 flex items-center justify-between border-b border-border-200 pb-4">
           <div>
             <h2 class="text-lg font-semibold text-ink-900">Ajukan {{ $this->jpItem?->unit_label ?? 'JP' }}</h2>
-            <p class="text-xs text-ink-500">{{ $this->jpItem?->name }} · periode {{ $this->jpItem?->periodLabel((int) now()->timezone('Asia/Jakarta')->format('Y'), null) }}</p>
+            <p class="text-xs text-ink-500">{{ $this->jpItem?->name }} · periode {{ $this->jpPeriodLabel }}</p>
           </div>
           <button type="button" wire:click="closeJpModal" class="rounded-lg p-1.5 text-ink-400 hover:bg-surface-100 hover:text-ink-800" aria-label="Tutup">
             <x-heroicon-o-x-mark class="h-5 w-5" />
