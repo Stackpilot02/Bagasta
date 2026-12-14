@@ -349,7 +349,7 @@
             <div>
               <label class="mb-1 block text-xs font-semibold text-ink-700">Folder Tujuan *</label>
               <select
-                wire:model="targetFolderId"
+                wire:model.live="targetFolderId"
                 class="w-full rounded-xl border border-border-300 px-3.5 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
                 required
               >
@@ -360,6 +360,56 @@
               </select>
               @error('targetFolderId') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
             </div>
+
+            @if($this->monitoringTagMode !== null)
+              <div class="rounded-xl border border-bps-blue-500/20 bg-bps-blue-50/50 p-3">
+                <p class="text-xs text-ink-600">Dokumen ini terhubung ke monitoring. Lengkapi pegawai dan periode agar status otomatis terhitung.</p>
+                <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div class="sm:col-span-2">
+                    <label class="mb-1 block text-xs font-semibold text-ink-700">Pegawai *</label>
+                    <select
+                      wire:model="documentEmployeeId"
+                      class="w-full rounded-xl border border-border-300 px-3.5 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
+                    >
+                      <option value="">-- Pilih Pegawai --</option>
+                      @foreach($this->employeeOptions as $pegawai)
+                        <option value="{{ $pegawai->id }}">{{ $pegawai->name }} — {{ $pegawai->nip }}</option>
+                      @endforeach
+                    </select>
+                    @error('documentEmployeeId') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                  </div>
+
+                  <div>
+                    <label class="mb-1 block text-xs font-semibold text-ink-700">Tahun Periode *</label>
+                    <input
+                      type="number"
+                      min="2000"
+                      max="2100"
+                      wire:model="documentPeriodYear"
+                      placeholder="{{ now()->timezone('Asia/Jakarta')->format('Y') }}"
+                      class="w-full rounded-xl border border-border-300 px-3.5 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
+                    />
+                    @error('documentPeriodYear') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                  </div>
+
+                  @if($this->monitoringTagMode === \App\Domain\Monitoring\Models\MonitoringItem::PERIOD_MONTHLY)
+                    <div>
+                      <label class="mb-1 block text-xs font-semibold text-ink-700">Bulan Periode *</label>
+                      <select
+                        wire:model="documentPeriodMonth"
+                        class="w-full rounded-xl border border-border-300 px-3.5 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
+                      >
+                        <option value="">-- Pilih Bulan --</option>
+                        @foreach(range(1, 12) as $bulan)
+                          <option value="{{ $bulan }}">{{ \Carbon\Carbon::create(2026, $bulan, 1)->locale('id')->translatedFormat('F') }}</option>
+                        @endforeach
+                      </select>
+                      @error('documentPeriodMonth') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                    </div>
+                  @endif
+                </div>
+              </div>
+            @endif
 
             <div>
               <label class="mb-1 block text-xs font-semibold text-ink-700">Pilih Berkas Dokumen (PDF, Word, Excel, PPT, Gambar, ZIP — Maks. 25 MB)</label>

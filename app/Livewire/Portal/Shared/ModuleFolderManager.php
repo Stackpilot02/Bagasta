@@ -2,6 +2,8 @@
 
 namespace App\Livewire\Portal\Shared;
 
+use App\Domain\Employee\Models\Employee;
+use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Domain\Shared\Actions\StoreFile;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
@@ -47,6 +49,13 @@ class ModuleFolderManager extends Component
     public ?string $externalUrl = null;
 
     public $fileUpload = null;
+
+    // Penandaan dokumen untuk monitoring kepatuhan (pegawai + periode)
+    public ?int $documentEmployeeId = null;
+
+    public ?int $documentPeriodYear = null;
+
+    public ?int $documentPeriodMonth = null;
 
     public function mount(string $moduleKey): void
     {
@@ -109,10 +118,50 @@ class ModuleFolderManager extends Component
             ->get();
     }
 
+    /**
+     * Menentukan apakah folder tujuan saat ini terhubung ke item monitoring.
+     * Hasil: 'monthly' bila minimal satu item bulanan mencakup folder ini,
+     * 'yearly' bila hanya item tahunan, atau null bila tidak termonitor.
+     */
+    public function getMonitoringTagModeProperty(): ?string
+    {
+        if (! $this->targetFolderId) {
+            return null;
+        }
+
+        $yearly = false;
+
+        foreach (MonitoringItem::query()->active()->whereNotNull('source_folder_id')->get() as $item) {
+            if (! in_array((int) $this->targetFolderId, $item->folderIds(), true)) {
+                continue;
+            }
+
+            if ($item->period_type === MonitoringItem::PERIOD_MONTHLY) {
+                return MonitoringItem::PERIOD_MONTHLY;
+            }
+
+            $yearly = true;
+        }
+
+        return $yearly ? MonitoringItem::PERIOD_YEARLY : null;
+    }
+
+    /**
+     * Daftar pegawai aktif (tanpa akun sistem) untuk penandaan dokumen.
+     */
+    public function getEmployeeOptionsProperty(): Collection
+    {
+        return Employee::query()
+            ->where('is_active', true)
+            ->where('nip', '!=', '000000000000000000')
+            ->orderBy('name')
+            ->get(['id', 'name', 'nip']);
+    }
+
     public function getDocumentsProperty(): Collection
     {
         if ($this->currentFolderId === null && $this->search === '') {
-            return new Collection();
+            return new Collection;
         }
 
         // ponytail: ambil seluruh dokumen dalam 1 folder tanpa pagination (batas aman ~200 berkas/folder); ubah ke paginate(25) jika satu folder menampung ratusan arsip.
@@ -255,6 +304,14 @@ class ModuleFolderManager extends Component
         $this->documentTitle = $document->title;
         $this->documentDescription = $document->description;
         $this->externalUrl = $document->external_url;
+
+        // Tampilkan tag monitoring yang sudah tersimpan agar bisa diperbarui.
+        if ($this->monitoringTagMode !== null) {
+            $this->documentEmployeeId = $document->employee_id;
+            $this->documentPeriodYear = $document->period_year;
+            $this->documentPeriodMonth = $document->period_month;
+        }
+
         $this->showDocumentModal = true;
     }
 
@@ -275,6 +332,9 @@ class ModuleFolderManager extends Component
                 ->findOrFail($this->editingDocumentId)
             : null;
 
+        // Mode tag aktif hanya bila folder tujuan terhubung ke item monitoring.
+        $tagMode = $this->monitoringTagMode;
+
         // Isi otomatis judul dari nama berkas bila dikosongkan untuk memudahkan pengguna
         if (blank($this->documentTitle) && $this->fileUpload) {
             $this->documentTitle = pathinfo($this->fileUpload->getClientOriginalName(), PATHINFO_FILENAME);
@@ -289,6 +349,25 @@ class ModuleFolderManager extends Component
             'documentDescription' => 'nullable|string|max:1000',
             'externalUrl' => 'nullable|url:http,https|max:500',
             'fileUpload' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,zip|max:25600',
+            // Folder yang terhubung ke item monitoring wajib ditandai pegawai dan periode.
+            'documentEmployeeId' => [
+                'nullable',
+                'integer',
+                Rule::requiredIf($tagMode !== null),
+                Rule::exists('employees', 'id')->where('is_active', true),
+            ],
+            'documentPeriodYear' => [
+                'nullable',
+                'integer',
+                'between:2000,2100',
+                Rule::requiredIf($tagMode !== null),
+            ],
+            'documentPeriodMonth' => [
+                'nullable',
+                'integer',
+                'between:1,12',
+                Rule::requiredIf($tagMode === MonitoringItem::PERIOD_MONTHLY),
+            ],
         ]);
 
         $hasExistingFile = $document?->file_id !== null;
@@ -311,6 +390,15 @@ class ModuleFolderManager extends Component
             );
         }
 
+        $tags = [];
+        if ($tagMode !== null) {
+            $tags = [
+                'employee_id' => $this->documentEmployeeId,
+                'period_year' => $this->documentPeriodYear,
+                'period_month' => $tagMode === MonitoringItem::PERIOD_MONTHLY ? $this->documentPeriodMonth : null,
+            ];
+        }
+
         if ($document) {
             $document->update([
                 'module_folder_id' => $this->targetFolderId,
@@ -318,6 +406,7 @@ class ModuleFolderManager extends Component
                 'description' => $this->documentDescription ?: null,
                 'external_url' => $this->externalUrl ?: null,
                 'file_id' => $newFileModel ? $newFileModel->id : $document->file_id,
+                ...$tags,
             ]);
             $savedDocument = $document;
         } else {
@@ -328,6 +417,7 @@ class ModuleFolderManager extends Component
                 'external_url' => $this->externalUrl ?: null,
                 'file_id' => $newFileModel?->id,
                 'created_by' => auth()->id(),
+                ...$tags,
             ]);
         }
 
@@ -406,5 +496,8 @@ class ModuleFolderManager extends Component
         $this->documentDescription = null;
         $this->externalUrl = null;
         $this->fileUpload = null;
+        $this->documentEmployeeId = null;
+        $this->documentPeriodYear = null;
+        $this->documentPeriodMonth = null;
     }
 }
