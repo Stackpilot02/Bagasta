@@ -3,7 +3,11 @@
 namespace App\Livewire\Portal\Monitoring;
 
 use App\Domain\Audit\Services\AuditLogger;
+use App\Domain\Employee\Models\Team;
+use App\Domain\Monitoring\Models\MonitoringEntry;
 use App\Domain\Monitoring\Models\MonitoringItem;
+use App\Domain\Monitoring\Models\MonitoringOverride;
+use App\Domain\Monitoring\Services\MonitoringProgressService;
 use App\Domain\Shared\Models\ModuleFolder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -49,6 +53,26 @@ class MonitoringIndex extends Component
     public int $formSortOrder = 0;
 
     public bool $formIsActive = true;
+
+    // Koreksi status manual (item dokumen)
+    public bool $showCorrectionModal = false;
+
+    public ?int $correctionEmployeeId = null;
+
+    public string $correctionStatus = 'done';
+
+    public ?string $correctionNote = null;
+
+    // Entri manual JP (item angka)
+    public bool $showEntryModal = false;
+
+    public ?int $entryEmployeeId = null;
+
+    public string $entryTitle = '';
+
+    public ?string $entryValue = null;
+
+    public ?string $entryNote = null;
 
     public function mount(?int $itemId = null, ?int $year = null, ?int $month = null): void
     {
@@ -255,6 +279,265 @@ class MonitoringIndex extends Component
 
         app(AuditLogger::class)->record('monitoring.item.deleted', $item);
         $this->dispatch('toast', message: 'Item monitoring berhasil dihapus.');
+    }
+
+    /**
+     * Item terpilih; jatuh ke item aktif pertama bila tautan tidak valid/nonaktif.
+     */
+    public function getSelectedItemProperty(): ?MonitoringItem
+    {
+        $item = $this->itemId ? MonitoringItem::find($this->itemId) : null;
+
+        if (! $item || ! $item->is_active) {
+            $item = MonitoringItem::query()->active()->orderBy('sort_order')->first();
+        }
+
+        return $item;
+    }
+
+    /**
+     * Bulan efektif untuk query: item tahunan selalu null.
+     */
+    private function monthForItem(): ?int
+    {
+        $item = $this->selectedItem;
+
+        if (! $item || $item->period_type !== MonitoringItem::PERIOD_MONTHLY) {
+            return null;
+        }
+
+        return $this->month;
+    }
+
+    /**
+     * @return Collection<int, array<string, mixed>>
+     */
+    public function getRowsProperty()
+    {
+        $item = $this->selectedItem;
+
+        if (! $item) {
+            return collect();
+        }
+
+        return app(MonitoringProgressService::class)
+            ->rows($item, $this->year, $this->monthForItem(), $this->teamId, $this->search);
+    }
+
+    /**
+     * @return array{total: int, done: int, percentage: float}
+     */
+    public function getSummaryProperty(): array
+    {
+        $item = $this->selectedItem;
+
+        if (! $item) {
+            return ['total' => 0, 'done' => 0, 'percentage' => 0.0];
+        }
+
+        return app(MonitoringProgressService::class)
+            ->summary($item, $this->year, $this->monthForItem(), $this->teamId);
+    }
+
+    /**
+     * Label periode terpilih, mis. "November 2026" atau "2026".
+     */
+    public function getPeriodLabelProperty(): string
+    {
+        $item = $this->selectedItem;
+
+        if (! $item) {
+            return (string) $this->year;
+        }
+
+        return $item->periodLabel($this->year, $this->monthForItem());
+    }
+
+    public function getTeamsProperty(): Collection
+    {
+        return Team::query()->where('is_active', true)->orderBy('name')->get();
+    }
+
+    /**
+     * Dokumen bukti per pegawai untuk item dokumen.
+     */
+    public function getDocumentMapProperty(): Collection
+    {
+        $item = $this->selectedItem;
+
+        if (! $item || ! $item->isDocument()) {
+            return collect();
+        }
+
+        return app(MonitoringProgressService::class)
+            ->documentsByEmployee($item, $this->year, $this->monthForItem());
+    }
+
+    /**
+     * Entri JP per pegawai untuk item angka.
+     */
+    public function getEntryMapProperty(): Collection
+    {
+        $item = $this->selectedItem;
+
+        if (! $item || ! $item->isNumeric()) {
+            return collect();
+        }
+
+        $month = $this->monthForItem();
+
+        return MonitoringEntry::query()
+            ->where('monitoring_item_id', $item->id)
+            ->where('period_year', $this->year)
+            ->when($month !== null, fn ($q) => $q->where('period_month', $month), fn ($q) => $q->whereNull('period_month'))
+            ->orderBy('id')
+            ->get()
+            ->groupBy('employee_id');
+    }
+
+    public function openCorrection(int $employeeId): void
+    {
+        $this->authorizeManage();
+
+        $row = $this->rows->first(fn ($row) => $row['employee']->id === $employeeId);
+        abort_unless($row !== null, 404);
+
+        $override = $row['override'];
+
+        $this->resetValidation();
+        $this->correctionEmployeeId = $employeeId;
+        $this->correctionStatus = $override?->status ?? ($row['done'] ? 'done' : 'pending');
+        $this->correctionNote = $override?->note;
+        $this->showCorrectionModal = true;
+    }
+
+    public function closeCorrection(): void
+    {
+        $this->showCorrectionModal = false;
+        $this->correctionEmployeeId = null;
+        $this->correctionNote = null;
+        $this->resetValidation();
+    }
+
+    public function saveCorrection(): void
+    {
+        $this->authorizeManage();
+
+        $item = $this->selectedItem;
+        abort_unless($item !== null && $item->isDocument() && $this->correctionEmployeeId !== null, 403);
+
+        $data = $this->validate([
+            'correctionStatus' => ['required', Rule::in(['done', 'pending'])],
+            'correctionNote' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $override = MonitoringOverride::updateOrCreate(
+            [
+                'monitoring_item_id' => $item->id,
+                'employee_id' => $this->correctionEmployeeId,
+                'period_year' => $this->year,
+                'period_month' => $this->monthForItem(),
+            ],
+            [
+                'status' => $data['correctionStatus'],
+                'note' => $data['correctionNote'] ?: null,
+                'updated_by' => auth()->id(),
+            ]
+        );
+
+        app(AuditLogger::class)->record('monitoring.correction.saved', $override);
+        $this->closeCorrection();
+        $this->dispatch('toast', message: 'Koreksi status berhasil disimpan.');
+    }
+
+    public function clearCorrection(int $employeeId): void
+    {
+        $this->authorizeManage();
+
+        $item = $this->selectedItem;
+        abort_unless($item !== null && $item->isDocument(), 403);
+
+        MonitoringOverride::query()
+            ->where('monitoring_item_id', $item->id)
+            ->where('employee_id', $employeeId)
+            ->where('period_year', $this->year)
+            ->when($this->monthForItem() !== null,
+                fn ($q) => $q->where('period_month', $this->monthForItem()),
+                fn ($q) => $q->whereNull('period_month'))
+            ->delete();
+
+        app(AuditLogger::class)->record('monitoring.correction.cleared', $item);
+        $this->closeCorrection();
+        $this->dispatch('toast', message: 'Koreksi dihapus; status kembali ke perhitungan otomatis.');
+    }
+
+    public function openEntry(int $employeeId): void
+    {
+        $this->authorizeManage();
+
+        $item = $this->selectedItem;
+        abort_unless($item !== null && $item->isNumeric(), 403);
+
+        $this->resetValidation();
+        $this->entryEmployeeId = $employeeId;
+        $this->entryTitle = '';
+        $this->entryValue = null;
+        $this->entryNote = null;
+        $this->showEntryModal = true;
+    }
+
+    public function closeEntry(): void
+    {
+        $this->showEntryModal = false;
+        $this->entryEmployeeId = null;
+        $this->resetValidation();
+    }
+
+    public function saveEntry(): void
+    {
+        $this->authorizeManage();
+
+        $item = $this->selectedItem;
+        abort_unless($item !== null && $item->isNumeric() && $this->entryEmployeeId !== null, 403);
+
+        $data = $this->validate([
+            'entryTitle' => ['required', 'string', 'max:255'],
+            'entryValue' => ['required', 'numeric', 'min:0.01', 'max:1000'],
+            'entryNote' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $entry = MonitoringEntry::create([
+            'monitoring_item_id' => $item->id,
+            'employee_id' => $this->entryEmployeeId,
+            'period_year' => $this->year,
+            'period_month' => $this->monthForItem(),
+            'title' => $data['entryTitle'],
+            'value' => $data['entryValue'],
+            'source' => 'manual',
+            'note' => $data['entryNote'] ?: null,
+            'recorded_by' => auth()->id(),
+        ]);
+
+        app(AuditLogger::class)->record('monitoring.entry.created', $entry);
+        $this->closeEntry();
+        $this->dispatch('toast', message: 'Entri berhasil ditambahkan.');
+    }
+
+    public function deleteEntry(int $entryId): void
+    {
+        $this->authorizeManage();
+
+        $item = $this->selectedItem;
+        abort_unless($item !== null && $item->isNumeric(), 403);
+
+        $entry = MonitoringEntry::query()
+            ->where('monitoring_item_id', $item->id)
+            ->findOrFail($entryId);
+
+        $entry->delete();
+
+        app(AuditLogger::class)->record('monitoring.entry.deleted', $entry);
+        $this->dispatch('toast', message: 'Entri berhasil dihapus.');
     }
 
     public function render(): View

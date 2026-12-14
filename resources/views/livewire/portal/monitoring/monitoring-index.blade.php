@@ -28,15 +28,17 @@
         <input type="number" min="2000" max="2100" wire:model.live="year"
                class="w-24 rounded-xl border border-border-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/30" />
       </label>
-      <label class="flex flex-col gap-1 text-xs font-medium text-ink-600">
-        Bulan
-        <select wire:model.live="month"
-                class="w-36 rounded-xl border border-border-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/30">
-          @foreach(range(1, 12) as $bulan)
-            <option value="{{ $bulan }}">{{ \Carbon\Carbon::create(2026, $bulan, 1)->locale('id')->translatedFormat('F') }}</option>
-          @endforeach
-        </select>
-      </label>
+      @if(! $this->selectedItem || $this->selectedItem->period_type === \App\Domain\Monitoring\Models\MonitoringItem::PERIOD_MONTHLY)
+        <label class="flex flex-col gap-1 text-xs font-medium text-ink-600">
+          Bulan
+          <select wire:model.live="month"
+                  class="w-36 rounded-xl border border-border-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/30">
+            @foreach(range(1, 12) as $bulan)
+              <option value="{{ $bulan }}">{{ \Carbon\Carbon::create(2026, $bulan, 1)->locale('id')->translatedFormat('F') }}</option>
+            @endforeach
+          </select>
+        </label>
+      @endif
     </div>
 
     @if($items->isNotEmpty())
@@ -61,8 +63,173 @@
       <p class="mt-1 text-xs text-ink-500">Item dapat ditambahkan pengelola melalui tombol Kelola Item.</p>
     </section>
   @else
-    <section class="rounded-2xl border border-border-200 bg-white p-5 shadow-sm lg:p-6">
-      <p class="text-sm text-ink-500">Daftar status pegawai akan tampil di sini.</p>
+    <section class="rounded-2xl border border-border-200 bg-white shadow-sm">
+      <div class="flex flex-wrap items-start justify-between gap-4 border-b border-border-200 p-5 lg:p-6">
+        <div class="flex items-start gap-3">
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bps-blue-50 text-bps-blue-700">
+            <x-dynamic-component :component="'heroicon-'.$this->selectedItem->icon" class="h-5 w-5" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-ink-900">{{ $this->selectedItem->name }}</h2>
+            <p class="mt-0.5 text-xs text-ink-500">
+              Periode {{ $this->periodLabel }} · Target {{ $this->selectedItem->formattedTarget() }}
+              @if($this->selectedItem->description)
+                · {{ $this->selectedItem->description }}
+              @endif
+            </p>
+          </div>
+        </div>
+
+        <div class="min-w-[220px] rounded-xl border border-border-200 bg-surface-50 p-3">
+          <div class="flex items-baseline justify-between">
+            <p class="text-xs font-medium text-ink-500">Sudah mengumpulkan</p>
+            <p class="text-sm font-bold text-ink-900">{{ $this->summary['done'] }}/{{ $this->summary['total'] }}</p>
+          </div>
+          <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-white ring-1 ring-border-200">
+            <div class="h-full rounded-full bg-bps-green-600 transition-all" style="width: {{ $this->summary['percentage'] }}%"></div>
+          </div>
+          <p class="mt-1 text-right text-[11px] font-semibold text-ink-600">{{ $this->summary['percentage'] }}%</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-end gap-3 border-b border-border-200 px-5 py-4 lg:px-6">
+        <label class="flex flex-col gap-1 text-xs font-medium text-ink-600">
+          Tim
+          <select wire:model.live="teamId"
+                  class="w-44 rounded-xl border border-border-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/30">
+            <option value="">Semua tim</option>
+            @foreach($this->teams as $team)
+              <option value="{{ $team->id }}">{{ $team->name }}</option>
+            @endforeach
+          </select>
+        </label>
+        <label class="flex min-w-[220px] flex-1 flex-col gap-1 text-xs font-medium text-ink-600">
+          Cari pegawai
+          <input type="search" wire:model.live.debounce.400ms="search" placeholder="Nama atau NIP..."
+                 class="w-full rounded-xl border border-border-200 bg-white px-3 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/30" />
+        </label>
+      </div>
+
+      @if($this->rows->isEmpty())
+        <div class="p-10 text-center">
+          <x-heroicon-o-user-group class="mx-auto h-10 w-10 text-ink-300" />
+          <p class="mt-3 text-sm font-medium text-ink-600">Tidak ada pegawai yang cocok.</p>
+          <p class="mt-1 text-xs text-ink-500">Ubah filter tahun, tim, atau kata pencarian.</p>
+        </div>
+      @else
+        <div class="overflow-x-auto">
+          <table class="min-w-full divide-y divide-border-200 text-sm">
+            <thead class="bg-surface-50">
+              <tr class="text-left text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+                <th class="px-5 py-3">Pegawai</th>
+                <th class="px-5 py-3">Tim</th>
+                <th class="px-5 py-3">Status</th>
+                <th class="px-5 py-3">{{ $this->selectedItem->isNumeric() ? 'Nilai / Entri' : 'Bukti Dokumen' }}</th>
+                <th class="px-5 py-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-border-200">
+              @foreach($this->rows as $row)
+                <tr class="align-top hover:bg-surface-50/60">
+                  <td class="px-5 py-3">
+                    <p class="font-medium text-ink-900">{{ $row['employee']->name }}</p>
+                    <p class="text-xs text-ink-500">NIP {{ $row['employee']->nip }}</p>
+                  </td>
+                  <td class="px-5 py-3 text-ink-600">{{ $row['employee']->team?->name ?? '—' }}</td>
+                  <td class="px-5 py-3">
+                    <span class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $row['done'] ? 'bg-bps-green-50 text-bps-green-700' : 'bg-bps-orange-50 text-bps-orange-700' }}">
+                      {{ $row['done'] ? 'Sudah' : 'Belum' }}
+                    </span>
+                    @if($row['override'])
+                      <span class="mt-1 block text-[11px] text-ink-500">Dikoreksi manual</span>
+                    @endif
+                    @if($this->selectedItem->isNumeric())
+                      <p class="mt-1 text-xs text-ink-600">{{ (float) $row['value'] }} / {{ (float) $this->selectedItem->target_value }} {{ $this->selectedItem->unit_label ?? '' }}</p>
+                      @if($row['pending_value'] > 0)
+                        <p class="text-[11px] text-bps-orange-700">{{ (float) $row['pending_value'] }} menunggu verifikasi</p>
+                      @endif
+                    @endif
+                  </td>
+                  <td class="px-5 py-3">
+                    @if($this->selectedItem->isDocument())
+                      @php($documents = $this->documentMap->get($row['employee']->id) ?? collect())
+                      @if($documents->isEmpty())
+                        <p class="text-xs text-ink-400">Belum ada dokumen bertag periode ini.</p>
+                      @else
+                        <ul class="space-y-1">
+                          @foreach($documents as $document)
+                            <li class="flex items-center gap-1 text-xs text-ink-700">
+                              <x-heroicon-o-paper-clip class="h-3.5 w-3.5 text-ink-400" />
+                              @if($document->file)
+                                <a href="{{ route('module-documents.download', $document) }}" class="text-bps-blue-700 hover:underline">{{ $document->title }}</a>
+                              @elseif($document->external_url)
+                                <a href="{{ $document->external_url }}" target="_blank" rel="noopener noreferrer" class="text-bps-blue-700 hover:underline">{{ $document->title }}</a>
+                              @else
+                                <span>{{ $document->title }}</span>
+                              @endif
+                            </li>
+                          @endforeach
+                        </ul>
+                      @endif
+                      @if($row['override']?->note)
+                        <p class="mt-1 text-[11px] italic text-ink-500">Catatan: {{ $row['override']->note }}</p>
+                      @endif
+                    @else
+                      @php($entries = $this->entryMap->get($row['employee']->id) ?? collect())
+                      @if($entries->isEmpty())
+                        <p class="text-xs text-ink-400">Belum ada entri.</p>
+                      @else
+                        <ul class="space-y-1">
+                          @foreach($entries as $entry)
+                            <li class="flex items-center justify-between gap-2 text-xs text-ink-700">
+                              <span>
+                                {{ $entry->title }}
+                                <span class="font-semibold">· {{ (float) $entry->value }} {{ $this->selectedItem->unit_label ?? '' }}</span>
+                                @if($entry->source === 'submission')
+                                  <span class="ml-1 rounded bg-bps-green-50 px-1.5 py-0.5 text-[10px] font-semibold text-bps-green-700">Usulan</span>
+                                @endif
+                              </span>
+                              @if($this->canManage)
+                                <button type="button" wire:click="deleteEntry({{ $entry->id }})" wire:confirm="Hapus entri ini?" class="rounded p-1 text-ink-400 hover:bg-danger/10 hover:text-danger" title="Hapus entri">
+                                  <x-heroicon-o-trash class="h-3.5 w-3.5" />
+                                </button>
+                              @endif
+                            </li>
+                          @endforeach
+                        </ul>
+                      @endif
+                    @endif
+                  </td>
+                  <td class="px-5 py-3">
+                    <div class="flex flex-col items-end gap-1">
+                      @if($this->canManage && $this->selectedItem->isDocument())
+                        <button type="button" wire:click="openCorrection({{ $row['employee']->id }})"
+                                class="inline-flex items-center gap-1 rounded-lg border border-border-200 px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-50">
+                          <x-heroicon-o-pencil-square class="h-3.5 w-3.5" />
+                          Koreksi
+                        </button>
+                        @if($row['override'])
+                          <button type="button" wire:click="clearCorrection({{ $row['employee']->id }})"
+                                  class="text-[11px] font-medium text-danger hover:underline">
+                            Hapus koreksi
+                          </button>
+                        @endif
+                      @endif
+                      @if($this->canManage && $this->selectedItem->isNumeric())
+                        <button type="button" wire:click="openEntry({{ $row['employee']->id }})"
+                                class="inline-flex items-center gap-1 rounded-lg border border-border-200 px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-50">
+                          <x-heroicon-o-plus class="h-3.5 w-3.5" />
+                          Tambah entri
+                        </button>
+                      @endif
+                    </div>
+                  </td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+      @endif
     </section>
   @endif
 
@@ -210,6 +377,78 @@
               </ul>
             @endif
           </div>
+        </div>
+      </div>
+    </div>
+  @endif
+
+  @if($showCorrectionModal)
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900/40 backdrop-blur-sm" wire:click.self="closeCorrection">
+      <div class="flex min-h-full items-center justify-center p-4">
+        <div class="relative w-full max-w-md rounded-2xl border border-border-200 bg-white p-6 shadow-2xl">
+          <div class="mb-4 flex items-center justify-between border-b border-border-200 pb-4">
+            <h2 class="text-lg font-semibold text-ink-900">Koreksi Status Manual</h2>
+            <button type="button" wire:click="closeCorrection" class="rounded-lg p-1.5 text-ink-400 hover:bg-surface-100 hover:text-ink-800" aria-label="Tutup">
+              <x-heroicon-o-x-mark class="h-5 w-5" />
+            </button>
+          </div>
+
+          <form wire:submit="saveCorrection" class="space-y-4">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Status *</label>
+              <select wire:model="correctionStatus" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm">
+                <option value="done">Sudah</option>
+                <option value="pending">Belum</option>
+              </select>
+              @error('correctionStatus') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Catatan</label>
+              <textarea wire:model="correctionNote" rows="3" maxlength="500" placeholder="Contoh: Berkas dikirim via WhatsApp" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
+              @error('correctionNote') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+            <div class="flex justify-end gap-2 border-t border-border-200 pt-4">
+              <button type="button" wire:click="closeCorrection" class="rounded-lg border border-border-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-50">Batal</button>
+              <button type="submit" class="rounded-lg bg-bps-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-bps-blue-700">Simpan Koreksi</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  @endif
+
+  @if($showEntryModal)
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900/40 backdrop-blur-sm" wire:click.self="closeEntry">
+      <div class="flex min-h-full items-center justify-center p-4">
+        <div class="relative w-full max-w-md rounded-2xl border border-border-200 bg-white p-6 shadow-2xl">
+          <div class="mb-4 flex items-center justify-between border-b border-border-200 pb-4">
+            <h2 class="text-lg font-semibold text-ink-900">Tambah Entri {{ $this->selectedItem?->unit_label ?? '' }}</h2>
+            <button type="button" wire:click="closeEntry" class="rounded-lg p-1.5 text-ink-400 hover:bg-surface-100 hover:text-ink-800" aria-label="Tutup">
+              <x-heroicon-o-x-mark class="h-5 w-5" />
+            </button>
+          </div>
+
+          <form wire:submit="saveEntry" class="space-y-4">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Nama Kegiatan *</label>
+              <input type="text" wire:model="entryTitle" maxlength="255" placeholder="Contoh: Workshop Statistik" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" required />
+              @error('entryTitle') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Jumlah {{ $this->selectedItem?->unit_label ?? 'Nilai' }} *</label>
+              <input type="number" step="0.01" min="0.01" max="1000" wire:model="entryValue" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" required />
+              @error('entryValue') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Catatan</label>
+              <textarea wire:model="entryNote" rows="2" maxlength="500" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm"></textarea>
+              @error('entryNote') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+            <div class="flex justify-end gap-2 border-t border-border-200 pt-4">
+              <button type="button" wire:click="closeEntry" class="rounded-lg border border-border-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-50">Batal</button>
+              <button type="submit" class="rounded-lg bg-bps-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-bps-blue-700">Simpan</button>
+            </div>
+          </form>
         </div>
       </div>
     </div>
