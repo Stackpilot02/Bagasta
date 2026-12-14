@@ -98,7 +98,7 @@
           @endif
           <div class="mt-auto pt-4">
             <a href="{{ $innovation->url }}" target="_blank" rel="noopener noreferrer" class="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-primary-700 px-3 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-primary-800 focus:outline-none focus:ring-2 focus:ring-primary-500">
-              Buka Inovasi
+              Buka
               <x-heroicon-o-arrow-top-right-on-square class="h-4 w-4" />
             </a>
           </div>

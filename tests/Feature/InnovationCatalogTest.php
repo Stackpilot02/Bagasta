@@ -194,7 +194,8 @@ class InnovationCatalogTest extends TestCase
             ->assertSee('Inovasi Internal')
             ->assertSee('Inovasi Eksternal')
             ->assertSee('Inovasi Pusat')
-            ->assertSee('Buka Inovasi')
+            ->assertDontSee('Buka Inovasi')
+            ->assertSee('Buka')
             ->assertSee('target="_blank"', false)
             ->assertSee('rel="noopener noreferrer"', false);
     }
