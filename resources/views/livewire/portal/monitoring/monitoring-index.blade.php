@@ -67,7 +67,7 @@
       <div class="flex flex-wrap items-start justify-between gap-4 border-b border-border-200 p-5 lg:p-6">
         <div class="flex items-start gap-3">
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bps-blue-50 text-bps-blue-700">
-            <x-dynamic-component :component="'heroicon-'.$this->selectedItem->icon" class="h-5 w-5" />
+            <x-dynamic-component :component="'heroicon-'.$this->selectedItem->safeIcon()" class="h-5 w-5" />
           </span>
           <div>
             <h2 class="text-sm font-semibold text-ink-900">{{ $this->selectedItem->name }}</h2>

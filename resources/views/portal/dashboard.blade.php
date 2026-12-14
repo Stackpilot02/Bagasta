@@ -103,6 +103,9 @@
     </div>
   </section>
 
+  {{-- Monitoring Kepatuhan: kartu agregat/pribadi dari item monitoring aktif --}}
+  <livewire:portal.monitoring.monitoring-cards />
+
   {{-- Main: Komposisi Pegawai + Akses Cepat | Agenda Hari Ini + Pengumuman Terbaru --}}
   <div class="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
     <div class="space-y-5">

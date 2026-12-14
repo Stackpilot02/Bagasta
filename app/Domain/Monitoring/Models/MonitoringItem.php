@@ -116,4 +116,15 @@ class MonitoringItem extends Model
 
         return number_format((float) $this->target_value, 0, ',', '.').($unit !== '' ? ' '.$unit : '');
     }
+
+    /**
+     * Nama ikon Heroicon yang aman dipakai; jatuh ke ikon bawaan bila berkas tidak ada.
+     * Nota: ikon berasal dari paket blade-heroicons sehingga divalidasi lewat berkas SVG.
+     */
+    public function safeIcon(): string
+    {
+        $path = base_path('vendor/blade-ui-kit/blade-heroicons/resources/svg/'.$this->icon.'.svg');
+
+        return is_file($path) ? $this->icon : 'o-clipboard-document-check';
+    }
 }
