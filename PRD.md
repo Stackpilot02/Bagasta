@@ -478,6 +478,15 @@ Catat aktivitas penting:
 
 ---
 
+### 5.18 Monitoring Kepatuhan (Aditif — Desember 2026)
+
+- Monitoring kepatuhan pengumpulan dokumen dan jam pelatihan (JP) per pegawai, dapat dikonfigurasi sebagai beberapa item.
+- Dua jenis item: berbasis dokumen (status otomatis dari dokumen folder yang ditandai pegawai + periode, dapat dikoreksi manual) dan berbasis angka (akumulasi JP terhadap target, usulan pegawai diverifikasi pengelola).
+- Kartu ringkasan tampil di Dashboard; halaman detail `/monitoring` menyediakan filter periode/tim, koreksi, verifikasi, dan pengelolaan item tanpa menambah item sidebar.
+- Izin baru `monitoring.view` dan `monitoring.manage`; pegawai biasa hanya melihat status pribadi dan dapat mengajukan JP.
+
+---
+
 ## 6. Master Data
 
 - Pegawai
