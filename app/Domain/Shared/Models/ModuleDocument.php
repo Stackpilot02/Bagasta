@@ -2,6 +2,7 @@
 
 namespace App\Domain\Shared\Models;
 
+use App\Domain\Employee\Models\Employee;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,6 +14,11 @@ class ModuleDocument extends Model
     public function folder(): BelongsTo
     {
         return $this->belongsTo(ModuleFolder::class, 'module_folder_id');
+    }
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
     }
 
     public function file(): BelongsTo
