@@ -4,7 +4,7 @@
     <div class="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-bps-orange-500/25 blur-2xl"></div>
     <div class="pointer-events-none absolute -bottom-16 right-24 h-48 w-48 rounded-full bg-bps-green-500/25 blur-2xl"></div>
 
-    <div class="relative z-10 flex flex-wrap items-center justify-between gap-4">
+    <div class="relative z-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
       <div>
         <div class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide text-white ring-1 ring-white/20 backdrop-blur-xs">
           <span class="flex items-center gap-1" aria-hidden="true">
@@ -17,16 +17,39 @@
         <h2 class="mt-2 text-xl font-extrabold tracking-tight text-white sm:text-2xl">{{ $greetingName }}</h2>
         <p class="mt-0.5 text-xs text-bps-blue-100 sm:text-sm">Portal Terpadu BPS Kabupaten Padang Lawas</p>
       </div>
-      <div class="inline-flex items-center gap-2 rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-xs">
-        <x-heroicon-o-calendar-days class="h-4 w-4 text-orange-300" />
-        {{ $now->translatedFormat('l, j F Y') }}
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        @if ($budgetSummary !== null && $ceiling > 0)
+          {{-- Ringkasan anggaran di baris hero (PRD 5.1) --}}
+          <div class="min-w-[240px] rounded-xl bg-white/12 px-4 py-3 ring-1 ring-white/25 backdrop-blur-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wide text-bps-blue-100">Pagu &amp; Realisasi</span>
+              @can('keuangan.view')
+                <a href="{{ route('finance.dashboard') }}" class="text-[11px] font-semibold text-orange-200 transition-colors hover:text-white">Detail &rarr;</a>
+              @endcan
+            </div>
+            <div class="mt-1 font-mono text-lg font-extrabold tabular-nums">Rp {{ number_format($ceiling, 0, ',', '.') }}</div>
+            <div class="mt-1 flex items-center justify-between gap-2 text-[11px] font-medium text-bps-blue-100">
+              <span>Realisasi Rp {{ number_format($realization, 0, ',', '.') }}</span>
+              <span class="tabular-nums text-white">{{ number_format($percentage, 2, ',', '.') }}%</span>
+            </div>
+            <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/20">
+              <div class="h-full rounded-full bg-gradient-to-r from-sky-300 via-emerald-300 to-orange-300" style="width: {{ min(100, max(0, $percentage)) }}%"></div>
+            </div>
+          </div>
+        @endif
+
+        <div class="inline-flex items-center gap-2 self-start rounded-xl bg-white/15 px-3.5 py-2 text-xs font-semibold text-white ring-1 ring-white/25 backdrop-blur-xs sm:self-auto">
+          <x-heroicon-o-calendar-days class="h-4 w-4 text-orange-300" />
+          {{ $now->translatedFormat('l, j F Y') }}
+        </div>
       </div>
     </div>
   </section>
 
   {{-- KPI Strip: Bento Color-Coded BPS (Biru - Hijau - Oranye) --}}
   <section class="mb-6">
-    <div class="grid grid-cols-2 gap-3.5 lg:grid-cols-5">
+    <div class="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-5">
       @php
         $metricCards = [
           [
@@ -88,7 +111,7 @@
       @endphp
       @foreach ($metricCards as $card)
         @if ($card['permission'] === null || auth()->user()->can($card['permission']))
-          <a href="{{ route($card['route']) }}" class="group relative overflow-hidden rounded-2xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-bps-blue-500 {{ $card['card'] }}">
+          <a href="{{ route($card['route']) }}" class="group relative overflow-hidden rounded-2xl border p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-bps-blue-500 {{ $card['card'] }} {{ $loop->last ? 'col-span-2 sm:col-span-1' : '' }}">
             <div class="absolute inset-x-0 top-0 h-1 {{ $card['bar'] }}"></div>
             <div class="flex items-center justify-between pt-1">
               <span class="text-xs font-semibold text-ink-600">{{ $card['label'] }}</span>
@@ -275,34 +298,4 @@
       </section>
     </div>
   </div>
-
-  {{-- Pagu & Realisasi --}}
-  <section class="relative mt-5 overflow-hidden rounded-2xl border border-bps-green-500/25 bg-gradient-to-br from-bps-green-50/60 via-white to-white p-5 shadow-sm lg:p-6">
-    <div class="absolute inset-x-0 top-0 h-1 bg-bps-green-600"></div>
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-bps-green-100 text-bps-green-600">
-          <x-heroicon-o-banknotes class="h-4 w-4" />
-        </span>
-        <h3 class="text-sm font-bold text-ink-900">Pagu &amp; Realisasi</h3>
-      </div>
-      @can('keuangan.view')
-        <a href="{{ route('finance.dashboard') }}" class="rounded-lg bg-bps-green-50 px-3 py-1 text-xs font-semibold text-bps-green-700 transition-colors hover:bg-bps-green-100">Detail &rarr;</a>
-      @endcan
-    </div>
-    @if ($budgetSummary === null || $ceiling <= 0)
-      <p class="mt-4 text-sm text-ink-500">Belum ada data anggaran aktif untuk tahun ini.</p>
-    @else
-      <div class="mt-4">
-        <div class="flex flex-wrap items-baseline justify-between gap-2">
-          <div class="font-mono text-xl font-extrabold tabular-nums text-bps-green-700">Rp {{ number_format($ceiling, 0, ',', '.') }}</div>
-          <span class="rounded-lg bg-bps-green-50 px-2.5 py-1 tabular-nums text-sm font-semibold text-bps-green-700">Realisasi Rp {{ number_format($realization, 0, ',', '.') }}</span>
-        </div>
-        <div class="mt-1.5 text-xs font-medium text-ink-600">Persentase: {{ number_format($percentage, 2, ',', '.') }}%</div>
-        <div class="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-surface-100">
-          <div class="h-full rounded-full bg-gradient-to-r from-bps-blue-500 via-bps-green-500 to-bps-green-600 transition-all duration-500" style="width: {{ min(100, max(0, $percentage)) }}%"></div>
-        </div>
-      </div>
-    @endif
-  </section>
 </x-layouts.portal>

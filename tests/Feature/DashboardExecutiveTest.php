@@ -8,6 +8,7 @@ use App\Domain\Employee\Models\Employee;
 use App\Domain\Finance\Actions\ImportFaDetailAction;
 use App\Domain\Finance\Models\BudgetFaImport;
 use App\Domain\Finance\Models\BudgetYear;
+use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Models\User;
 use Database\Seeders\RbacSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -40,6 +41,27 @@ class DashboardExecutiveTest extends TestCase
             ->assertSee('bg-bps-blue-600')
             ->assertSee('bg-bps-green-600')
             ->assertSee('bg-bps-orange-500');
+    }
+
+    public function test_dashboard_menempatkan_ringkasan_anggaran_di_hero(): void
+    {
+        $this->seed(RbacSeeder::class);
+        $user = User::where('username', 'superadmin')->firstOrFail();
+
+        BudgetYear::updateOrCreate(
+            ['year' => (int) now()->format('Y')],
+            ['initial_ceiling' => 500000000]
+        );
+
+        MonitoringItem::create([
+            'name' => 'SKP Bulanan', 'slug' => 'skp-bulanan',
+            'type' => MonitoringItem::TYPE_DOCUMENT, 'period_type' => MonitoringItem::PERIOD_MONTHLY,
+            'target_value' => 1, 'is_active' => true, 'sort_order' => 10,
+        ]);
+
+        $this->actingAs($user)->get('/')
+            ->assertOk()
+            ->assertSeeInOrder(['Pagu & Realisasi', 'Monitoring Kepatuhan']);
     }
 
     public function test_dashboard_shows_greeting_name_of_employee(): void
