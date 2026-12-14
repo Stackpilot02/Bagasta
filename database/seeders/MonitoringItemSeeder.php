@@ -23,6 +23,8 @@ class MonitoringItemSeeder extends Seeder
                 'target_value' => 1,
                 'source_module_key' => 'kinerja',
                 'folder_name' => 'SKP Bulanan dan Tahunan, PPK per Tahun',
+                // Folder di produksi pernah diganti nama; cocokkan juga nama penggantinya.
+                'folder_aliases' => ['SKP dan PPK Pegawai', 'SKP Bulanan'],
                 'icon' => 'o-document-check',
                 'accent' => 'bps-blue',
                 'sort_order' => 10,
@@ -74,10 +76,17 @@ class MonitoringItemSeeder extends Seeder
             $folderName = $definition['folder_name'];
             $sourceModuleKey = $definition['source_module_key'];
 
-            $folder = ModuleFolder::query()
-                ->where('module_key', $sourceModuleKey)
-                ->where('name', $folderName)
-                ->first();
+            $folder = null;
+            foreach (array_merge([$folderName], $definition['folder_aliases'] ?? []) as $candidate) {
+                $folder = ModuleFolder::query()
+                    ->where('module_key', $sourceModuleKey)
+                    ->where('name', $candidate)
+                    ->first();
+
+                if ($folder) {
+                    break;
+                }
+            }
 
             // Lewati item bila folder sumber belum tersedia agar seeder aman dijalankan bertahap.
             if (! $folder) {
@@ -85,7 +94,7 @@ class MonitoringItemSeeder extends Seeder
             }
 
             $attributes = $definition;
-            unset($attributes['folder_name']);
+            unset($attributes['folder_name'], $attributes['folder_aliases']);
             $attributes['source_folder_id'] = $folder->id;
             $attributes['is_active'] = true;
 

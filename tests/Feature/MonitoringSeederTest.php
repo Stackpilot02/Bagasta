@@ -30,6 +30,18 @@ class MonitoringSeederTest extends TestCase
         $this->assertDatabaseHas('monitoring_items', ['slug' => 'skp-bulanan', 'source_module_key' => 'kinerja']);
     }
 
+    public function test_folder_skp_yang_diganti_nama_tetap_dikenali(): void
+    {
+        $this->seed(ModuleFolderSeeder::class);
+        ModuleFolder::where('module_key', 'kinerja')
+            ->where('name', 'SKP Bulanan dan Tahunan, PPK per Tahun')
+            ->update(['name' => 'SKP dan PPK Pegawai']);
+
+        $this->seed(MonitoringItemSeeder::class);
+
+        $this->assertDatabaseHas('monitoring_items', ['slug' => 'skp-bulanan']);
+    }
+
     public function test_folder_yang_tidak_ada_dilewati_tanpa_error(): void
     {
         $this->seed(ModuleFolderSeeder::class);
