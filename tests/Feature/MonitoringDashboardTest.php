@@ -60,7 +60,9 @@ class MonitoringDashboardTest extends TestCase
             ->assertSee('1/2')
             ->assertSee('Rina')
             ->assertDontSee('Jhoni')
-            ->assertSee('Lihat semua');
+            ->assertSee('Lihat semua')
+            ->assertSee('xl:grid-cols-4')
+            ->assertSee('line-clamp-2');
     }
 
     public function test_pegawai_hanya_melihat_status_pribadi(): void

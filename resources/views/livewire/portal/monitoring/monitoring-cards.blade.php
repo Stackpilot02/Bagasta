@@ -8,10 +8,10 @@
       </div>
     </div>
 
-    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       @foreach($cards as $card)
         @php($item = $card['item'])
-        <article class="relative overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
+        <article class="relative h-full overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
           <div class="absolute inset-x-0 top-0 h-1 {{ $item->accent === 'bps-green' ? 'bg-bps-green-600' : ($item->accent === 'bps-orange' ? 'bg-bps-orange-500' : 'bg-bps-blue-600') }}"></div>
           <div class="flex h-full flex-col p-5 pt-4">
             <div class="flex items-start justify-between gap-3">
@@ -35,7 +35,7 @@
               <div class="mt-3 text-xs text-ink-600">
                 @if($card['remaining'] > 0)
                   <p class="font-medium text-ink-700">Belum ({{ $card['remaining'] }}):</p>
-                  <p class="mt-0.5">
+                  <p class="mt-0.5 line-clamp-2">
                     {{ implode(', ', $card['names']) }}@if($card['remaining'] > count($card['names']))
                       <span class="text-ink-500"> +{{ $card['remaining'] - count($card['names']) }} lainnya</span>
                     @endif
