@@ -18,6 +18,7 @@ use App\Livewire\Portal\Finance\FinanceDashboard;
 use App\Livewire\Portal\Generator\InnovationIndex;
 use App\Livewire\Portal\Generator\OvertimeReportGenerator;
 use App\Livewire\Portal\Helpdesk\HelpdeskIndex;
+use App\Livewire\Portal\Monitoring\MonitoringIndex;
 use App\Livewire\Portal\Performance\PerformanceIndex;
 use App\Livewire\Portal\PlanningLegal\PlanningLegalIndex;
 use App\Livewire\Portal\Search\GlobalSearch;
@@ -38,6 +39,7 @@ Route::middleware('auth')->group(function () {
     Route::get('kinerja', PerformanceIndex::class)->name('performance.index');
 
     Route::get('kepegawaian', EmployeeDirectory::class)->name('employee.directory');
+    Route::get('monitoring', MonitoringIndex::class)->middleware('can:monitoring.view')->name('monitoring.index');
     Route::get('bmn', AssetIndex::class)->name('asset.index');
     Route::get('perlengkapan', SupplyIndex::class)->name('supply.index');
     Route::get('perencanaan-hukum', PlanningLegalIndex::class)->name('planning-legal.index');

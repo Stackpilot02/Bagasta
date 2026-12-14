@@ -55,6 +55,8 @@ class RbacSeeder extends Seeder
             'system.manage_permissions',
             'system.view_audit_log',
             'file.download',
+            'monitoring.view',
+            'monitoring.manage',
         ];
 
         foreach ($permissions as $permission) {
@@ -78,8 +80,8 @@ class RbacSeeder extends Seeder
 
         $rolePermissions = [
             'Pegawai' => $pegawai,
-            'Ketua Tim' => array_values(array_unique([...$pegawai, 'kinerja.manage_entries', 'kinerja.export'])),
-            'Admin Kepegawaian' => array_values(array_unique([...$pegawai, 'pegawai.manage'])),
+            'Ketua Tim' => array_values(array_unique([...$pegawai, 'kinerja.manage_entries', 'kinerja.export', 'monitoring.view', 'monitoring.manage'])),
+            'Admin Kepegawaian' => array_values(array_unique([...$pegawai, 'pegawai.manage', 'monitoring.view', 'monitoring.manage'])),
             'Admin Keuangan' => array_values(array_unique([...$pegawai, 'keuangan.view', 'keuangan.manage'])),
             'Admin BMN' => array_values(array_unique([...$pegawai, 'bmn.view', 'bmn.manage'])),
             'Admin Perlengkapan/Rumah Tangga' => array_values(array_unique([...$pegawai, 'perlengkapan.view', 'perlengkapan.manage'])),
@@ -102,6 +104,7 @@ class RbacSeeder extends Seeder
                 'system.view_audit_log',
                 'generator.use',
                 'file.download',
+                'monitoring.view',
             ],
             'Super Admin' => $permissions,
         ];
