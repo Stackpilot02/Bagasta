@@ -264,6 +264,7 @@ Untuk bukti dukung:
 - Ilustrasi katalog 12 Desember 2026: kartu Generator Lembur memakai ilustrasi SVG lokal `public/images/generator/generator-lembur.svg` (dokumen, kalender, dan jam lembur) sebagai kepala kartu, dan label tombolnya menjadi **Buka** (sebelumnya "Buka Form").
 - Ikon aplikasi 13 Desember 2026: logo BAGASTA dari `Icon_bagasta.png` diolah menjadi aset web — `public/images/brand/bagasta-icon.png` (512 px, latar transparan), `public/apple-touch-icon.png` (180 px), dan `public/favicon.ico` (32 px). Favicon/`apple-touch-icon` dipasang di layout portal dan halaman login; logo teks "B" di sidebar, header mobile, dan login diganti gambar logo.
 - Penyelarasan kartu inovasi 13 Desember 2026: kartu dinamis memakai kepala visual rasio 16:9, ikon aksen berukuran besar, judul/deskripsi terbatas, tombol aksi dipasang di bagian bawah, dan kontrol pengelola dipindahkan ke toolbar overlay agar tinggi kartu konsisten dengan Generator Lembur.
+- Perbaikan tampilan kartu inovasi 14 Desember 2026: toolbar pengelola dipindah dari kepala visual ke area metadata di bawah deskripsi agar tidak bertabrakan dengan ikon; badge **Nonaktif** hanya ditampilkan sekali di samping judul; aset `public/build` ikut dideploy karena kelas visual baru harus tersedia di produksi.
 
 ---
 

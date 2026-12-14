@@ -216,6 +216,7 @@ class InnovationCatalogTest extends TestCase
         $this->assertStringContainsString('mt-auto pt-4', $card);
         $this->assertStringContainsString('target="_blank"', $card);
         $this->assertStringContainsString('rel="noopener noreferrer"', $card);
+        $this->assertStringNotContainsString('innovation-admin-toolbar', $card);
     }
 
     public function test_kartu_generator_lembur_tetap_tersedia_di_tab_internal(): void
@@ -246,6 +247,7 @@ class InnovationCatalogTest extends TestCase
             ->assertSee('Tambah Inovasi')
             ->assertSee('Kartu Nonaktif')
             ->assertSee('Nonaktif')
+            ->assertSee('innovation-admin-toolbar', false)
             ->assertSee('Edit')
             ->assertSee('Hapus');
     }
