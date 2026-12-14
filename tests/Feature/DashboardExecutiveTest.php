@@ -40,7 +40,10 @@ class DashboardExecutiveTest extends TestCase
             ->assertSee('bps-tricolor-bar')
             ->assertSee('bg-bps-blue-600')
             ->assertSee('bg-bps-green-600')
-            ->assertSee('bg-bps-orange-500');
+            ->assertSee('bg-bps-orange-500')
+            ->assertSeeInOrder(['Komposisi Pegawai Aktif', 'Agenda Hari Ini', 'Pengumuman Terbaru'])
+            ->assertSee('lg:order-4 lg:col-span-3')
+            ->assertSee('xl:grid-cols-7');
     }
 
     public function test_dashboard_menempatkan_ringkasan_anggaran_di_hero(): void

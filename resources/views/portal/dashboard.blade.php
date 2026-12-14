@@ -129,11 +129,10 @@
   {{-- Monitoring Kepatuhan: kartu agregat/pribadi dari item monitoring aktif --}}
   <livewire:portal.monitoring.monitoring-cards />
 
-  {{-- Main: Komposisi Pegawai + Akses Cepat | Agenda Hari Ini + Pengumuman Terbaru --}}
-  <div class="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
-    <div class="space-y-5">
+  {{-- Baris panel setara: Komposisi | Agenda | Pengumuman --}}
+  <div class="grid gap-5 lg:grid-cols-3">
       {{-- Komposisi Pegawai Aktif --}}
-      <section class="relative overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm lg:p-6">
+      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm lg:order-1 lg:p-6">
         <div class="bps-tricolor-bar absolute inset-x-0 top-0 h-1"></div>
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2.5">
@@ -177,8 +176,8 @@
         @endif
       </section>
 
-      {{-- Akses Cepat 7 Modul Prioritas --}}
-      <section class="relative overflow-hidden rounded-2xl border border-border-200 bg-white p-5 shadow-sm lg:p-6">
+      {{-- Akses Cepat 7 Modul Prioritas: pindah ke baris penuh di bawah panel pada layar lebar --}}
+      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-border-200 bg-white p-5 shadow-sm lg:order-4 lg:col-span-3 lg:p-6">
         <div class="bps-tricolor-bar absolute inset-x-0 top-0 h-1"></div>
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2.5">
@@ -189,7 +188,7 @@
           </div>
           <span class="rounded-full bg-bps-orange-50 px-2.5 py-0.5 text-xs font-semibold text-bps-orange-700">Pintasan Layanan</span>
         </div>
-        <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+        <div class="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
           <a href="{{ route('dashboard') }}" class="group flex items-center gap-2.5 rounded-xl border border-bps-blue-500/20 bg-bps-blue-50/40 p-2.5 text-sm font-semibold text-ink-800 transition-all hover:border-bps-blue-500/40 hover:bg-bps-blue-50 hover:text-bps-blue-700 focus:outline-none focus:ring-2 focus:ring-bps-blue-500">
             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-bps-blue-100 text-bps-blue-600 group-hover:bg-bps-blue-600 group-hover:text-white"><x-heroicon-o-chart-pie class="h-4 w-4" /></span>
             <span class="truncate">Dashboard</span>
@@ -234,9 +233,8 @@
       </section>
     </div>
 
-    <div class="space-y-5">
       {{-- Agenda Hari Ini --}}
-      <section class="relative overflow-hidden rounded-2xl border border-bps-orange-500/20 bg-white p-5 shadow-sm lg:p-6">
+      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-bps-orange-500/20 bg-white p-5 shadow-sm lg:order-2 lg:p-6">
         <div class="absolute inset-x-0 top-0 h-1 bg-bps-orange-500"></div>
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2.5">
@@ -267,7 +265,7 @@
       </section>
 
       {{-- Pengumuman Terbaru --}}
-      <section class="relative overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm lg:p-6">
+      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm lg:order-3 lg:p-6">
         <div class="absolute inset-x-0 top-0 h-1 bg-bps-blue-600"></div>
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2.5">
@@ -296,6 +294,5 @@
           </div>
         @endif
       </section>
-    </div>
   </div>
 </x-layouts.portal>
