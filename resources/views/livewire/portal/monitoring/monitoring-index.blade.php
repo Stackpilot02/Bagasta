@@ -56,6 +56,80 @@
     @endif
   </section>
 
+  @if($this->selectedItem?->isNumeric() && $this->pendingSubmissions->isNotEmpty())
+    <section class="rounded-2xl border border-bps-orange-500/30 bg-white shadow-sm">
+      <div class="flex items-center justify-between gap-3 border-b border-border-200 p-5">
+        <div class="flex items-center gap-2">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-bps-orange-50 text-bps-orange-700">
+            <x-heroicon-o-clock class="h-4 w-4" />
+          </span>
+          <div>
+            <h2 class="text-sm font-semibold text-ink-900">Usulan Menunggu Verifikasi</h2>
+            <p class="text-xs text-ink-500">{{ $this->pendingSubmissions->count() }} usulan belum dihitung ke total JP.</p>
+          </div>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-border-200 text-sm">
+          <thead class="bg-surface-50">
+            <tr class="text-left text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+              <th class="px-5 py-3">Pegawai</th>
+              <th class="px-5 py-3">Kegiatan</th>
+              <th class="px-5 py-3">Tanggal</th>
+              <th class="px-5 py-3">JP Diajukan</th>
+              <th class="px-5 py-3">Bukti</th>
+              <th class="px-5 py-3">Nilai Verifikasi</th>
+              <th class="px-5 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border-200">
+            @foreach($this->pendingSubmissions as $submission)
+              <tr class="align-top hover:bg-surface-50/60">
+                <td class="px-5 py-3">
+                  <p class="font-medium text-ink-900">{{ $submission->employee?->name ?? '—' }}</p>
+                  <p class="text-xs text-ink-500">NIP {{ $submission->employee?->nip ?? '—' }}</p>
+                </td>
+                <td class="px-5 py-3 text-ink-700">{{ $submission->title }}</td>
+                <td class="px-5 py-3 text-ink-600">{{ $submission->activity_date?->translatedFormat('d M Y') ?? '—' }}</td>
+                <td class="px-5 py-3 font-semibold text-ink-900">{{ (float) $submission->value }}</td>
+                <td class="px-5 py-3">
+                  @if($submission->file)
+                    <a href="{{ route('files.download', $submission->file) }}" class="inline-flex items-center gap-1 text-xs text-bps-blue-700 hover:underline">
+                      <x-heroicon-o-paper-clip class="h-3.5 w-3.5" />
+                      {{ $submission->file->original_name }}
+                    </a>
+                  @else
+                    <span class="text-xs text-ink-400">Tanpa berkas</span>
+                  @endif
+                </td>
+                <td class="px-5 py-3">
+                  <input type="number" step="0.01" min="0.01" max="1000"
+                         wire:model="verificationValues.{{ $submission->id }}"
+                         class="w-24 rounded-lg border border-border-200 px-2.5 py-1.5 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/30" />
+                  @error("verificationValues.{$submission->id}") <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                </td>
+                <td class="px-5 py-3">
+                  <div class="flex items-center justify-end gap-1">
+                    <button type="button" wire:click="approveSubmission({{ $submission->id }})"
+                            class="inline-flex items-center gap-1 rounded-lg bg-bps-green-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-bps-green-700">
+                      <x-heroicon-o-check class="h-3.5 w-3.5" />
+                      Setujui
+                    </button>
+                    <button type="button" wire:click="openReject({{ $submission->id }})"
+                            class="inline-flex items-center gap-1 rounded-lg border border-border-200 px-2.5 py-1.5 text-xs font-medium text-ink-700 hover:bg-surface-50">
+                      <x-heroicon-o-x-mark class="h-3.5 w-3.5" />
+                      Tolak
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            @endforeach
+          </tbody>
+        </table>
+      </div>
+    </section>
+  @endif
+
   @if($items->isEmpty())
     <section class="rounded-2xl border border-dashed border-border-200 bg-white p-10 text-center shadow-sm">
       <x-heroicon-o-clipboard-document-list class="mx-auto h-10 w-10 text-ink-300" />
@@ -447,6 +521,33 @@
             <div class="flex justify-end gap-2 border-t border-border-200 pt-4">
               <button type="button" wire:click="closeEntry" class="rounded-lg border border-border-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-50">Batal</button>
               <button type="submit" class="rounded-lg bg-bps-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-bps-blue-700">Simpan</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  @endif
+
+  @if($showRejectModal)
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900/40 backdrop-blur-sm" wire:click.self="closeReject">
+      <div class="flex min-h-full items-center justify-center p-4">
+        <div class="relative w-full max-w-md rounded-2xl border border-border-200 bg-white p-6 shadow-2xl">
+          <div class="mb-4 flex items-center justify-between border-b border-border-200 pb-4">
+            <h2 class="text-lg font-semibold text-ink-900">Tolak Usulan JP</h2>
+            <button type="button" wire:click="closeReject" class="rounded-lg p-1.5 text-ink-400 hover:bg-surface-100 hover:text-ink-800" aria-label="Tutup">
+              <x-heroicon-o-x-mark class="h-5 w-5" />
+            </button>
+          </div>
+
+          <form wire:submit="rejectSubmission" class="space-y-4">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Catatan Penolakan *</label>
+              <textarea wire:model="rejectNote" rows="3" maxlength="500" placeholder="Jelaskan alasan penolakan agar pegawai dapat memperbaiki bukti." class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" required></textarea>
+              @error('rejectNote') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+            <div class="flex justify-end gap-2 border-t border-border-200 pt-4">
+              <button type="button" wire:click="closeReject" class="rounded-lg border border-border-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-50">Batal</button>
+              <button type="submit" class="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-white hover:opacity-90">Tolak Usulan</button>
             </div>
           </form>
         </div>

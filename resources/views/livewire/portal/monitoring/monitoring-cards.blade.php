@@ -63,6 +63,13 @@
                   @if($status['pending_value'] > 0)
                     <p class="mt-1 text-[11px] text-bps-orange-700">{{ (float) $status['pending_value'] }} {{ $item->unit_label }} menunggu verifikasi</p>
                   @endif
+                  @if($canSubmitJp)
+                    <button type="button" wire:click="openJpModal({{ $item->id }})"
+                            class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-bps-green-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-bps-green-700">
+                      <x-heroicon-o-plus class="h-3.5 w-3.5" />
+                      Ajukan JP
+                    </button>
+                  @endif
                 @else
                   <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $status['done'] ? 'bg-bps-green-50 text-bps-green-700' : 'bg-bps-orange-50 text-bps-orange-700' }}">
                     {{ $status['done'] ? 'Sudah' : 'Belum' }}
@@ -88,5 +95,80 @@
       @endforeach
     </div>
   </section>
+@endif
+
+@if($showJpModal)
+  <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900/40 backdrop-blur-sm" wire:click.self="closeJpModal">
+    <div class="flex min-h-full items-center justify-center p-4">
+      <div class="relative my-8 w-full max-w-lg rounded-2xl border border-border-200 bg-white p-6 shadow-2xl">
+        <div class="mb-4 flex items-center justify-between border-b border-border-200 pb-4">
+          <div>
+            <h2 class="text-lg font-semibold text-ink-900">Ajukan {{ $this->jpItem?->unit_label ?? 'JP' }}</h2>
+            <p class="text-xs text-ink-500">{{ $this->jpItem?->name }} · periode {{ $this->jpItem?->periodLabel((int) now()->timezone('Asia/Jakarta')->format('Y'), null) }}</p>
+          </div>
+          <button type="button" wire:click="closeJpModal" class="rounded-lg p-1.5 text-ink-400 hover:bg-surface-100 hover:text-ink-800" aria-label="Tutup">
+            <x-heroicon-o-x-mark class="h-5 w-5" />
+          </button>
+        </div>
+
+        <form wire:submit="submitJp" class="space-y-4">
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink-500">Nama Kegiatan *</label>
+            <input type="text" wire:model="jpTitle" maxlength="255" placeholder="Contoh: Workshop Statistik" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" required />
+            @error('jpTitle') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Tanggal Kegiatan</label>
+              <input type="date" wire:model="jpActivityDate" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
+              @error('jpActivityDate') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+            <div>
+              <label class="mb-1 block text-xs font-medium text-ink-500">Jumlah {{ $this->jpItem?->unit_label ?? 'JP' }} *</label>
+              <input type="number" step="0.01" min="0.01" max="1000" wire:model="jpValue" class="w-full rounded-lg border border-border-200 px-3 py-2 text-sm" required />
+              @error('jpValue') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-xs font-medium text-ink-500">Bukti (PDF/Gambar, maks. 10 MB)</label>
+            <input type="file" wire:model="jpFile" accept=".pdf,.jpg,.jpeg,.png" class="w-full rounded-lg border border-border-200 bg-surface-100/50 px-3 py-2 text-sm text-ink-800 file:mr-3 file:rounded-lg file:border-0 file:bg-bps-blue-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" />
+            <div wire:loading wire:target="jpFile" class="mt-1 text-xs font-medium text-bps-blue-600">Mengunggah berkas...</div>
+            @error('jpFile') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+          </div>
+
+          <div class="flex justify-end gap-2 border-t border-border-200 pt-4">
+            <button type="button" wire:click="closeJpModal" class="rounded-lg border border-border-200 px-4 py-2 text-sm font-medium text-ink-700 hover:bg-surface-50">Batal</button>
+            <button type="submit" class="rounded-lg bg-bps-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-bps-green-700">Kirim Usulan</button>
+          </div>
+        </form>
+
+        @if($this->mySubmissions->isNotEmpty())
+          <div class="mt-5 border-t border-border-200 pt-4">
+            <h3 class="text-sm font-semibold text-ink-900">Usulan Terakhir</h3>
+            <ul class="mt-2 divide-y divide-border-200">
+              @foreach($this->mySubmissions as $submission)
+                <li class="flex items-center justify-between gap-2 py-2">
+                  <div>
+                    <p class="text-xs font-medium text-ink-800">{{ $submission->title }} · {{ (float) $submission->value }} {{ $this->jpItem?->unit_label ?? 'JP' }}</p>
+                    <p class="text-[11px] {{ $submission->status === 'approved' ? 'text-bps-green-700' : ($submission->status === 'rejected' ? 'text-danger' : 'text-bps-orange-700') }}">
+                      {{ $submission->status === 'approved' ? 'Disetujui' : ($submission->status === 'rejected' ? 'Ditolak' : 'Menunggu verifikasi') }}
+                      @if($submission->review_note)
+                        · {{ $submission->review_note }}
+                      @endif
+                    </p>
+                  </div>
+                  @if($submission->status === 'pending')
+                    <button type="button" wire:click="cancelSubmission({{ $submission->id }})" wire:confirm="Batalkan usulan ini?" class="text-[11px] font-medium text-danger hover:underline">Batalkan</button>
+                  @endif
+                </li>
+              @endforeach
+            </ul>
+          </div>
+        @endif
+      </div>
+    </div>
+  </div>
 @endif
 </div>

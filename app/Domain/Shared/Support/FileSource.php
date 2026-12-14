@@ -23,6 +23,7 @@ final class FileSource
         'perlengkapan' => 'Perlengkapan & Rumah Tangga',
         'dokumentasi' => 'Dokumentasi',
         'pengumuman' => 'Pengumuman',
+        'monitoring' => 'Monitoring',
         'lainnya' => 'Lainnya',
     ];
 

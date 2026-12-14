@@ -4,6 +4,8 @@ namespace App\Livewire\Portal\Monitoring;
 
 use App\Domain\Audit\Services\AuditLogger;
 use App\Domain\Employee\Models\Team;
+use App\Domain\Monitoring\Actions\ApproveMonitoringSubmissionAction;
+use App\Domain\Monitoring\Actions\RejectMonitoringSubmissionAction;
 use App\Domain\Monitoring\Models\MonitoringEntry;
 use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Domain\Monitoring\Models\MonitoringOverride;
@@ -73,6 +75,15 @@ class MonitoringIndex extends Component
     public ?string $entryValue = null;
 
     public ?string $entryNote = null;
+
+    // Verifikasi usulan JP (item angka)
+    public array $verificationValues = [];
+
+    public bool $showRejectModal = false;
+
+    public ?int $rejectSubmissionId = null;
+
+    public string $rejectNote = '';
 
     public function mount(?int $itemId = null, ?int $year = null, ?int $month = null): void
     {
@@ -540,8 +551,94 @@ class MonitoringIndex extends Component
         $this->dispatch('toast', message: 'Entri berhasil dihapus.');
     }
 
+    /**
+     * Usulan JP yang menunggu verifikasi pada item/periode terpilih.
+     */
+    public function getPendingSubmissionsProperty()
+    {
+        $item = $this->selectedItem;
+
+        if (! $item || ! $item->isNumeric()) {
+            return new \Illuminate\Database\Eloquent\Collection;
+        }
+
+        return app(MonitoringProgressService::class)
+            ->pendingSubmissions($item, $this->year, $this->monthForItem());
+    }
+
+    public function approveSubmission(int $id): void
+    {
+        $this->authorizeManage();
+
+        $submission = $this->pendingSubmissions->firstWhere('id', $id);
+        abort_unless($submission !== null, 404);
+
+        // Nilai verifikasi boleh disesuaikan pengelola sebelum entri dibuat.
+        $this->validate([
+            "verificationValues.{$id}" => ['required', 'numeric', 'min:0.01', 'max:1000'],
+        ]);
+
+        app(ApproveMonitoringSubmissionAction::class)->execute(
+            $submission,
+            (float) $this->verificationValues[$id],
+            auth()->id(),
+        );
+
+        unset($this->verificationValues[$id]);
+        $this->dispatch('toast', message: 'Usulan JP disetujui dan total JP diperbarui.');
+    }
+
+    public function openReject(int $id): void
+    {
+        $this->authorizeManage();
+
+        abort_unless($this->pendingSubmissions->firstWhere('id', $id) !== null, 404);
+
+        $this->resetValidation();
+        $this->rejectSubmissionId = $id;
+        $this->rejectNote = '';
+        $this->showRejectModal = true;
+    }
+
+    public function closeReject(): void
+    {
+        $this->showRejectModal = false;
+        $this->rejectSubmissionId = null;
+        $this->rejectNote = '';
+        $this->resetValidation();
+    }
+
+    public function rejectSubmission(): void
+    {
+        $this->authorizeManage();
+
+        $submission = $this->rejectSubmissionId
+            ? $this->pendingSubmissions->firstWhere('id', $this->rejectSubmissionId)
+            : null;
+        abort_unless($submission !== null, 404);
+
+        $this->validate([
+            'rejectNote' => ['required', 'string', 'max:500'],
+        ]);
+
+        app(RejectMonitoringSubmissionAction::class)->execute(
+            $submission,
+            $this->rejectNote,
+            auth()->id(),
+        );
+
+        unset($this->verificationValues[$submission->id]);
+        $this->closeReject();
+        $this->dispatch('toast', message: 'Usulan JP ditolak.');
+    }
+
     public function render(): View
     {
+        // Isi awal kolom verifikasi tanpa menimpa nilai yang sudah diketik pengguna.
+        foreach ($this->pendingSubmissions as $submission) {
+            $this->verificationValues[$submission->id] ??= (string) $submission->value;
+        }
+
         return view('livewire.portal.monitoring.monitoring-index', [
             'items' => MonitoringItem::query()->active()->orderBy('sort_order')->orderBy('name')->get(),
         ])->layout('components.layouts.portal', ['title' => 'Monitoring']);
