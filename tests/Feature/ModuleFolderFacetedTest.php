@@ -419,4 +419,76 @@ class ModuleFolderFacetedTest extends TestCase
             ->assertSee('aria-controls="folder-filters"', false)
             ->assertSee('aria-expanded="false"', false);
     }
+
+    public function test_ikon_edit_dan_hapus_folder_punya_label_aksesibel(): void
+    {
+        $admin = $this->admin();
+        $this->folder('bmn', 'Dokumen Lelang');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('openManageMode')
+            ->assertSee('<span class="sr-only">Edit folder</span>', false)
+            ->assertSee('<span class="sr-only">Hapus folder</span>', false);
+    }
+
+    public function test_simpan_edit_yang_mengeluarkan_dokumen_dari_filter_mereset_halaman(): void
+    {
+        $admin = $this->admin();
+        $pegawai = Employee::create([
+            'nip' => '199001012020011061',
+            'name' => 'Pegawai Edit',
+            'employment_status' => 'PNS',
+            'is_active' => true,
+        ]);
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+        MonitoringItem::create([
+            'name' => 'SKP Bulanan',
+            'slug' => 'skp-bulanan-edit-halaman',
+            'type' => MonitoringItem::TYPE_DOCUMENT,
+            'period_type' => MonitoringItem::PERIOD_MONTHLY,
+            'target_value' => 1,
+            'source_module_key' => 'bmn',
+            'source_folder_id' => $folder->id,
+            'is_active' => true,
+        ]);
+
+        $documents = [];
+        for ($i = 1; $i <= 21; $i++) {
+            $documents[] = $this->document($folder, 'Dokumen '.str_pad((string) $i, 2, '0', STR_PAD_LEFT), [
+                'employee_id' => $pegawai->id,
+                'period_year' => 2026,
+                'period_month' => 12,
+                'external_url' => 'https://contoh.go.id/dokumen',
+                'created_by' => $admin->id,
+            ]);
+        }
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->set('yearFilter', 2026)
+            ->call('gotoPage', 2)
+            ->assertSee('Dokumen 01')
+            ->call('openEditDocument', $documents[0]->id)
+            ->set('documentPeriodYear', 2025)
+            ->call('saveDocument')
+            ->assertHasNoErrors()
+            ->assertSee('Menampilkan 20 dari 21 dokumen')
+            ->assertSee('Dokumen 20');
+    }
+
+    public function test_izin_view_dievaluasi_ulang_pada_request_livewire_berikutnya(): void
+    {
+        $this->seed(RbacSeeder::class);
+        $user = User::factory()->create(['username' => 'view_dicabut']);
+        $user->givePermissionTo('bmn.view');
+
+        $component = Livewire::actingAs($user)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn']);
+
+        $user->revokePermissionTo('bmn.view');
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $component->call('clearFilters')->assertForbidden();
+    }
 }

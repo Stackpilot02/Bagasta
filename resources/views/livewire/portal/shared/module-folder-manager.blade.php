@@ -528,6 +528,7 @@
                 title="Edit folder"
               >
                 <x-heroicon-o-pencil-square class="h-4 w-4" />
+                <span class="sr-only">Edit folder</span>
               </button>
               <button
                 type="button"
@@ -537,6 +538,7 @@
                 title="Hapus folder"
               >
                 <x-heroicon-o-trash class="h-4 w-4" />
+                <span class="sr-only">Hapus folder</span>
               </button>
             </div>
           </div>

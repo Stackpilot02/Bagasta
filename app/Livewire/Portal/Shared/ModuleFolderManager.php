@@ -77,6 +77,17 @@ class ModuleFolderManager extends Component
 
     public ?int $documentPeriodMonth = null;
 
+    /**
+     * Evaluasi ulang izin lihat pada setiap request Livewire setelah mount.
+     * Pada boot awal properti belum diisi, sehingga pengecekan mount tetap berlaku.
+     */
+    public function boot(): void
+    {
+        if (isset($this->moduleKey)) {
+            abort_unless(ModuleFolder::userCanView(auth()->user(), $this->moduleKey), 403, 'Akses ditolak.');
+        }
+    }
+
     public function mount(string $moduleKey): void
     {
         abort_unless(ModuleFolder::isValidModule($moduleKey), 404);
@@ -468,6 +479,8 @@ class ModuleFolderManager extends Component
             $oldFile->delete();
         }
 
+        // Edit dapat mengeluarkan dokumen dari filter aktif; kembali ke halaman pertama.
+        $this->resetPage();
         $this->closeDocumentModal();
         $this->dispatch('toast', message: 'Dokumen berhasil disimpan.');
     }
