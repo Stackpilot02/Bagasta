@@ -228,7 +228,7 @@
                     const merged = sanitize([...this.expanded, ...stored]);
                     if (merged.join(',') !== this.expanded.join(',')) {
                       this.expanded = merged;
-                      $wire.call('syncExpandedFolders', this.expanded);
+                      this.$wire.call('syncExpandedFolders', this.expanded);
                     }
                   },
                   persist() {
@@ -247,7 +247,7 @@
                       ? this.expanded.filter((value) => value !== folderId)
                       : [...this.expanded, folderId];
                     this.persist();
-                    $wire.call('toggleFolder', folderId);
+                    this.$wire.call('toggleFolder', folderId);
                   },
                 };
               };
