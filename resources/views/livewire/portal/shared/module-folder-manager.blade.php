@@ -148,8 +148,18 @@
           @endif
         </div>
 
-        <section aria-label="Kategori Folder">
+        <section aria-label="Kategori Folder"
+                 x-data="bagastaFolderTree('{{ $moduleKey }}', @js($browser['expanded_folder_ids'] ?? []))"
+                 x-init="init()"
+                 wire:key="folder-tree-{{ $currentFolderId ?? 'all' }}">
           <h3 class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">Kategori Folder</h3>
+          @php
+            $forcedExpandedIds = collect($browser['folder_path_segments'][$currentFolderId] ?? [])
+                ->pluck('id')
+                ->slice(0, -1)
+                ->values()
+                ->all();
+          @endphp
           <div class="space-y-0.5">
             <button
               type="button"
@@ -160,42 +170,62 @@
               <span class="truncate">Semua folder</span>
               <span class="shrink-0 tabular-nums text-[11px] text-ink-500">{{ $browser['module_total'] }}</span>
             </button>
-            @foreach($browser['folders'] as $folderItem)
-              <button
-                type="button"
-                wire:click="enterFolder({{ $folderItem['id'] }})"
-                aria-current="{{ $currentFolderId === $folderItem['id'] ? 'true' : 'false' }}"
-                title="{{ $folderItem['path'] }}"
-                style="padding-left: {{ 8 + $folderItem['depth'] * 14 }}px"
-                class="flex w-full items-center justify-between gap-2 rounded-lg py-1.5 pr-2 text-left text-xs focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $currentFolderId === $folderItem['id'] ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
-              >
-                <span class="truncate">{{ $folderItem['name'] }}</span>
-                <span class="shrink-0 tabular-nums text-[11px] text-ink-500">{{ $folderItem['count'] }}</span>
-              </button>
-            @endforeach
-          </div>
-
-          @if(count($browser['empty_folders']) > 0)
-            <details class="mt-2 rounded-lg border border-dashed border-border-200 px-2 py-1.5">
-              <summary class="cursor-pointer text-[11px] font-medium text-ink-500">Folder tanpa dokumen ({{ count($browser['empty_folders']) }})</summary>
-              <div class="mt-1 space-y-0.5">
-                @foreach($browser['empty_folders'] as $folderItem)
+            @foreach($browser['folder_tree'] ?? [] as $folderItem)
+              @php
+                $forcedOpen = in_array($folderItem['id'], $forcedExpandedIds, true);
+              @endphp
+              <div class="folder-tree-row flex items-center gap-1" style="padding-left: {{ 8 + $folderItem['depth'] * 14 }}px">
+                @if($folderItem['has_children'] && $forcedOpen)
+                  {{-- Folder induk dari folder aktif selalu terbuka agar posisi filter tetap terlihat. --}}
+                  <span
+                    class="inline-flex h-5 w-5 shrink-0 items-center justify-center text-ink-500"
+                    title="Folder induk dari folder aktif selalu terbuka"
+                    aria-hidden="true"
+                  >
+                    <x-heroicon-o-chevron-right class="folder-tree-chevron h-3.5 w-3.5 rotate-90" />
+                  </span>
+                @elseif($folderItem['has_children'])
                   <button
                     type="button"
-                    wire:click="enterFolder({{ $folderItem['id'] }})"
-                    aria-current="{{ $currentFolderId === $folderItem['id'] ? 'true' : 'false' }}"
-                    title="{{ $folderItem['path'] }}"
-                    style="padding-left: {{ 6 + $folderItem['depth'] * 14 }}px"
-                    class="flex w-full items-center justify-between gap-2 rounded-lg py-1 pr-2 text-left text-[11px] focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $currentFolderId === $folderItem['id'] ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
+                    @click="toggle({{ $folderItem['id'] }})"
+                    data-testid="folder-toggle-{{ $folderItem['id'] }}"
+                    aria-expanded="{{ $folderItem['expanded'] ? 'true' : 'false' }}"
+                    x-bind:aria-expanded="isOpen({{ $folderItem['id'] }}) ? 'true' : 'false'"
+                    aria-label="Buka atau tutup folder {{ $folderItem['name'] }}"
+                    class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-500 hover:bg-surface-100 hover:text-ink-800 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
                   >
-                    <span class="truncate">{{ $folderItem['name'] }}</span>
-                    <span class="shrink-0 tabular-nums text-ink-400">0</span>
+                    <x-heroicon-o-chevron-right class="folder-tree-chevron h-3.5 w-3.5" x-bind:class="isOpen({{ $folderItem['id'] }}) ? 'rotate-90' : ''" />
                   </button>
-                @endforeach
+                @else
+                  <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center text-ink-300" aria-hidden="true">
+                    <x-heroicon-o-document-text class="h-3 w-3" />
+                  </span>
+                @endif
+                <button
+                  type="button"
+                  wire:click="enterFolder({{ $folderItem['id'] }})"
+                  aria-current="{{ $currentFolderId === $folderItem['id'] ? 'true' : 'false' }}"
+                  title="{{ $folderItem['path'] }}"
+                  class="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg py-1.5 pr-2 text-left text-xs focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $currentFolderId === $folderItem['id'] ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
+                >
+                  <span class="truncate">{{ $folderItem['name'] }}</span>
+                  <span class="shrink-0 tabular-nums text-[11px] {{ $folderItem['count'] > 0 ? 'text-ink-500' : 'text-ink-400' }}">{{ $folderItem['count'] }}</span>
+                </button>
               </div>
-            </details>
-          @endif
+            @endforeach
+          </div>
         </section>
+
+        @once
+          <style>
+            .folder-tree-row { animation: folderTreeReveal .18s ease-out; }
+            .folder-tree-chevron { transition: transform .18s ease-out; }
+            @keyframes folderTreeReveal {
+              from { opacity: 0; transform: translateY(-2px); }
+              to { opacity: 1; transform: translateY(0); }
+            }
+          </style>
+        @endonce
 
         <section aria-label="Tahun Periode">
           <h3 class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">Tahun Periode</h3>
@@ -330,14 +360,35 @@
                       </div>
                     </td>
                     <td class="px-4 py-3.5">
-                      <button
-                        type="button"
-                        wire:click="enterFolder({{ $doc->module_folder_id }})"
-                        class="max-w-[240px] text-left text-xs font-medium text-bps-blue-700 hover:underline focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
-                        title="Filter folder ini"
-                      >
-                        {{ $pathFolder }}
-                      </button>
+                      @php($segments = $browser['folder_path_segments'][$doc->module_folder_id] ?? [])
+                      @php($hiddenSegments = max(0, count($segments) - 2))
+                      @php($visibleSegments = $hiddenSegments > 0 ? array_slice($segments, -2) : $segments)
+                      <nav class="folder-location-breadcrumb flex max-w-[210px] items-center gap-1 overflow-hidden whitespace-nowrap text-xs sm:max-w-[190px]" title="{{ $pathFolder }}" aria-label="Lokasi folder dokumen">
+                        @if($segments === [])
+                          <span class="truncate text-ink-400">{{ $pathFolder }}</span>
+                        @else
+                          <x-heroicon-o-folder class="h-3.5 w-3.5 shrink-0 text-bps-blue-600" />
+                          @if($hiddenSegments > 0)
+                            {{-- Path panjang diringkas; dua segmen terakhir (folder daun) selalu terlihat. --}}
+                            <span class="shrink-0 text-ink-400" title="{{ collect($segments)->take($hiddenSegments)->pluck('name')->implode(' › ') }}" aria-label="{{ $hiddenSegments }} folder sebelumnya">…</span>
+                            <span class="shrink-0 text-ink-400" aria-hidden="true">›</span>
+                          @endif
+                          @foreach($visibleSegments as $segment)
+                            <button
+                              type="button"
+                              wire:click="enterFolder({{ $segment['id'] }})"
+                              data-folder-crumb="{{ $segment['id'] }}"
+                              title="{{ $segment['name'] }}"
+                              class="shrink-0 max-w-[84px] truncate text-left font-medium text-bps-blue-700 hover:underline focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
+                            >
+                              {{ $segment['name'] }}
+                            </button>
+                            @if(! $loop->last)
+                              <span class="shrink-0 text-ink-400" aria-hidden="true">›</span>
+                            @endif
+                          @endforeach
+                        @endif
+                      </nav>
                     </td>
                     <td class="px-4 py-3.5">
                       @if($doc->employee || $labelPeriode)
@@ -360,43 +411,14 @@
                       <div class="text-[11px] text-ink-400">{{ $doc->creator?->name ?? $doc->creator?->username ?? '-' }}</div>
                     </td>
                     <td class="px-4 py-3.5">
-                      <div class="flex flex-wrap items-center justify-end gap-1.5">
-                        @if($doc->file_id && $doc->file)
-                          <x-portal.file-actions :file="$doc->file" :download-url="route('module-documents.download', $doc)" ukuran="xs" />
-                        @endif
-                        @if(! $doc->file_id && $doc->external_url)
-                          <a
-                            href="{{ route('module-documents.download', $doc) }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1 rounded-lg bg-bps-orange-50 px-2.5 py-1.5 text-xs font-semibold text-bps-orange-700 transition-colors hover:bg-bps-orange-100"
-                          >
-                            <x-heroicon-o-arrow-top-right-on-square class="h-3.5 w-3.5" />
-                            <span>Buka Tautan</span>
-                          </a>
-                        @endif
-                        @if($this->canManage)
-                          <button
-                            type="button"
-                            wire:click="openEditDocument({{ $doc->id }})"
-                            class="rounded-lg border border-border-200 p-1.5 text-ink-600 transition-colors hover:bg-surface-100 hover:text-ink-900 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
-                            title="Edit dokumen"
-                          >
-                            <x-heroicon-o-pencil-square class="h-3.5 w-3.5" />
-                            <span class="sr-only">Edit dokumen</span>
-                          </button>
-                          <button
-                            type="button"
-                            wire:click="deleteDocument({{ $doc->id }})"
-                            wire:confirm="Hapus dokumen '{{ $doc->title }}'?"
-                            class="rounded-lg border border-red-200 p-1.5 text-danger transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-danger/30"
-                            title="Hapus dokumen"
-                          >
-                            <x-heroicon-o-trash class="h-3.5 w-3.5" />
-                            <span class="sr-only">Hapus dokumen</span>
-                          </button>
-                        @endif
-                      </div>
+                      <x-portal.document-actions
+                        :document-id="$doc->id"
+                        :title="$doc->title"
+                        :file="$doc->file"
+                        :download-url="route('module-documents.download', $doc)"
+                        :external-url="$doc->external_url"
+                        :can-manage="$this->canManage"
+                      />
                     </td>
                   </tr>
                 @endforeach
@@ -739,6 +761,48 @@
               >
                 <x-heroicon-o-arrow-up-tray class="h-4 w-4" />
                 <span>Simpan Dokumen</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  @endif
+
+  {{-- Modal Rename Dokumen (hanya judul) --}}
+  @if($showRenameModal)
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900/40 backdrop-blur-xs" wire:click.self="closeRenameModal">
+      <div class="flex min-h-full items-center justify-center p-4">
+        <div class="relative w-full max-w-md overflow-hidden rounded-2xl border border-border-200 bg-white p-6 shadow-2xl">
+          <div class="bps-tricolor-bar absolute inset-x-0 top-0 h-1"></div>
+          <h3 class="text-lg font-bold text-ink-900">Rename Dokumen</h3>
+          <p class="mt-1 text-xs text-ink-500">Hanya judul tampilan yang berubah; nama berkas dan tautan tetap sama.</p>
+
+          <form wire:submit="saveRename" class="mt-4 space-y-4">
+            <div>
+              <label for="rename-title" class="mb-1 block text-xs font-semibold text-ink-700">Judul Dokumen *</label>
+              <input
+                id="rename-title"
+                type="text"
+                wire:model="renameTitle"
+                autofocus
+                class="w-full rounded-xl border border-border-300 px-3.5 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
+              />
+              @error('renameTitle') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="flex justify-end gap-2.5 border-t border-border-200 pt-4">
+              <button type="button" wire:click="closeRenameModal" class="rounded-xl border border-border-200 px-4 py-2 text-sm font-semibold text-ink-700 hover:bg-surface-100">
+                Batal
+              </button>
+              <button
+                type="submit"
+                wire:loading.attr="disabled"
+                wire:target="saveRename"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-bps-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-bps-blue-700 disabled:opacity-50"
+              >
+                <x-heroicon-o-check class="h-4 w-4" />
+                <span>Simpan Judul</span>
               </button>
             </div>
           </form>

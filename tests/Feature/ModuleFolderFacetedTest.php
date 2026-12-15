@@ -193,18 +193,149 @@ class ModuleFolderFacetedTest extends TestCase
             ->assertDontSee('Dokumen 05');
     }
 
-    public function test_folder_kosong_tetap_dirender_dalam_grup_terlipat(): void
+    public function test_folder_kosong_tetap_dirender_di_pohon_sidebar(): void
     {
         $admin = $this->admin();
         $kosong = $this->folder('bmn', 'Folder Masih Kosong');
+        $anakKosong = $this->folder('bmn', 'Anak Masih Kosong', $kosong->id);
         $isi = $this->folder('bmn', 'Folder Berisi');
         $this->document($isi, 'Dokumen Isi', ['created_by' => $admin->id]);
 
         Livewire::actingAs($admin)
             ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
-            ->assertSee('Folder tanpa dokumen')
             ->assertSee($kosong->name)
-            ->assertSee('Dokumen Isi');
+            ->assertDontSee($anakKosong->name)
+            ->assertDontSee('Folder tanpa dokumen')
+            ->call('toggleFolder', $kosong->id)
+            ->assertSee($anakKosong->name);
+    }
+
+    public function test_sidebar_default_hanya_folder_level_pertama(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Induk');
+        $this->folder('bmn', 'Anak', $induk->id);
+        $this->folder('bmn', 'Lainnya');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee($induk->name)
+            ->assertSee('Lainnya')
+            ->assertDontSee('Anak');
+    }
+
+    public function test_toggle_folder_menampilkan_anak(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Induk');
+        $this->folder('bmn', 'Anak', $induk->id);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertDontSee('Anak')
+            ->call('toggleFolder', $induk->id)
+            ->assertSee('Anak');
+    }
+
+    public function test_sync_expanded_folder_membersihkan_id_invalid(): void
+    {
+        $admin = $this->admin();
+        $rootSatu = $this->folder('bmn', 'Root Satu');
+        $this->folder('bmn', 'Root Dua');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('syncExpandedFolders', ['1234', 'x', (string) $rootSatu->id, $rootSatu->id])
+            ->assertSet('expandedFolderIds', [$rootSatu->id]);
+    }
+
+    public function test_chevron_mempunyai_state_aria(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Induk');
+        $this->folder('bmn', 'Anak', $induk->id);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSeeHtml('@click="toggle('.$induk->id.')"')
+            ->assertSeeHtml('data-testid="folder-toggle-'.$induk->id.'"', false)
+            ->assertSeeHtml('aria-expanded="false"', false);
+    }
+
+    public function test_modal_rename_hanya_mengubah_judul_dokumen(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Folder Rename');
+        $berkas = $this->file($admin, 'dokumen-rename.pdf', 'pdf');
+        $dokumen = $this->document($folder, 'Judul Lama', [
+            'created_by' => $admin->id,
+            'file_id' => $berkas->id,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('openRenameDocument', $dokumen->id)
+            ->assertSet('showRenameModal', true)
+            ->assertSet('renameTitle', 'Judul Lama')
+            ->set('renameTitle', 'Judul Baru')
+            ->call('saveRename')
+            ->assertSet('showRenameModal', false)
+            ->assertDispatched('toast', message: 'Judul dokumen berhasil diperbarui.');
+
+        $this->assertDatabaseHas('module_documents', [
+            'id' => $dokumen->id,
+            'title' => 'Judul Baru',
+            'file_id' => $berkas->id,
+        ]);
+        $this->assertDatabaseHas('files', ['id' => $berkas->id]);
+    }
+
+    public function test_action_dropdown_mengandung_menu_dan_aria(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Folder Aksi');
+        $berkas = $this->file($admin, 'dokumen-aksi.pdf', 'pdf');
+        $this->document($folder, 'Dokumen Aksi', [
+            'created_by' => $admin->id,
+            'file_id' => $berkas->id,
+            'external_url' => 'https://drive.google.com/berkas-uji',
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSeeHtml('aria-haspopup="menu"', false)
+            ->assertSeeHtml('role="menu"', false)
+            ->assertSeeHtml('aria-label="Aksi dokumen"', false)
+            ->assertSeeHtml('data-testid="document-more-actions"', false)
+            ->assertSeeHtml('data-testid="document-action-download"', false)
+            ->assertSeeHtml('data-testid="document-action-copy"', false)
+            ->assertSeeHtml('data-testid="document-action-open-link"', false)
+            ->assertSeeHtml('data-testid="document-action-rename"', false)
+            ->assertSeeHtml('data-testid="document-action-edit"', false)
+            ->assertSeeHtml('data-testid="document-action-delete"', false);
+    }
+
+    public function test_pengguna_lihat_tidak_melihat_rename_edit_delete(): void
+    {
+        $admin = $this->admin();
+        $pimpinan = User::factory()->create(['username' => 'pimpinan_aksi']);
+        $pimpinan->assignRole('Pimpinan');
+        $folder = $this->folder('bmn', 'Folder Lihat');
+        $berkas = $this->file($admin, 'dokumen-lihat.pdf', 'pdf');
+        $dokumen = $this->document($folder, 'Dokumen Lihat', [
+            'created_by' => $admin->id,
+            'file_id' => $berkas->id,
+        ]);
+
+        Livewire::actingAs($pimpinan)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('Dokumen Lihat')
+            ->assertSeeHtml('data-testid="document-action-download"', false)
+            ->assertDontSeeHtml('data-testid="document-action-rename"', false)
+            ->assertDontSeeHtml('data-testid="document-action-edit"', false)
+            ->assertDontSeeHtml('data-testid="document-action-delete"', false)
+            ->call('openRenameDocument', $dokumen->id)
+            ->assertForbidden();
     }
 
     public function test_mode_kelola_hanya_untuk_pengelola_dan_berbagi_folder_aktif(): void
@@ -258,6 +389,23 @@ class ModuleFolderFacetedTest extends TestCase
             ->call('enterFolder', $folder->id)
             ->call('openUploadDocument')
             ->assertSet('targetFolderId', $folder->id);
+    }
+
+    public function test_lokasi_folder_menampilkan_breadcrumb_dapat_diklik(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Induk');
+        $anak = $this->folder('bmn', 'Anak', $induk->id);
+        $this->document($anak, 'Dokumen Breadcrumb', ['created_by' => $admin->id]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('Dokumen Breadcrumb')
+            ->assertSeeHtml('folder-location-breadcrumb', false)
+            ->assertSeeHtml('data-folder-crumb="'.$induk->id.'"', false)
+            ->assertSeeHtml('data-folder-crumb="'.$anak->id.'"', false)
+            ->assertSeeHtml('title="Induk › Anak"', false)
+            ->assertDontSeeHtml('class="max-w-[240px] text-left text-xs font-medium text-bps-blue-700 hover:underline focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"');
     }
 
     public function test_upload_dari_filter_folder_termonitor_menampilkan_field_tag(): void
@@ -360,7 +508,7 @@ class ModuleFolderFacetedTest extends TestCase
             ->assertDontSee('</main>', false);
     }
 
-    public function test_buka_tautan_tidak_tampil_untuk_dokumen_yang_juga_punya_file(): void
+    public function test_buka_tautan_tidak_menjadi_aksi_utama_untuk_dokumen_yang_juga_punya_file(): void
     {
         $admin = $this->admin();
         $folder = $this->folder('bmn', 'Dokumen Lelang');
@@ -374,7 +522,9 @@ class ModuleFolderFacetedTest extends TestCase
         Livewire::actingAs($admin)
             ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
             ->assertSee('Dokumen Gabungan')
-            ->assertDontSee('Buka Tautan');
+            // Aksi utama tetap pratinjau/unduh; tautan eksternal hanya di menu.
+            ->assertDontSeeHtml('data-testid="document-action-primary-link"', false)
+            ->assertSeeHtml('data-testid="document-action-open-link"', false);
     }
 
     public function test_buka_tautan_tampil_untuk_dokumen_tautan_saja(): void
@@ -492,5 +642,107 @@ class ModuleFolderFacetedTest extends TestCase
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $component->call('clearFilters')->assertForbidden();
+    }
+
+    public function test_sync_dan_toggle_mengabaikan_folder_modul_lain(): void
+    {
+        $admin = $this->admin();
+        $milikBmn = $this->folder('bmn', 'Folder BMN');
+        $milikKinerja = $this->folder('kinerja', 'Folder Kinerja');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('syncExpandedFolders', [$milikBmn->id, $milikKinerja->id])
+            ->assertSet('expandedFolderIds', [$milikBmn->id])
+            ->call('toggleFolder', $milikKinerja->id)
+            ->assertSet('expandedFolderIds', [$milikBmn->id]);
+    }
+
+    public function test_rename_menolak_dokumen_modul_lain_dan_judul_tidak_valid(): void
+    {
+        $admin = $this->admin();
+        $folderBmn = $this->folder('bmn', 'Folder BMN');
+        $folderLain = $this->folder('keuangan', 'Folder Keuangan');
+        $dokumenAsing = $this->document($folderLain, 'Dokumen Modul Lain', ['created_by' => $admin->id]);
+        $dokumenSendiri = $this->document($folderBmn, 'Judul Awal', ['created_by' => $admin->id]);
+
+        $ditolak = false;
+        try {
+            Livewire::actingAs($admin)
+                ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+                ->call('openRenameDocument', $dokumenAsing->id);
+        } catch (ModelNotFoundException) {
+            $ditolak = true;
+        }
+        $this->assertTrue($ditolak, 'Dokumen modul lain tidak boleh dibuka untuk rename.');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('openRenameDocument', $dokumenSendiri->id)
+            ->assertSet('showRenameModal', true)
+            ->set('renameTitle', '   ')
+            ->call('saveRename')
+            ->assertHasErrors('renameTitle')
+            ->set('renameTitle', str_repeat('a', 256))
+            ->call('saveRename')
+            ->assertHasErrors('renameTitle');
+
+        $this->assertDatabaseHas('module_documents', ['id' => $dokumenSendiri->id, 'title' => 'Judul Awal']);
+    }
+
+    public function test_save_rename_dari_pengguna_tanpa_izin_ditolak(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Folder Izin');
+        $dokumen = $this->document($folder, 'Judul Terjaga', ['created_by' => $admin->id]);
+        $pimpinan = User::factory()->create(['username' => 'pimpinan_rename']);
+        $pimpinan->assignRole('Pimpinan');
+
+        Livewire::actingAs($pimpinan)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('saveRename')
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('module_documents', ['id' => $dokumen->id, 'title' => 'Judul Terjaga']);
+    }
+
+    public function test_aksi_utama_dokumen_sesuai_jenis_berkas(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Folder Aksi Utama');
+        $berkasPdf = $this->file($admin, 'berkas-pdf.pdf', 'pdf');
+        $berkasXlsx = $this->file($admin, 'berkas-xlsx.xlsx', 'xlsx');
+        $this->document($folder, 'Dokumen PDF', ['created_by' => $admin->id, 'file_id' => $berkasPdf->id]);
+        $this->document($folder, 'Dokumen XLSX', ['created_by' => $admin->id, 'file_id' => $berkasXlsx->id]);
+        $this->document($folder, 'Dokumen Tautan', [
+            'created_by' => $admin->id,
+            'external_url' => 'https://contoh.go.id/tautan',
+        ]);
+
+        $komponen = Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSeeHtml('data-testid="document-action-preview"', false)
+            ->assertSeeHtml('data-testid="document-action-primary-download"', false)
+            ->assertSeeHtml('data-testid="document-action-primary-link"', false);
+
+        // Hanya dua dokumen berberkas yang menampilkan item Unduh di dropdown.
+        $html = $komponen->html();
+        $this->assertSame(2, substr_count($html, 'data-testid="document-action-download"'));
+    }
+
+    public function test_chevron_berubah_aria_setelah_toggle(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Induk Aria');
+        $this->folder('bmn', 'Anak Aria', $induk->id);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSeeHtml('aria-expanded="false"', false)
+            ->call('toggleFolder', $induk->id)
+            ->assertSeeHtml('aria-expanded="true"', false)
+            ->assertSee('Anak Aria')
+            ->call('toggleFolder', $induk->id)
+            ->assertDontSee('Anak Aria');
     }
 }

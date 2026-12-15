@@ -46,6 +46,8 @@ class ModuleFolderManager extends Component
     #[Locked]
     public bool $manageMode = false;
 
+    public array $expandedFolderIds = [];
+
     // State modal folder
     public bool $showFolderModal = false;
 
@@ -76,6 +78,13 @@ class ModuleFolderManager extends Component
     public ?int $documentPeriodYear = null;
 
     public ?int $documentPeriodMonth = null;
+
+    // State modal rename cepat (hanya judul dokumen)
+    public bool $showRenameModal = false;
+
+    public ?int $renamingDocumentId = null;
+
+    public string $renameTitle = '';
 
     /**
      * Evaluasi ulang izin lihat pada setiap request Livewire setelah mount.
@@ -232,6 +241,51 @@ class ModuleFolderManager extends Component
 
         $this->currentFolderId = $folder->id;
         $this->resetPage();
+    }
+
+    public function toggleFolder(int $folderId): void
+    {
+        // Folder di luar modul aktif tidak boleh masuk state expand.
+        if (! ModuleFolder::query()->where('module_key', $this->moduleKey)->whereKey($folderId)->exists()) {
+            return;
+        }
+
+        $index = array_search($folderId, $this->expandedFolderIds, true);
+        if ($index === false) {
+            $this->expandedFolderIds[] = $folderId;
+        } else {
+            unset($this->expandedFolderIds[$index]);
+        }
+        $this->expandedFolderIds = array_values($this->expandedFolderIds);
+    }
+
+    public function syncExpandedFolders(array $folderIds): void
+    {
+        $numeric = [];
+        foreach ($folderIds as $folderId) {
+            if (! is_int($folderId) && ! (is_string($folderId) && ctype_digit($folderId))) {
+                continue;
+            }
+            $folderId = (int) $folderId;
+            if ($folderId > 0) {
+                $numeric[] = $folderId;
+            }
+        }
+
+        if ($numeric === []) {
+            $this->expandedFolderIds = [];
+
+            return;
+        }
+
+        // Hanya folder pada modul aktif yang boleh disimpan sebagai state expand.
+        $this->expandedFolderIds = ModuleFolder::query()
+            ->where('module_key', $this->moduleKey)
+            ->whereIn('id', array_unique($numeric))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
     }
 
     public function openManageMode(): void
@@ -485,6 +539,48 @@ class ModuleFolderManager extends Component
         $this->dispatch('toast', message: 'Dokumen berhasil disimpan.');
     }
 
+    public function openRenameDocument(int $documentId): void
+    {
+        $this->authorizeManage();
+
+        $document = ModuleDocument::query()
+            ->whereHas('folder', fn ($q) => $q->where('module_key', $this->moduleKey))
+            ->findOrFail($documentId);
+
+        $this->resetValidation();
+        $this->renamingDocumentId = $document->id;
+        $this->renameTitle = $document->title;
+        $this->showRenameModal = true;
+    }
+
+    public function closeRenameModal(): void
+    {
+        $this->showRenameModal = false;
+        $this->renamingDocumentId = null;
+        $this->renameTitle = '';
+        $this->resetValidation();
+    }
+
+    public function saveRename(): void
+    {
+        $this->authorizeManage();
+
+        $this->validate([
+            'renameTitle' => 'required|string|max:255',
+        ]);
+
+        // Rename hanya mengubah judul tampilan; nama berkas fisik tetap.
+        $document = ModuleDocument::query()
+            ->whereHas('folder', fn ($q) => $q->where('module_key', $this->moduleKey))
+            ->findOrFail($this->renamingDocumentId);
+
+        $document->update(['title' => trim($this->renameTitle)]);
+
+        $this->resetPage();
+        $this->closeRenameModal();
+        $this->dispatch('toast', message: 'Judul dokumen berhasil diperbarui.');
+    }
+
     public function deleteDocument(int $documentId): void
     {
         $this->authorizeManage();
@@ -521,6 +617,7 @@ class ModuleFolderManager extends Component
                     'employee_id' => $this->employeeFilter,
                     'type' => $this->typeFilter !== '' ? $this->typeFilter : null,
                     'uploader_id' => $this->uploaderFilter,
+                    'expanded_folder_ids' => $this->expandedFolderIds,
                 ],
                 $this->sort,
             );
