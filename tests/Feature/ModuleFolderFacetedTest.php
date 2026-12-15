@@ -10,10 +10,12 @@ use App\Domain\Shared\Models\ModuleFolder;
 use App\Livewire\Portal\Shared\ModuleFolderManager;
 use App\Models\User;
 use Database\Seeders\RbacSeeder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
 use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class ModuleFolderFacetedTest extends TestCase
@@ -324,7 +326,7 @@ class ModuleFolderFacetedTest extends TestCase
         $admin = $this->admin();
         $folderLain = $this->folder('keuangan', 'Dokumen Keuangan');
 
-        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+        $this->expectException(ModelNotFoundException::class);
 
         Livewire::actingAs($admin)
             ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
@@ -487,7 +489,7 @@ class ModuleFolderFacetedTest extends TestCase
             ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn']);
 
         $user->revokePermissionTo('bmn.view');
-        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
 
         $component->call('clearFilters')->assertForbidden();
     }
