@@ -432,43 +432,14 @@
                       <div class="text-[11px] text-ink-400">{{ $doc->creator?->name ?? $doc->creator?->username ?? '-' }}</div>
                     </td>
                     <td class="px-4 py-3.5">
-                      <div class="flex flex-wrap items-center justify-end gap-1.5">
-                        @if($doc->file_id && $doc->file)
-                          <x-portal.file-actions :file="$doc->file" :download-url="route('module-documents.download', $doc)" ukuran="xs" />
-                        @endif
-                        @if(! $doc->file_id && $doc->external_url)
-                          <a
-                            href="{{ route('module-documents.download', $doc) }}"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="inline-flex items-center gap-1 rounded-lg bg-bps-orange-50 px-2.5 py-1.5 text-xs font-semibold text-bps-orange-700 transition-colors hover:bg-bps-orange-100"
-                          >
-                            <x-heroicon-o-arrow-top-right-on-square class="h-3.5 w-3.5" />
-                            <span>Buka Tautan</span>
-                          </a>
-                        @endif
-                        @if($this->canManage)
-                          <button
-                            type="button"
-                            wire:click="openEditDocument({{ $doc->id }})"
-                            class="rounded-lg border border-border-200 p-1.5 text-ink-600 transition-colors hover:bg-surface-100 hover:text-ink-900 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
-                            title="Edit dokumen"
-                          >
-                            <x-heroicon-o-pencil-square class="h-3.5 w-3.5" />
-                            <span class="sr-only">Edit dokumen</span>
-                          </button>
-                          <button
-                            type="button"
-                            wire:click="deleteDocument({{ $doc->id }})"
-                            wire:confirm="Hapus dokumen '{{ $doc->title }}'?"
-                            class="rounded-lg border border-red-200 p-1.5 text-danger transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-danger/30"
-                            title="Hapus dokumen"
-                          >
-                            <x-heroicon-o-trash class="h-3.5 w-3.5" />
-                            <span class="sr-only">Hapus dokumen</span>
-                          </button>
-                        @endif
-                      </div>
+                      <x-portal.document-actions
+                        :document-id="$doc->id"
+                        :title="$doc->title"
+                        :file="$doc->file"
+                        :download-url="route('module-documents.download', $doc)"
+                        :external-url="$doc->external_url"
+                        :can-manage="$this->canManage"
+                      />
                     </td>
                   </tr>
                 @endforeach
@@ -811,6 +782,48 @@
               >
                 <x-heroicon-o-arrow-up-tray class="h-4 w-4" />
                 <span>Simpan Dokumen</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  @endif
+
+  {{-- Modal Rename Dokumen (hanya judul) --}}
+  @if($showRenameModal)
+    <div class="fixed inset-0 z-50 overflow-y-auto bg-ink-900/40 backdrop-blur-xs" wire:click.self="closeRenameModal">
+      <div class="flex min-h-full items-center justify-center p-4">
+        <div class="relative w-full max-w-md overflow-hidden rounded-2xl border border-border-200 bg-white p-6 shadow-2xl">
+          <div class="bps-tricolor-bar absolute inset-x-0 top-0 h-1"></div>
+          <h3 class="text-lg font-bold text-ink-900">Rename Dokumen</h3>
+          <p class="mt-1 text-xs text-ink-500">Hanya judul tampilan yang berubah; nama berkas dan tautan tetap sama.</p>
+
+          <form wire:submit="saveRename" class="mt-4 space-y-4">
+            <div>
+              <label for="rename-title" class="mb-1 block text-xs font-semibold text-ink-700">Judul Dokumen *</label>
+              <input
+                id="rename-title"
+                type="text"
+                wire:model="renameTitle"
+                autofocus
+                class="w-full rounded-xl border border-border-300 px-3.5 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
+              />
+              @error('renameTitle') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+            </div>
+
+            <div class="flex justify-end gap-2.5 border-t border-border-200 pt-4">
+              <button type="button" wire:click="closeRenameModal" class="rounded-xl border border-border-200 px-4 py-2 text-sm font-semibold text-ink-700 hover:bg-surface-100">
+                Batal
+              </button>
+              <button
+                type="submit"
+                wire:loading.attr="disabled"
+                wire:target="saveRename"
+                class="inline-flex items-center gap-1.5 rounded-xl bg-bps-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-bps-blue-700 disabled:opacity-50"
+              >
+                <x-heroicon-o-check class="h-4 w-4" />
+                <span>Simpan Judul</span>
               </button>
             </div>
           </form>

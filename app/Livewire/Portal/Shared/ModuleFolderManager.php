@@ -79,6 +79,13 @@ class ModuleFolderManager extends Component
 
     public ?int $documentPeriodMonth = null;
 
+    // State modal rename cepat (hanya judul dokumen)
+    public bool $showRenameModal = false;
+
+    public ?int $renamingDocumentId = null;
+
+    public string $renameTitle = '';
+
     /**
      * Evaluasi ulang izin lihat pada setiap request Livewire setelah mount.
      * Pada boot awal properti belum diisi, sehingga pengecekan mount tetap berlaku.
@@ -521,6 +528,48 @@ class ModuleFolderManager extends Component
         $this->resetPage();
         $this->closeDocumentModal();
         $this->dispatch('toast', message: 'Dokumen berhasil disimpan.');
+    }
+
+    public function openRenameDocument(int $documentId): void
+    {
+        $this->authorizeManage();
+
+        $document = ModuleDocument::query()
+            ->whereHas('folder', fn ($q) => $q->where('module_key', $this->moduleKey))
+            ->findOrFail($documentId);
+
+        $this->resetValidation();
+        $this->renamingDocumentId = $document->id;
+        $this->renameTitle = $document->title;
+        $this->showRenameModal = true;
+    }
+
+    public function closeRenameModal(): void
+    {
+        $this->showRenameModal = false;
+        $this->renamingDocumentId = null;
+        $this->renameTitle = '';
+        $this->resetValidation();
+    }
+
+    public function saveRename(): void
+    {
+        $this->authorizeManage();
+
+        $this->validate([
+            'renameTitle' => 'required|string|max:255',
+        ]);
+
+        // Rename hanya mengubah judul tampilan; nama berkas fisik tetap.
+        $document = ModuleDocument::query()
+            ->whereHas('folder', fn ($q) => $q->where('module_key', $this->moduleKey))
+            ->findOrFail($this->renamingDocumentId);
+
+        $document->update(['title' => trim($this->renameTitle)]);
+
+        $this->resetPage();
+        $this->closeRenameModal();
+        $this->dispatch('toast', message: 'Judul dokumen berhasil diperbarui.');
     }
 
     public function deleteDocument(int $documentId): void
