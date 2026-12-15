@@ -50,6 +50,7 @@ class ModuleDocumentBrowser
         $employeeId = isset($filters['employee_id']) ? (int) $filters['employee_id'] : null;
         $type = isset($filters['type']) && $filters['type'] !== '' ? (string) $filters['type'] : null;
         $uploaderId = isset($filters['uploader_id']) ? (int) $filters['uploader_id'] : null;
+        $requestedExpandedRaw = (array) ($filters['expanded_folder_ids'] ?? []);
 
         $folders = ModuleFolder::query()
             ->where('module_key', $moduleKey)
@@ -57,6 +58,7 @@ class ModuleDocumentBrowser
             ->get(['id', 'parent_id', 'name']);
 
         $context = $this->buildFolderContext($folders);
+        $requestedExpanded = $this->normalizeExpandedIds($requestedExpandedRaw, $context['folder_ids']);
 
         $filtersForQuery = [
             'search' => $search,
@@ -105,6 +107,23 @@ class ModuleDocumentBrowser
             $filteredSubtreeCounts,
         );
 
+        $validSelectedFolderId = $folderId !== null && in_array($folderId, $context['folder_ids'], true)
+            ? $folderId
+            : null;
+        $selectedAncestors = $validSelectedFolderId === null
+            ? []
+            : ($context['ancestor_ids'][$validSelectedFolderId] ?? []);
+        $expandedFolderIds = array_values(array_unique(array_merge(
+            $requestedExpanded,
+            array_map('intval', $selectedAncestors),
+        )));
+        $visibleFolderTree = $this->buildVisibleFolderTree(
+            $context,
+            $totalSubtreeCounts,
+            $filteredSubtreeCounts,
+            $expandedFolderIds,
+        );
+
         $years = $this->yearFacet($moduleKey, $filtersForQuery, $context, $year);
         $employees = $hasTaggedDocuments ? $this->employeeFacet($moduleKey, $filtersForQuery, $context, $employeeId) : [];
         $types = $this->typeFacet($moduleKey, $filtersForQuery, $context, $type);
@@ -115,6 +134,9 @@ class ModuleDocumentBrowser
             'total' => $documents->total(),
             'module_total' => $moduleTotal,
             'folder_paths' => $context['paths'],
+            'folder_path_segments' => $context['path_segments'],
+            'folder_tree' => $visibleFolderTree,
+            'expanded_folder_ids' => $expandedFolderIds,
             'folders' => $foldersTree,
             'empty_folders' => $emptyFolders,
             'years' => $years,
@@ -145,18 +167,24 @@ class ModuleDocumentBrowser
         }
 
         $paths = [];
+        $pathSegments = [];
+        $ancestorIds = [];
         $depths = [];
         foreach ($folders as $folder) {
             $names = [];
+            $segments = [];
             $cursor = $folder;
             $guard = 0;
             while ($cursor && $guard < 50) {
                 array_unshift($names, $cursor->name);
+                array_unshift($segments, ['id' => (int) $cursor->id, 'name' => $cursor->name]);
                 $parentId = $parentMap[$cursor->id] ?? null;
                 $cursor = $parentId ? $byId->get($parentId) : null;
                 $guard++;
             }
             $paths[$folder->id] = implode(' › ', $names);
+            $pathSegments[$folder->id] = $segments;
+            $ancestorIds[$folder->id] = array_slice(array_column($segments, 'id'), 0, -1);
             $depths[$folder->id] = max(0, count($names) - 1);
         }
 
@@ -187,6 +215,8 @@ class ModuleDocumentBrowser
             'parent_map' => $parentMap,
             'children_map' => $childrenMap,
             'paths' => $paths,
+            'path_segments' => $pathSegments,
+            'ancestor_ids' => $ancestorIds,
             'depths' => $depths,
             'subtree_ids' => $subtreeIds,
             'folder_ids' => $folders->pluck('id')->map(fn ($id) => (int) $id)->all(),
@@ -251,6 +281,71 @@ class ModuleDocumentBrowser
         $walk(0);
 
         return [$foldersTree, $emptyFolders];
+    }
+
+    /**
+     * Buang ID yang bukan integer positif atau bukan folder modul aktif.
+     *
+     * @param  array<int, mixed>  $ids
+     * @param  array<int, int>  $folderIds
+     * @return array<int, int>
+     */
+    private function normalizeExpandedIds(array $ids, array $folderIds): array
+    {
+        $normalized = [];
+        foreach ($ids as $id) {
+            if (! is_numeric($id)) {
+                continue;
+            }
+            $id = (int) $id;
+            if ($id > 0 && in_array($id, $folderIds, true)) {
+                $normalized[$id] = $id;
+            }
+        }
+
+        return array_values($normalized);
+    }
+
+    /**
+     * Susun daftar datar node yang sedang terlihat.
+     *
+     * @return array<int, array{id:int,name:string,depth:int,count:int,total:int,path:string,has_children:bool,expanded:bool}>
+     */
+    private function buildVisibleFolderTree(array $context, array $totalCounts, array $filteredCounts, array $expandedIds): array
+    {
+        $tree = [];
+        $expanded = array_flip($expandedIds);
+
+        $walk = function (int $parentKey, array $visited = []) use (&$walk, $context, $totalCounts, $filteredCounts, $expanded, &$tree): void {
+            foreach ($context['children_map'][$parentKey] ?? [] as $folder) {
+                $id = (int) $folder->id;
+                if (isset($visited[$id])) {
+                    continue;
+                }
+                $visited[$id] = true;
+
+                $hasChildren = ! empty($context['children_map'][$id]);
+                $isOpen = isset($expanded[$id]);
+                $tree[] = [
+                    'id' => $id,
+                    'name' => $folder->name,
+                    'depth' => $context['depths'][$id],
+                    'count' => $filteredCounts[$id] ?? 0,
+                    'total' => $totalCounts[$id] ?? 0,
+                    'path' => $context['paths'][$id],
+                    'has_children' => $hasChildren,
+                    'expanded' => $isOpen,
+                ];
+
+                if ($isOpen) {
+                    $walk($id, $visited);
+                }
+            }
+        };
+
+        $walk(0);
+
+        return $tree;
     }
 
     /**

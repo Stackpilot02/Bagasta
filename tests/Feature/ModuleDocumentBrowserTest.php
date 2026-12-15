@@ -216,6 +216,48 @@ class ModuleDocumentBrowserTest extends TestCase
         $this->assertSame(['Dokumen 2026'], $lengkap['documents']->pluck('title')->all());
     }
 
+    public function test_tree_folder_hanya_root_dan_anak_yang_dibuka(): void
+    {
+        $a = $this->folder('bmn', 'A Root');
+        $b = $this->folder('bmn', 'B Child', $a->id);
+        $c = $this->folder('bmn', 'C Root');
+        $this->document($b, 'Dokumen Anak');
+
+        $service = app(ModuleDocumentBrowser::class);
+
+        $kosong = $service->browse('bmn', ['expanded_folder_ids' => []]);
+        $this->assertSame([$a->id, $c->id], array_column($kosong['folder_tree'], 'id'));
+
+        $opened = $service->browse('bmn', ['expanded_folder_ids' => [$a->id]]);
+        $this->assertSame([$a->id, $b->id, $c->id], array_column($opened['folder_tree'], 'id'));
+
+        $selected = $service->browse('bmn', ['folder_id' => $b->id, 'expanded_folder_ids' => []]);
+        $this->assertSame([$a->id, $b->id, $c->id], array_column($selected['folder_tree'], 'id'));
+        $this->assertSame([$a->id], $selected['expanded_folder_ids']);
+        $this->assertSame(0, $selected['folder_tree'][0]['depth']);
+        $this->assertTrue($selected['folder_tree'][0]['expanded']);
+        $this->assertSame($b->name, $selected['folder_path_segments'][$b->id][1]['name']);
+    }
+
+    public function test_tree_folder_kosong_tetap_dapat_dibuka(): void
+    {
+        $parent = $this->folder('bmn', 'Kosong');
+        $child = $this->folder('bmn', 'Anak', $parent->id);
+
+        $hasil = app(ModuleDocumentBrowser::class)->browse('bmn', [
+            'expanded_folder_ids' => [$parent->id],
+        ]);
+        $tree = collect($hasil['folder_tree']);
+        $nodeParent = $tree->firstWhere('id', $parent->id);
+        $nodeChild = $tree->firstWhere('id', $child->id);
+
+        $this->assertNotNull($nodeParent);
+        $this->assertNotNull($nodeChild);
+        $this->assertSame(1, $nodeChild['depth']);
+        $this->assertSame(0, $nodeParent['count']);
+        $this->assertSame(0, $nodeParent['total']);
+    }
+
     public function test_ekstensi_huruf_besar_dan_escape_seru_konsisten_saat_memfilter(): void
     {
         $user = User::factory()->create(['username' => 'admin_ekstensi']);
