@@ -132,7 +132,7 @@
   {{-- Baris panel setara: Komposisi | Agenda | Pengumuman --}}
   <div class="grid gap-5 lg:grid-cols-3">
       {{-- Komposisi Pegawai Aktif --}}
-      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm lg:order-1 lg:p-6">
+      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm lg:p-6">
         <div class="bps-tricolor-bar absolute inset-x-0 top-0 h-1"></div>
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2.5">
@@ -176,8 +176,70 @@
         @endif
       </section>
 
-      {{-- Akses Cepat 7 Modul Prioritas: pindah ke baris penuh di bawah panel pada layar lebar --}}
-      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-border-200 bg-white p-5 shadow-sm lg:order-4 lg:col-span-3 lg:p-6">
+      {{-- Agenda Hari Ini --}}
+      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-bps-orange-500/20 bg-white p-5 shadow-sm lg:p-6">
+        <div class="absolute inset-x-0 top-0 h-1 bg-bps-orange-500"></div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-bps-orange-50 text-bps-orange-600">
+              <x-heroicon-o-calendar class="h-4 w-4" />
+            </span>
+            <h3 class="text-sm font-bold text-ink-900">Agenda Hari Ini</h3>
+          </div>
+          <a href="{{ route('agenda.index') }}" class="rounded-lg bg-bps-orange-50 px-2.5 py-1 text-xs font-semibold text-bps-orange-700 transition-colors hover:bg-bps-orange-100">Lihat Semua</a>
+        </div>
+        @if ($agendaToday->isEmpty())
+          <p class="mt-4 rounded-xl border border-dashed border-bps-orange-500/25 bg-bps-orange-50/30 p-4 text-sm text-ink-500">Tidak ada agenda terjadwal hari ini.</p>
+        @else
+          <div class="mt-4 space-y-2.5">
+            @foreach ($agendaToday as $event)
+              <div class="flex items-start gap-3 rounded-xl border border-bps-orange-500/20 bg-bps-orange-50/30 px-3.5 py-2.5">
+                <span class="flex-shrink-0 rounded-lg bg-bps-orange-100 px-2 py-1 font-mono text-xs font-bold tabular-nums text-bps-orange-700">{{ $event->starts_at->format('H:i') }}</span>
+                <div>
+                  <p class="text-sm font-semibold text-ink-900">{{ $event->title }}</p>
+                  @if ($event->location)
+                    <p class="mt-0.5 text-xs text-ink-500">{{ $event->location }}</p>
+                  @endif
+                </div>
+              </div>
+            @endforeach
+          </div>
+        @endif
+      </section>
+
+      {{-- Pengumuman Terbaru --}}
+      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm lg:p-6">
+        <div class="absolute inset-x-0 top-0 h-1 bg-bps-blue-600"></div>
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-bps-blue-50 text-bps-blue-600">
+              <x-heroicon-o-megaphone class="h-4 w-4" />
+            </span>
+            <h3 class="text-sm font-bold text-ink-900">Pengumuman Terbaru</h3>
+          </div>
+          <a href="{{ route('announcement.index') }}" class="rounded-lg bg-bps-blue-50 px-2.5 py-1 text-xs font-semibold text-bps-blue-700 transition-colors hover:bg-bps-blue-100">Lihat Semua</a>
+        </div>
+        @if ($announcements->isEmpty())
+          <p class="mt-4 rounded-xl border border-dashed border-bps-blue-500/25 bg-bps-blue-50/30 p-4 text-sm text-ink-500">Belum ada pengumuman baru.</p>
+        @else
+          <div class="mt-4 space-y-2.5">
+            @foreach ($announcements as $announcement)
+              <div class="rounded-xl border border-bps-blue-500/20 bg-bps-blue-50/25 px-3.5 py-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <p class="text-sm font-semibold text-ink-900">{{ $announcement->title }}</p>
+                  <span class="flex-shrink-0 rounded-full bg-bps-orange-100 px-2.5 py-0.5 text-xs font-semibold text-bps-orange-700">{{ $announcement->priority }}</span>
+                </div>
+                @if ($announcement->expires_at)
+                  <p class="mt-1 text-xs font-medium text-danger">Berakhir pada {{ $announcement->expires_at->format('d M Y') }}.</p>
+                @endif
+              </div>
+            @endforeach
+          </div>
+        @endif
+      </section>
+
+      {{-- Akses Cepat 7 Modul Prioritas: baris penuh di bawah tiga panel --}}
+      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-border-200 bg-white p-5 shadow-sm lg:col-span-3 lg:p-6">
         <div class="bps-tricolor-bar absolute inset-x-0 top-0 h-1"></div>
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2.5">
@@ -230,69 +292,6 @@
             <span class="truncate">Helpdesk</span>
           </a>
         </div>
-      </section>
-    </div>
-
-      {{-- Agenda Hari Ini --}}
-      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-bps-orange-500/20 bg-white p-5 shadow-sm lg:order-2 lg:p-6">
-        <div class="absolute inset-x-0 top-0 h-1 bg-bps-orange-500"></div>
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-bps-orange-50 text-bps-orange-600">
-              <x-heroicon-o-calendar class="h-4 w-4" />
-            </span>
-            <h3 class="text-sm font-bold text-ink-900">Agenda Hari Ini</h3>
-          </div>
-          <a href="{{ route('agenda.index') }}" class="rounded-lg bg-bps-orange-50 px-2.5 py-1 text-xs font-semibold text-bps-orange-700 transition-colors hover:bg-bps-orange-100">Lihat Semua</a>
-        </div>
-        @if ($agendaToday->isEmpty())
-          <p class="mt-4 rounded-xl border border-dashed border-bps-orange-500/25 bg-bps-orange-50/30 p-4 text-sm text-ink-500">Tidak ada agenda terjadwal hari ini.</p>
-        @else
-          <div class="mt-4 space-y-2.5">
-            @foreach ($agendaToday as $event)
-              <div class="flex items-start gap-3 rounded-xl border border-bps-orange-500/20 bg-bps-orange-50/30 px-3.5 py-2.5">
-                <span class="flex-shrink-0 rounded-lg bg-bps-orange-100 px-2 py-1 font-mono text-xs font-bold tabular-nums text-bps-orange-700">{{ $event->starts_at->format('H:i') }}</span>
-                <div>
-                  <p class="text-sm font-semibold text-ink-900">{{ $event->title }}</p>
-                  @if ($event->location)
-                    <p class="mt-0.5 text-xs text-ink-500">{{ $event->location }}</p>
-                  @endif
-                </div>
-              </div>
-            @endforeach
-          </div>
-        @endif
-      </section>
-
-      {{-- Pengumuman Terbaru --}}
-      <section class="relative flex h-full flex-col overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm lg:order-3 lg:p-6">
-        <div class="absolute inset-x-0 top-0 h-1 bg-bps-blue-600"></div>
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="flex h-8 w-8 items-center justify-center rounded-xl bg-bps-blue-50 text-bps-blue-600">
-              <x-heroicon-o-megaphone class="h-4 w-4" />
-            </span>
-            <h3 class="text-sm font-bold text-ink-900">Pengumuman Terbaru</h3>
-          </div>
-          <a href="{{ route('announcement.index') }}" class="rounded-lg bg-bps-blue-50 px-2.5 py-1 text-xs font-semibold text-bps-blue-700 transition-colors hover:bg-bps-blue-100">Lihat Semua</a>
-        </div>
-        @if ($announcements->isEmpty())
-          <p class="mt-4 rounded-xl border border-dashed border-bps-blue-500/25 bg-bps-blue-50/30 p-4 text-sm text-ink-500">Belum ada pengumuman baru.</p>
-        @else
-          <div class="mt-4 space-y-2.5">
-            @foreach ($announcements as $announcement)
-              <div class="rounded-xl border border-bps-blue-500/20 bg-bps-blue-50/25 px-3.5 py-2.5">
-                <div class="flex items-start justify-between gap-2">
-                  <p class="text-sm font-semibold text-ink-900">{{ $announcement->title }}</p>
-                  <span class="flex-shrink-0 rounded-full bg-bps-orange-100 px-2.5 py-0.5 text-xs font-semibold text-bps-orange-700">{{ $announcement->priority }}</span>
-                </div>
-                @if ($announcement->expires_at)
-                  <p class="mt-1 text-xs font-medium text-danger">Berakhir pada {{ $announcement->expires_at->format('d M Y') }}.</p>
-                @endif
-              </div>
-            @endforeach
-          </div>
-        @endif
       </section>
   </div>
 </x-layouts.portal>

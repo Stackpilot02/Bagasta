@@ -41,8 +41,8 @@ class DashboardExecutiveTest extends TestCase
             ->assertSee('bg-bps-blue-600')
             ->assertSee('bg-bps-green-600')
             ->assertSee('bg-bps-orange-500')
-            ->assertSeeInOrder(['Komposisi Pegawai Aktif', 'Agenda Hari Ini', 'Pengumuman Terbaru'])
-            ->assertSee('lg:order-4 lg:col-span-3')
+            ->assertSeeInOrder(['Komposisi Pegawai Aktif', 'Agenda Hari Ini', 'Pengumuman Terbaru', 'Akses Cepat 7 Modul Prioritas'])
+            ->assertSee('lg:col-span-3')
             ->assertSee('xl:grid-cols-7');
     }
 
