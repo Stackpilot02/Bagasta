@@ -7,6 +7,7 @@ use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Domain\Shared\Actions\StoreFile;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
+use App\Domain\Shared\Services\ModuleDocumentBrowser;
 use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,16 +16,31 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Livewire\WithPagination;
 
 class ModuleFolderManager extends Component
 {
     use WithFileUploads;
+    use WithPagination;
 
     public string $moduleKey;
 
     public ?int $currentFolderId = null;
 
     public string $search = '';
+
+    // State facet mode Dokumen-first
+    public ?int $yearFilter = null;
+
+    public ?int $employeeFilter = null;
+
+    public string $typeFilter = '';
+
+    public ?int $uploaderFilter = null;
+
+    public string $sort = 'newest';
+
+    public bool $manageMode = false;
 
     // State modal folder
     public bool $showFolderModal = false;
@@ -188,10 +204,35 @@ class ModuleFolderManager extends Component
             ->get();
     }
 
+    /**
+     * Reset halaman saat filter, pencarian, atau urutan berubah.
+     */
+    public function updated($property): void
+    {
+        if (in_array($property, ['search', 'currentFolderId', 'yearFilter', 'employeeFilter', 'typeFilter', 'uploaderFilter', 'sort'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    /**
+     * Hapus seluruh filter dan pencarian dokumen.
+     */
+    public function clearFilters(): void
+    {
+        $this->search = '';
+        $this->currentFolderId = null;
+        $this->yearFilter = null;
+        $this->employeeFilter = null;
+        $this->typeFilter = '';
+        $this->uploaderFilter = null;
+        $this->resetPage();
+    }
+
     public function enterFolder(?int $folderId): void
     {
         if ($folderId === null) {
             $this->currentFolderId = null;
+            $this->resetPage();
 
             return;
         }
@@ -201,6 +242,18 @@ class ModuleFolderManager extends Component
             ->findOrFail($folderId);
 
         $this->currentFolderId = $folder->id;
+        $this->resetPage();
+    }
+
+    public function openManageMode(): void
+    {
+        $this->authorizeManage();
+        $this->manageMode = true;
+    }
+
+    public function closeManageMode(): void
+    {
+        $this->manageMode = false;
     }
 
     public function openCreateFolder(): void
@@ -454,7 +507,22 @@ class ModuleFolderManager extends Component
 
     public function render(): View
     {
-        return view('livewire.portal.shared.module-folder-manager');
+        $browser = app(ModuleDocumentBrowser::class)->browse(
+            $this->moduleKey,
+            [
+                'search' => $this->search,
+                'folder_id' => $this->currentFolderId,
+                'year' => $this->yearFilter,
+                'employee_id' => $this->employeeFilter,
+                'type' => $this->typeFilter !== '' ? $this->typeFilter : null,
+                'uploader_id' => $this->uploaderFilter,
+            ],
+            $this->sort,
+        );
+
+        return view('livewire.portal.shared.module-folder-manager', [
+            'browser' => $browser,
+        ]);
     }
 
     private function authorizeManage(): void
