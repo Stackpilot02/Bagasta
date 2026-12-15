@@ -1,0 +1,494 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Domain\Employee\Models\Employee;
+use App\Domain\Monitoring\Models\MonitoringItem;
+use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Models\ModuleDocument;
+use App\Domain\Shared\Models\ModuleFolder;
+use App\Livewire\Portal\Shared\ModuleFolderManager;
+use App\Models\User;
+use Database\Seeders\RbacSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class ModuleFolderFacetedTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function admin(string $username = 'admin_faceted'): User
+    {
+        $this->seed(RbacSeeder::class);
+        $user = User::factory()->create(['username' => $username]);
+        $user->assignRole('Admin BMN');
+
+        return $user;
+    }
+
+    private function folder(string $moduleKey, string $name, ?int $parentId = null): ModuleFolder
+    {
+        return ModuleFolder::create([
+            'module_key' => $moduleKey,
+            'parent_id' => $parentId,
+            'name' => $name,
+        ]);
+    }
+
+    private function file(User $user, string $name, string $extension): File
+    {
+        return File::create([
+            'uuid' => (string) Str::uuid(),
+            'original_name' => $name,
+            'storage_disk' => 'local',
+            'storage_path' => 'module-documents/uji/'.$name,
+            'mime_type' => 'application/octet-stream',
+            'extension' => $extension,
+            'size_bytes' => 100,
+            'uploaded_by' => $user->id,
+        ]);
+    }
+
+    private function document(ModuleFolder $folder, string $title, array $attributes = []): ModuleDocument
+    {
+        return ModuleDocument::create(array_merge([
+            'module_folder_id' => $folder->id,
+            'title' => $title,
+        ], $attributes));
+    }
+
+    public function test_mode_dokumen_menampilkan_semua_dokumen_lintas_folder_dengan_path_dan_facet(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Dokumen Lelang');
+        $anak = $this->folder('bmn', '2026', $induk->id);
+        $lain = $this->folder('bmn', 'Sertifikat');
+
+        $this->document($anak, 'Dokumen Anak', ['created_by' => $admin->id]);
+        $this->document($lain, 'Dokumen Sertifikat', ['created_by' => $admin->id]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('Dokumen Anak')
+            ->assertSee('Dokumen Sertifikat')
+            ->assertSee('Dokumen Lelang › 2026')
+            ->assertSee('Kategori Folder')
+            ->assertSee('Tahun Periode')
+            ->assertSee('Tipe Berkas')
+            ->assertSee('Pengunggah')
+            ->assertSee('Menampilkan 2 dari 2 dokumen')
+            ->assertSee('Kelola Folder')
+            ->assertSee('Upload Dokumen');
+    }
+
+    public function test_filter_folder_induk_pencarian_dan_reset_filter(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Dokumen Lelang');
+        $anak = $this->folder('bmn', '2026', $induk->id);
+        $lain = $this->folder('bmn', 'Sertifikat');
+
+        $this->document($anak, 'Dokumen Anak', ['created_by' => $admin->id]);
+        $this->document($lain, 'Dokumen Lain', ['created_by' => $admin->id]);
+
+        $component = Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('Dokumen Anak')
+            ->assertSee('Dokumen Lain')
+            ->call('enterFolder', $induk->id)
+            ->assertSet('currentFolderId', $induk->id)
+            ->assertSee('Dokumen Anak')
+            ->assertDontSee('Dokumen Lain')
+            ->assertSee('Hapus semua')
+            ->set('search', 'Anak')
+            ->assertSee('Dokumen Anak')
+            ->set('search', 'tidak-ada-judul')
+            ->assertSee('Tidak ada dokumen yang cocok dengan filter.')
+            ->call('clearFilters')
+            ->assertSet('search', '')
+            ->assertSet('currentFolderId', null)
+            ->assertSee('Dokumen Anak')
+            ->assertSee('Dokumen Lain');
+
+        $this->assertNotNull($component);
+    }
+
+    public function test_filter_tahun_pegawai_tipe_pengunggah_digabung(): void
+    {
+        $admin = $this->admin();
+        $userLain = User::factory()->create(['username' => 'pengunggah_lain', 'name' => 'Pengunggah Lain']);
+        $pegawai = Employee::create([
+            'nip' => '199001012020011051',
+            'name' => 'Pegawai Tagged',
+            'employment_status' => 'PNS',
+            'is_active' => true,
+        ]);
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+        $pdf = $this->file($admin, 'bukti.pdf', 'pdf');
+
+        $this->document($folder, 'Dokumen Tagged', [
+            'period_year' => 2026,
+            'period_month' => 12,
+            'employee_id' => $pegawai->id,
+            'file_id' => $pdf->id,
+            'created_by' => $admin->id,
+        ]);
+        $this->document($folder, 'Tautan Luar', [
+            'external_url' => 'https://contoh.go.id/tautan',
+            'created_by' => $userLain->id,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('Dokumen Tagged')
+            ->assertSee('Tautan Luar')
+            ->assertSee('Pegawai')
+            ->set('yearFilter', 2026)
+            ->assertSee('Dokumen Tagged')
+            ->assertDontSee('Tautan Luar')
+            ->set('employeeFilter', $pegawai->id)
+            ->assertSee('Dokumen Tagged')
+            ->set('typeFilter', 'pdf')
+            ->assertSee('Dokumen Tagged')
+            ->set('uploaderFilter', $admin->id)
+            ->assertSee('Dokumen Tagged')
+            ->set('typeFilter', 'link')
+            ->assertDontSee('Dokumen Tagged')
+            ->assertSee('Tidak ada dokumen yang cocok dengan filter.')
+            ->call('clearFilters')
+            ->assertSet('yearFilter', null)
+            ->assertSet('employeeFilter', null)
+            ->assertSet('typeFilter', '')
+            ->assertSet('uploaderFilter', null)
+            ->assertSee('Dokumen Tagged')
+            ->assertSee('Tautan Luar');
+    }
+
+    public function test_pagination_mereset_halaman_saat_filter_berubah(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+
+        for ($i = 1; $i <= 25; $i++) {
+            $this->document($folder, 'Dokumen '.str_pad((string) $i, 2, '0', STR_PAD_LEFT), [
+                'period_year' => 2026,
+                'created_by' => $admin->id,
+            ]);
+        }
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('Dokumen 25')
+            ->assertDontSee('Dokumen 01')
+            ->call('gotoPage', 2)
+            ->assertSee('Dokumen 05')
+            ->assertDontSee('Dokumen 25')
+            ->set('yearFilter', 2026)
+            ->assertSee('Dokumen 25')
+            ->assertDontSee('Dokumen 05');
+    }
+
+    public function test_folder_kosong_tetap_dirender_dalam_grup_terlipat(): void
+    {
+        $admin = $this->admin();
+        $kosong = $this->folder('bmn', 'Folder Masih Kosong');
+        $isi = $this->folder('bmn', 'Folder Berisi');
+        $this->document($isi, 'Dokumen Isi', ['created_by' => $admin->id]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('Folder tanpa dokumen')
+            ->assertSee($kosong->name)
+            ->assertSee('Dokumen Isi');
+    }
+
+    public function test_mode_kelola_hanya_untuk_pengelola_dan_berbagi_folder_aktif(): void
+    {
+        $admin = $this->admin();
+        $pimpinan = User::factory()->create(['username' => 'pimpinan_faceted']);
+        $pimpinan->assignRole('Pimpinan');
+
+        $induk = $this->folder('bmn', 'Dokumen Lelang');
+        $anak = $this->folder('bmn', '2026', $induk->id);
+        $lain = $this->folder('bmn', 'Sertifikat');
+        $this->document($anak, 'Dokumen Anak', ['created_by' => $admin->id]);
+        $this->document($lain, 'Dokumen Lain', ['created_by' => $admin->id]);
+
+        Livewire::actingAs($pimpinan)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertDontSee('Kelola Folder')
+            ->call('openManageMode')
+            ->assertForbidden();
+
+        $component = Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('enterFolder', $induk->id)
+            ->call('openManageMode')
+            ->assertSet('manageMode', true)
+            ->assertSet('currentFolderId', $induk->id)
+            ->assertSee('Kembali ke Daftar Dokumen')
+            ->assertSee('Mode Kelola Folder')
+            ->assertSee('Subfolder Baru')
+            ->assertSee('2026')
+            ->call('closeManageMode')
+            ->assertSet('manageMode', false)
+            ->assertSet('currentFolderId', $induk->id)
+            ->assertSee('Dokumen Anak')
+            ->assertDontSee('Dokumen Lain');
+
+        $this->assertNotNull($component);
+    }
+
+    public function test_upload_default_mengikuti_folder_aktif_dan_kosong_bila_tidak_ada(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('openUploadDocument')
+            ->assertSet('targetFolderId', null)
+            ->assertSet('showDocumentModal', true)
+            ->call('closeDocumentModal')
+            ->call('enterFolder', $folder->id)
+            ->call('openUploadDocument')
+            ->assertSet('targetFolderId', $folder->id);
+    }
+
+    public function test_upload_dari_filter_folder_termonitor_menampilkan_field_tag(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+
+        MonitoringItem::create([
+            'name' => 'SKP Bulanan',
+            'slug' => 'skp-bulanan-uji',
+            'type' => MonitoringItem::TYPE_DOCUMENT,
+            'period_type' => MonitoringItem::PERIOD_MONTHLY,
+            'target_value' => 1,
+            'source_module_key' => 'bmn',
+            'source_folder_id' => $folder->id,
+            'is_active' => true,
+            'sort_order' => 10,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('enterFolder', $folder->id)
+            ->call('openUploadDocument')
+            ->assertSet('targetFolderId', $folder->id)
+            ->assertSee('Pegawai *')
+            ->assertSee('Tahun Periode *')
+            ->assertSee('Bulan Periode *');
+    }
+
+    public function test_properti_modul_tidak_dapat_diubah_client(): void
+    {
+        $admin = $this->admin();
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->set('moduleKey', 'keuangan');
+    }
+
+    public function test_mode_kelola_tidak_dapat_diaktifkan_langsung_oleh_client(): void
+    {
+        $admin = $this->admin();
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->set('manageMode', true);
+    }
+
+    public function test_folder_aktif_tidak_dapat_diubah_langsung_oleh_client(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+
+        $this->expectException(CannotUpdateLockedPropertyException::class);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->set('currentFolderId', $folder->id);
+    }
+
+    public function test_upload_dengan_folder_lain_modul_ditolak(): void
+    {
+        $admin = $this->admin();
+        $folderLain = $this->folder('keuangan', 'Dokumen Keuangan');
+
+        $this->expectException(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('openUploadDocument', $folderLain->id);
+    }
+
+    public function test_pencarian_dokumen_tidak_mengganggu_mode_kelola_folder(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+        $anak = $this->folder('bmn', '2026', $folder->id);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->set('search', '%_tidak-ada')
+            ->call('openManageMode')
+            ->assertSee($folder->name)
+            ->call('enterFolder', $folder->id)
+            ->assertSee($anak->name);
+    }
+
+    public function test_dokumen_tidak_memakai_tag_main_di_dalam_komponen(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+        $this->document($folder, 'Dokumen Uji', ['created_by' => $admin->id]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertDontSee('<main', false)
+            ->assertDontSee('</main>', false);
+    }
+
+    public function test_buka_tautan_tidak_tampil_untuk_dokumen_yang_juga_punya_file(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+        $file = $this->file($admin, 'gabungan.pdf', 'pdf');
+        $this->document($folder, 'Dokumen Gabungan', [
+            'file_id' => $file->id,
+            'external_url' => 'https://contoh.go.id/tautan',
+            'created_by' => $admin->id,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('Dokumen Gabungan')
+            ->assertDontSee('Buka Tautan');
+    }
+
+    public function test_buka_tautan_tampil_untuk_dokumen_tautan_saja(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+        $this->document($folder, 'Tautan Saja', [
+            'external_url' => 'https://contoh.go.id/tautan',
+            'created_by' => $admin->id,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('Tautan Saja')
+            ->assertSee('Buka Tautan');
+    }
+
+    public function test_hapus_dokumen_di_halaman_terakhir_kembali_ke_halaman_pertama(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+        $documents = [];
+        for ($i = 1; $i <= 21; $i++) {
+            $documents[] = $this->document($folder, 'Dokumen '.str_pad((string) $i, 2, '0', STR_PAD_LEFT), [
+                'created_by' => $admin->id,
+            ]);
+        }
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('gotoPage', 2)
+            ->assertSee('Dokumen 01')
+            ->call('deleteDocument', $documents[20]->id)
+            ->assertSee('Menampilkan 20 dari 20 dokumen')
+            ->assertSee('Dokumen 20');
+    }
+
+    public function test_toggle_filter_mobile_punya_relasi_aksesibilitas(): void
+    {
+        $admin = $this->admin();
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('aria-controls="folder-filters"', false)
+            ->assertSee('aria-expanded="false"', false);
+    }
+
+    public function test_ikon_edit_dan_hapus_folder_punya_label_aksesibel(): void
+    {
+        $admin = $this->admin();
+        $this->folder('bmn', 'Dokumen Lelang');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('openManageMode')
+            ->assertSee('<span class="sr-only">Edit folder</span>', false)
+            ->assertSee('<span class="sr-only">Hapus folder</span>', false);
+    }
+
+    public function test_simpan_edit_yang_mengeluarkan_dokumen_dari_filter_mereset_halaman(): void
+    {
+        $admin = $this->admin();
+        $pegawai = Employee::create([
+            'nip' => '199001012020011061',
+            'name' => 'Pegawai Edit',
+            'employment_status' => 'PNS',
+            'is_active' => true,
+        ]);
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+        MonitoringItem::create([
+            'name' => 'SKP Bulanan',
+            'slug' => 'skp-bulanan-edit-halaman',
+            'type' => MonitoringItem::TYPE_DOCUMENT,
+            'period_type' => MonitoringItem::PERIOD_MONTHLY,
+            'target_value' => 1,
+            'source_module_key' => 'bmn',
+            'source_folder_id' => $folder->id,
+            'is_active' => true,
+        ]);
+
+        $documents = [];
+        for ($i = 1; $i <= 21; $i++) {
+            $documents[] = $this->document($folder, 'Dokumen '.str_pad((string) $i, 2, '0', STR_PAD_LEFT), [
+                'employee_id' => $pegawai->id,
+                'period_year' => 2026,
+                'period_month' => 12,
+                'external_url' => 'https://contoh.go.id/dokumen',
+                'created_by' => $admin->id,
+            ]);
+        }
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->set('yearFilter', 2026)
+            ->call('gotoPage', 2)
+            ->assertSee('Dokumen 01')
+            ->call('openEditDocument', $documents[0]->id)
+            ->set('documentPeriodYear', 2025)
+            ->call('saveDocument')
+            ->assertHasNoErrors()
+            ->assertSee('Menampilkan 20 dari 21 dokumen')
+            ->assertSee('Dokumen 20');
+    }
+
+    public function test_izin_view_dievaluasi_ulang_pada_request_livewire_berikutnya(): void
+    {
+        $this->seed(RbacSeeder::class);
+        $user = User::factory()->create(['username' => 'view_dicabut']);
+        $user->givePermissionTo('bmn.view');
+
+        $component = Livewire::actingAs($user)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn']);
+
+        $user->revokePermissionTo('bmn.view');
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+
+        $component->call('clearFilters')->assertForbidden();
+    }
+}

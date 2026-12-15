@@ -678,3 +678,12 @@ Kriteria keberhasilan:
 - Keputusan terbaru (Desember 2026): dokumen revisi Keuangan **tidak** disertakan karena panel revisi sengaja tidak lagi ditampilkan pada dashboard Keuangan (hanya Impor FA).
 - Impor FA dan lampiran bukti kinerja tidak memakai editor metadata generik karena berkas tersebut merupakan bagian dari proses impor/entri induknya.
 - Edit metadata tidak mengubah `file_id`, path, checksum, maupun isi berkas lama; penggantian berkas fisik hanya terjadi bila pengguna secara eksplisit mengunggah berkas baru pada menu asal.
+
+### 9.14 UX Folder Dokumen Berbasis Faceted Navigation (Aditif — Desember 2026)
+
+- Tab **Folder Dokumen** di seluruh modul aktif kini default menampilkan seluruh dokumen modul (dokumen-first) tanpa harus masuk-keluar folder, dengan pencarian lintas folder dan panel facet: **Kategori Folder** (pohon folder beserta jumlah dokumen subtree, termasuk grup terlipat "Folder tanpa dokumen"), **Tahun Periode**, **Pegawai** (bila ada dokumen bertag monitoring), **Tipe Berkas**, dan **Pengunggah**.
+- Filter facet tunggal per kelompok, dapat digabung (AND), ditampilkan sebagai chip aktif yang dapat dilepas satu per satu; tombol **Hapus semua** mereset seluruh filter dan pencarian. Daftar diurutkan Terbaru/Terlama/Judul A–Z dan dipaginasi 20 baris per halaman.
+- Setiap baris dokumen menampilkan judul, deskripsi, berkas asli, lokasi folder lengkap yang dapat diklik untuk memfilter folder, badge pegawai + periode monitoring, tanggal dan pengunggah, serta aksi pratinjau/unduh/salin tautan/edit/hapus sesuai izin.
+- Struktur folder tetap utuh; pengguna dengan izin kelola modul dapat membuka mode **Kelola Folder** terpisah untuk membuat subfolder, mengubah/menghapus folder, dan mengunggah dari folder tertentu, lalu kembali ke daftar dokumen dengan filter folder tetap terbawa.
+- Form upload/edit dokumen lama dipertahankan, termasuk kewajiban tag pegawai/tahun/bulan pada folder yang terhubung ke monitoring kepatuhan; bila tidak ada filter folder aktif, folder tujuan harus dipilih eksplisit.
+- Tidak ada perubahan skema database maupun library baru; menu Arsip (Semua Berkas) tidak berubah.

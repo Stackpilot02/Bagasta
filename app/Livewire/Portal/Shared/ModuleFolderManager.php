@@ -7,24 +7,44 @@ use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Domain\Shared\Actions\StoreFile;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
+use App\Domain\Shared\Services\ModuleDocumentBrowser;
 use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Livewire\WithPagination;
 
 class ModuleFolderManager extends Component
 {
     use WithFileUploads;
+    use WithPagination;
 
+    #[Locked]
     public string $moduleKey;
 
+    #[Locked]
     public ?int $currentFolderId = null;
 
     public string $search = '';
+
+    // State facet mode Dokumen-first
+    public ?int $yearFilter = null;
+
+    public ?int $employeeFilter = null;
+
+    public string $typeFilter = '';
+
+    public ?int $uploaderFilter = null;
+
+    public string $sort = 'newest';
+
+    #[Locked]
+    public bool $manageMode = false;
 
     // State modal folder
     public bool $showFolderModal = false;
@@ -56,6 +76,17 @@ class ModuleFolderManager extends Component
     public ?int $documentPeriodYear = null;
 
     public ?int $documentPeriodMonth = null;
+
+    /**
+     * Evaluasi ulang izin lihat pada setiap request Livewire setelah mount.
+     * Pada boot awal properti belum diisi, sehingga pengecekan mount tetap berlaku.
+     */
+    public function boot(): void
+    {
+        if (isset($this->moduleKey)) {
+            abort_unless(ModuleFolder::userCanView(auth()->user(), $this->moduleKey), 403, 'Akses ditolak.');
+        }
+    }
 
     public function mount(string $moduleKey): void
     {
@@ -105,14 +136,10 @@ class ModuleFolderManager extends Component
 
     public function getFoldersProperty(): Collection
     {
+        // Daftar folder anak untuk mode kelola; pencarian dokumen tidak ikut memfilter folder.
         return ModuleFolder::query()
             ->where('module_key', $this->moduleKey)
-            ->when(
-                $this->search !== '' && $this->currentFolderId === null,
-                fn ($q) => $q->where('name', 'like', '%'.$this->search.'%'),
-                fn ($q) => $q->where('parent_id', $this->currentFolderId)
-                    ->when($this->search !== '', fn ($sq) => $sq->where('name', 'like', '%'.$this->search.'%'))
-            )
+            ->where('parent_id', $this->currentFolderId)
             ->withCount(['children', 'documents'])
             ->orderBy('name')
             ->get();
@@ -158,28 +185,6 @@ class ModuleFolderManager extends Component
             ->get(['id', 'name', 'nip']);
     }
 
-    public function getDocumentsProperty(): Collection
-    {
-        if ($this->currentFolderId === null && $this->search === '') {
-            return new Collection;
-        }
-
-        // ponytail: ambil seluruh dokumen dalam 1 folder tanpa pagination (batas aman ~200 berkas/folder); ubah ke paginate(25) jika satu folder menampung ratusan arsip.
-        return ModuleDocument::query()
-            ->with(['file', 'creator', 'folder'])
-            ->whereHas('folder', fn ($q) => $q->where('module_key', $this->moduleKey))
-            ->when($this->currentFolderId !== null, fn ($q) => $q->where('module_folder_id', $this->currentFolderId))
-            ->when($this->search !== '', function ($q) {
-                $term = '%'.$this->search.'%';
-                $q->where(function ($w) use ($term) {
-                    $w->where('title', 'like', $term)
-                        ->orWhere('description', 'like', $term);
-                });
-            })
-            ->orderByDesc('id')
-            ->get();
-    }
-
     public function getAllModuleFoldersProperty(): Collection
     {
         return ModuleFolder::query()
@@ -188,10 +193,35 @@ class ModuleFolderManager extends Component
             ->get();
     }
 
+    /**
+     * Reset halaman saat filter, pencarian, atau urutan berubah.
+     */
+    public function updated($property): void
+    {
+        if (in_array($property, ['search', 'currentFolderId', 'yearFilter', 'employeeFilter', 'typeFilter', 'uploaderFilter', 'sort'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    /**
+     * Hapus seluruh filter dan pencarian dokumen.
+     */
+    public function clearFilters(): void
+    {
+        $this->search = '';
+        $this->currentFolderId = null;
+        $this->yearFilter = null;
+        $this->employeeFilter = null;
+        $this->typeFilter = '';
+        $this->uploaderFilter = null;
+        $this->resetPage();
+    }
+
     public function enterFolder(?int $folderId): void
     {
         if ($folderId === null) {
             $this->currentFolderId = null;
+            $this->resetPage();
 
             return;
         }
@@ -201,6 +231,18 @@ class ModuleFolderManager extends Component
             ->findOrFail($folderId);
 
         $this->currentFolderId = $folder->id;
+        $this->resetPage();
+    }
+
+    public function openManageMode(): void
+    {
+        $this->authorizeManage();
+        $this->manageMode = true;
+    }
+
+    public function closeManageMode(): void
+    {
+        $this->manageMode = false;
     }
 
     public function openCreateFolder(): void
@@ -277,6 +319,7 @@ class ModuleFolderManager extends Component
         }
 
         $folder->deleteWithFiles();
+        $this->resetPage();
         $this->dispatch('toast', message: 'Folder beserta isinya berhasil dihapus.');
     }
 
@@ -285,8 +328,16 @@ class ModuleFolderManager extends Component
         $this->authorizeManage();
         $this->resetDocumentForm();
 
-        $defaultFolderId = $folderId ?? $this->currentFolderId ?? $this->allModuleFolders->first()?->id;
-        $this->targetFolderId = $defaultFolderId;
+        $targetFolderId = $folderId ?? $this->currentFolderId;
+        if ($targetFolderId !== null) {
+            // Folder tujuan wajib milik modul yang sedang dibuka.
+            $targetFolderId = ModuleFolder::query()
+                ->where('module_key', $this->moduleKey)
+                ->findOrFail($targetFolderId)
+                ->id;
+        }
+
+        $this->targetFolderId = $targetFolderId;
         $this->showDocumentModal = true;
     }
 
@@ -428,6 +479,8 @@ class ModuleFolderManager extends Component
             $oldFile->delete();
         }
 
+        // Edit dapat mengeluarkan dokumen dari filter aktif; kembali ke halaman pertama.
+        $this->resetPage();
         $this->closeDocumentModal();
         $this->dispatch('toast', message: 'Dokumen berhasil disimpan.');
     }
@@ -449,12 +502,32 @@ class ModuleFolderManager extends Component
             $file->delete();
         }
 
+        // Setelah data berkurang, kembali ke halaman pertama agar tidak berhenti di halaman kosong.
+        $this->resetPage();
         $this->dispatch('toast', message: 'Dokumen berhasil dihapus.');
     }
 
     public function render(): View
     {
-        return view('livewire.portal.shared.module-folder-manager');
+        // Data facet hanya diperlukan pada mode dokumen; mode kelola memakai grid folder saja.
+        $browser = $this->manageMode
+            ? null
+            : app(ModuleDocumentBrowser::class)->browse(
+                $this->moduleKey,
+                [
+                    'search' => $this->search,
+                    'folder_id' => $this->currentFolderId,
+                    'year' => $this->yearFilter,
+                    'employee_id' => $this->employeeFilter,
+                    'type' => $this->typeFilter !== '' ? $this->typeFilter : null,
+                    'uploader_id' => $this->uploaderFilter,
+                ],
+                $this->sort,
+            );
+
+        return view('livewire.portal.shared.module-folder-manager', [
+            'browser' => $browser,
+        ]);
     }
 
     private function authorizeManage(): void

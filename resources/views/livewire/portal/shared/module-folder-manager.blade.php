@@ -1,50 +1,463 @@
 <div class="space-y-5">
-  {{-- Toolbar Atas: Breadcrumb, Pencarian, Tambah Folder & Tombol Upload --}}
-  <div class="relative overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm">
-    <div class="bps-tricolor-bar absolute inset-x-0 top-0 h-1"></div>
+  @php
+    $activeFilterCount = collect([
+      $search !== '',
+      $currentFolderId !== null,
+      $yearFilter !== null,
+      $employeeFilter !== null,
+      $typeFilter !== '',
+      $uploaderFilter !== null,
+    ])->filter()->count();
+  @endphp
 
-    <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div class="min-w-0">
-        <nav class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink-600" aria-label="Breadcrumb Folder">
-          <button
-            type="button"
-            wire:click="enterFolder(null)"
-            class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors {{ $currentFolderId === null ? 'bg-bps-blue-50 font-bold text-bps-blue-700' : 'hover:bg-surface-100 hover:text-ink-900' }}"
-          >
-            <x-heroicon-o-folder class="h-4 w-4 text-bps-blue-600" />
-            <span>Semua Folder {{ $this->moduleLabel }}</span>
-          </button>
+  @if(! $manageMode)
+    {{-- Mode Dokumen-first: semua dokumen modul dengan panel facet --}}
+    <div class="relative overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm">
+      <div class="bps-tricolor-bar absolute inset-x-0 top-0 h-1"></div>
 
-          @foreach($this->breadcrumbs as $crumb)
-            <span class="text-ink-400">/</span>
-            <button
-              type="button"
-              wire:click="enterFolder({{ $crumb->id }})"
-              class="max-w-[240px] truncate rounded-lg px-2 py-1 transition-colors {{ $currentFolderId === $crumb->id ? 'bg-bps-blue-50 font-bold text-bps-blue-700' : 'hover:bg-surface-100 hover:text-ink-900' }}"
-              title="{{ $crumb->name }}"
-            >
-              {{ $crumb->name }}
-            </button>
-          @endforeach
-        </nav>
-
-        @if($this->currentFolder && $this->currentFolder->description)
-          <p class="mt-1.5 px-2 text-xs text-ink-500">{{ $this->currentFolder->description }}</p>
-        @endif
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="relative w-full sm:w-64">
-          <x-heroicon-o-magnifying-glass class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div class="relative w-full lg:max-w-xl">
+          <label for="cari-dokumen-folder" class="sr-only">Cari dokumen</label>
+          <x-heroicon-o-magnifying-glass class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400" />
           <input
+            id="cari-dokumen-folder"
             type="search"
             wire:model.live.debounce.300ms="search"
-            placeholder="Cari folder atau dokumen..."
-            class="w-full rounded-xl border border-border-200 bg-surface-100/70 py-2 pl-9 pr-3 text-sm text-ink-800 placeholder:text-ink-400 focus:border-bps-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
+            placeholder="Cari dokumen, keterangan, pegawai, atau folder..."
+            class="w-full rounded-xl border border-border-200 bg-surface-100/70 py-2.5 pl-10 pr-3 text-sm text-ink-800 placeholder:text-ink-400 focus:border-bps-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
           />
         </div>
 
         @if($this->canManage)
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              wire:click="openManageMode"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-border-200 bg-white px-3.5 py-2 text-sm font-semibold text-ink-700 transition-colors hover:bg-surface-100 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
+            >
+              <x-heroicon-o-folder class="h-4 w-4 text-bps-orange-600" />
+              <span>Kelola Folder</span>
+            </button>
+            <button
+              type="button"
+              wire:click="openUploadDocument({{ $currentFolderId ?? 'null' }})"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-bps-blue-600 to-bps-green-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-all hover:from-bps-blue-700 hover:to-bps-green-700 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
+            >
+              <x-heroicon-o-arrow-up-tray class="h-4 w-4" />
+              <span>Upload Dokumen</span>
+            </button>
+          </div>
+        @endif
+      </div>
+
+      @if($activeFilterCount > 0)
+        <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-border-200/70 pt-4">
+          <span class="text-xs font-semibold text-ink-500">Filter aktif:</span>
+
+          @if($currentFolderId !== null && isset($browser['folder_paths'][$currentFolderId]))
+            <button type="button" wire:click="enterFolder(null)" class="inline-flex items-center gap-1 rounded-full border border-bps-blue-500/25 bg-bps-blue-50 px-2.5 py-1 text-xs font-semibold text-bps-blue-700 hover:bg-bps-blue-100">
+              Folder: {{ $browser['folder_paths'][$currentFolderId] }}
+              <x-heroicon-o-x-mark class="h-3.5 w-3.5" />
+            </button>
+          @endif
+
+          @if($yearFilter !== null)
+            <button type="button" wire:click="$set('yearFilter', null)" class="inline-flex items-center gap-1 rounded-full border border-bps-blue-500/25 bg-bps-blue-50 px-2.5 py-1 text-xs font-semibold text-bps-blue-700 hover:bg-bps-blue-100">
+              Tahun: {{ $yearFilter }}
+              <x-heroicon-o-x-mark class="h-3.5 w-3.5" />
+            </button>
+          @endif
+
+          @if($employeeFilter !== null)
+            @php
+              $namaPegawaiAktif = collect($browser['employees'])->firstWhere('id', $employeeFilter)['name'] ?? 'Pegawai';
+            @endphp
+            <button type="button" wire:click="$set('employeeFilter', null)" class="inline-flex items-center gap-1 rounded-full border border-bps-blue-500/25 bg-bps-blue-50 px-2.5 py-1 text-xs font-semibold text-bps-blue-700 hover:bg-bps-blue-100">
+              Pegawai: {{ $namaPegawaiAktif }}
+              <x-heroicon-o-x-mark class="h-3.5 w-3.5" />
+            </button>
+          @endif
+
+          @if($typeFilter !== '')
+            <button type="button" wire:click="$set('typeFilter', '')" class="inline-flex items-center gap-1 rounded-full border border-bps-blue-500/25 bg-bps-blue-50 px-2.5 py-1 text-xs font-semibold text-bps-blue-700 hover:bg-bps-blue-100">
+              Tipe: {{ $browser['types'][$typeFilter]['label'] ?? ucfirst($typeFilter) }}
+              <x-heroicon-o-x-mark class="h-3.5 w-3.5" />
+            </button>
+          @endif
+
+          @if($uploaderFilter !== null)
+            @php
+              $namaPengunggahAktif = collect($browser['uploaders'])->firstWhere('id', $uploaderFilter)['name'] ?? 'Pengunggah';
+            @endphp
+            <button type="button" wire:click="$set('uploaderFilter', null)" class="inline-flex items-center gap-1 rounded-full border border-bps-blue-500/25 bg-bps-blue-50 px-2.5 py-1 text-xs font-semibold text-bps-blue-700 hover:bg-bps-blue-100">
+              Pengunggah: {{ $namaPengunggahAktif }}
+              <x-heroicon-o-x-mark class="h-3.5 w-3.5" />
+            </button>
+          @endif
+
+          @if($search !== '')
+            <button type="button" wire:click="$set('search', '')" class="inline-flex items-center gap-1 rounded-full border border-bps-blue-500/25 bg-bps-blue-50 px-2.5 py-1 text-xs font-semibold text-bps-blue-700 hover:bg-bps-blue-100">
+              Pencarian: "{{ $search }}"
+              <x-heroicon-o-x-mark class="h-3.5 w-3.5" />
+            </button>
+          @endif
+
+          <button type="button" wire:click="clearFilters" class="ml-auto text-xs font-semibold text-danger hover:underline focus:outline-none focus:ring-2 focus:ring-danger/30">
+            Hapus semua
+          </button>
+        </div>
+      @endif
+    </div>
+
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-sm font-medium text-ink-600">Menampilkan {{ $browser['total'] }} dari {{ $browser['module_total'] }} dokumen</p>
+      <label class="inline-flex items-center gap-2 text-xs font-medium text-ink-500">
+        Urutkan
+        <select wire:model.live="sort" class="rounded-xl border border-border-200 bg-white px-3 py-1.5 text-xs font-semibold text-ink-800 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20">
+          <option value="newest">Terbaru</option>
+          <option value="oldest">Terlama</option>
+          <option value="title">Judul A–Z</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]" x-data="{ openFilters: false }">
+      <div class="lg:hidden">
+        <button
+          type="button"
+          @click="openFilters = !openFilters"
+          aria-controls="folder-filters"
+          aria-expanded="false"
+          x-bind:aria-expanded="openFilters ? 'true' : 'false'"
+          class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border-200 bg-white px-4 py-2 text-sm font-semibold text-ink-700 shadow-xs hover:bg-surface-100"
+        >
+          <x-heroicon-o-adjustments-horizontal class="h-4 w-4 text-bps-blue-600" />
+          <span>Filter ({{ $activeFilterCount }})</span>
+        </button>
+      </div>
+
+      <aside
+        id="folder-filters"
+        class="hidden space-y-4 rounded-2xl border border-border-200 bg-white p-4 shadow-sm lg:sticky lg:top-24 lg:block lg:self-start"
+        :style="openFilters ? 'display: block' : null"
+      >
+        <div class="flex items-center justify-between border-b border-border-200 pb-3">
+          <h2 class="text-sm font-bold text-ink-900">Filter Dokumen</h2>
+          @if($activeFilterCount > 0)
+            <button type="button" wire:click="clearFilters" class="text-xs font-semibold text-bps-blue-700 hover:underline">Reset</button>
+          @endif
+        </div>
+
+        <section aria-label="Kategori Folder">
+          <h3 class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">Kategori Folder</h3>
+          <div class="space-y-0.5">
+            <button
+              type="button"
+              wire:click="enterFolder(null)"
+              aria-current="{{ $currentFolderId === null ? 'true' : 'false' }}"
+              class="flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $currentFolderId === null ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
+            >
+              <span class="truncate">Semua folder</span>
+              <span class="shrink-0 tabular-nums text-[11px] text-ink-500">{{ $browser['module_total'] }}</span>
+            </button>
+            @foreach($browser['folders'] as $folderItem)
+              <button
+                type="button"
+                wire:click="enterFolder({{ $folderItem['id'] }})"
+                aria-current="{{ $currentFolderId === $folderItem['id'] ? 'true' : 'false' }}"
+                title="{{ $folderItem['path'] }}"
+                style="padding-left: {{ 8 + $folderItem['depth'] * 14 }}px"
+                class="flex w-full items-center justify-between gap-2 rounded-lg py-1.5 pr-2 text-left text-xs focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $currentFolderId === $folderItem['id'] ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
+              >
+                <span class="truncate">{{ $folderItem['name'] }}</span>
+                <span class="shrink-0 tabular-nums text-[11px] text-ink-500">{{ $folderItem['count'] }}</span>
+              </button>
+            @endforeach
+          </div>
+
+          @if(count($browser['empty_folders']) > 0)
+            <details class="mt-2 rounded-lg border border-dashed border-border-200 px-2 py-1.5">
+              <summary class="cursor-pointer text-[11px] font-medium text-ink-500">Folder tanpa dokumen ({{ count($browser['empty_folders']) }})</summary>
+              <div class="mt-1 space-y-0.5">
+                @foreach($browser['empty_folders'] as $folderItem)
+                  <button
+                    type="button"
+                    wire:click="enterFolder({{ $folderItem['id'] }})"
+                    aria-current="{{ $currentFolderId === $folderItem['id'] ? 'true' : 'false' }}"
+                    title="{{ $folderItem['path'] }}"
+                    style="padding-left: {{ 6 + $folderItem['depth'] * 14 }}px"
+                    class="flex w-full items-center justify-between gap-2 rounded-lg py-1 pr-2 text-left text-[11px] focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $currentFolderId === $folderItem['id'] ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
+                  >
+                    <span class="truncate">{{ $folderItem['name'] }}</span>
+                    <span class="shrink-0 tabular-nums text-ink-400">0</span>
+                  </button>
+                @endforeach
+              </div>
+            </details>
+          @endif
+        </section>
+
+        <section aria-label="Tahun Periode">
+          <h3 class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">Tahun Periode</h3>
+          <div class="space-y-0.5">
+            <button
+              type="button"
+              wire:click="$set('yearFilter', null)"
+              aria-pressed="{{ $yearFilter === null ? 'true' : 'false' }}"
+              class="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $yearFilter === null ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
+            >
+              <span>Semua tahun</span>
+            </button>
+            @foreach($browser['years'] as $tahun => $jumlah)
+              <button
+                type="button"
+                wire:click="$set('yearFilter', {{ $tahun }})"
+                aria-pressed="{{ $yearFilter === $tahun ? 'true' : 'false' }}"
+                class="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-xs focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $yearFilter === $tahun ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
+              >
+                <span>{{ $tahun }}</span>
+                <span class="tabular-nums text-[11px] text-ink-500">{{ $jumlah }}</span>
+              </button>
+            @endforeach
+          </div>
+        </section>
+
+        @if($browser['has_tagged_documents'])
+          <section aria-label="Pegawai">
+            <label for="filter-pegawai" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-ink-500">Pegawai</label>
+            <select
+              id="filter-pegawai"
+              wire:model.live="employeeFilter"
+              class="w-full rounded-xl border border-border-200 bg-white px-2.5 py-2 text-xs font-medium text-ink-800 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
+            >
+              <option value="">Semua pegawai</option>
+              @foreach($browser['employees'] as $pegawai)
+                <option value="{{ $pegawai['id'] }}">{{ $pegawai['name'] }} ({{ $pegawai['count'] }})</option>
+              @endforeach
+            </select>
+          </section>
+        @endif
+
+        <section aria-label="Tipe Berkas">
+          <h3 class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">Tipe Berkas</h3>
+          <div class="flex flex-wrap gap-1.5">
+            @foreach($browser['types'] as $key => $tipe)
+              <button
+                type="button"
+                wire:click="$set('typeFilter', '{{ $key }}')"
+                aria-pressed="{{ $typeFilter === $key ? 'true' : 'false' }}"
+                class="inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $typeFilter === $key ? 'border-bps-blue-500/40 bg-bps-blue-50 text-bps-blue-700' : 'border-border-200 bg-white text-ink-600 hover:bg-surface-100' }}"
+              >
+                <span>{{ $tipe['label'] }}</span>
+                <span class="tabular-nums text-ink-400">{{ $tipe['count'] }}</span>
+              </button>
+            @endforeach
+          </div>
+          @if(count($browser['types']) === 0)
+            <p class="text-[11px] text-ink-400">Belum ada berkas.</p>
+          @endif
+        </section>
+
+        <section aria-label="Pengunggah">
+          <label for="filter-pengunggah" class="mb-1.5 block text-[11px] font-bold uppercase tracking-wide text-ink-500">Pengunggah</label>
+          <select
+            id="filter-pengunggah"
+            wire:model.live="uploaderFilter"
+            class="w-full rounded-xl border border-border-200 bg-white px-2.5 py-2 text-xs font-medium text-ink-800 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
+          >
+            <option value="">Semua pengunggah</option>
+            @foreach($browser['uploaders'] as $pengunggah)
+              <option value="{{ $pengunggah['id'] }}">{{ $pengunggah['name'] }} ({{ $pengunggah['count'] }})</option>
+            @endforeach
+          </select>
+        </section>
+      </aside>
+
+      <div class="min-w-0 space-y-4">
+        @if($browser['module_total'] === 0)
+          <div class="rounded-2xl border border-dashed border-border-300 bg-white p-8 text-center shadow-xs">
+            <x-heroicon-o-folder-open class="mx-auto h-10 w-10 text-ink-400" />
+            <p class="mt-2 text-sm font-semibold text-ink-700">Belum ada dokumen di modul ini.</p>
+            @if($this->canManage)
+              <p class="mt-1 text-xs text-ink-500">Klik <strong>Upload Dokumen</strong> untuk menambahkan berkas atau tautan pertama.</p>
+            @endif
+          </div>
+        @elseif($browser['total'] === 0)
+          <div class="rounded-2xl border border-dashed border-border-300 bg-white p-8 text-center shadow-xs">
+            <x-heroicon-o-magnifying-glass class="mx-auto h-10 w-10 text-ink-300" />
+            <p class="mt-2 text-sm font-semibold text-ink-700">Tidak ada dokumen yang cocok dengan filter.</p>
+            <button type="button" wire:click="clearFilters" class="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-bps-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-bps-blue-700">
+              Hapus semua filter
+            </button>
+          </div>
+        @else
+          <div class="overflow-x-auto rounded-2xl border border-border-200 bg-white shadow-sm">
+            <table class="min-w-full divide-y divide-border-200 text-left text-sm">
+              <thead class="bg-surface-50 text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+                <tr>
+                  <th class="px-4 py-3">Dokumen</th>
+                  <th class="px-4 py-3">Lokasi Folder</th>
+                  <th class="px-4 py-3">Tag</th>
+                  <th class="px-4 py-3">Diunggah</th>
+                  <th class="px-4 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border-200 bg-white">
+                @foreach($browser['documents'] as $doc)
+                  @php
+                    $pathFolder = $browser['folder_paths'][$doc->module_folder_id] ?? '-';
+                    $labelPeriode = $doc->period_year
+                        ? ($doc->period_month
+                            ? \Carbon\Carbon::create((int) $doc->period_year, (int) $doc->period_month, 1)->locale('id')->translatedFormat('M Y')
+                            : (string) $doc->period_year)
+                        : null;
+                  @endphp
+                  <tr wire:key="doc-{{ $doc->id }}" class="align-top transition-colors hover:bg-bps-blue-50/30">
+                    <td class="px-4 py-3.5">
+                      <div class="flex items-start gap-3">
+                        <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold uppercase text-white {{ $doc->file ? 'bg-bps-blue-600' : 'bg-bps-orange-500' }}">
+                          {{ $doc->file?->extension ?: 'LINK' }}
+                        </span>
+                        <div class="min-w-0">
+                          <div class="font-semibold text-ink-900">{{ $doc->title }}</div>
+                          @if($doc->description)
+                            <div class="mt-0.5 line-clamp-2 text-xs text-ink-500">{{ $doc->description }}</div>
+                          @endif
+                          @if($doc->file)
+                            <div class="mt-0.5 font-mono text-[11px] text-ink-400">{{ $doc->file->original_name }}</div>
+                          @endif
+                        </div>
+                      </div>
+                    </td>
+                    <td class="px-4 py-3.5">
+                      <button
+                        type="button"
+                        wire:click="enterFolder({{ $doc->module_folder_id }})"
+                        class="max-w-[240px] text-left text-xs font-medium text-bps-blue-700 hover:underline focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
+                        title="Filter folder ini"
+                      >
+                        {{ $pathFolder }}
+                      </button>
+                    </td>
+                    <td class="px-4 py-3.5">
+                      @if($doc->employee || $labelPeriode)
+                        <div class="flex flex-col gap-1">
+                          @if($doc->employee)
+                            <span class="inline-flex w-fit max-w-[180px] items-center gap-1 truncate rounded-full bg-bps-green-50 px-2 py-0.5 text-[11px] font-semibold text-bps-green-700" title="{{ $doc->employee->name }}">
+                              {{ $doc->employee->name }}
+                            </span>
+                          @endif
+                          @if($labelPeriode)
+                            <span class="text-[11px] font-medium text-ink-500">Periode {{ $labelPeriode }}</span>
+                          @endif
+                        </div>
+                      @else
+                        <span class="text-xs text-ink-400">—</span>
+                      @endif
+                    </td>
+                    <td class="px-4 py-3.5">
+                      <div class="text-xs text-ink-600">{{ $doc->created_at?->format('d/m/Y H:i') }}</div>
+                      <div class="text-[11px] text-ink-400">{{ $doc->creator?->name ?? $doc->creator?->username ?? '-' }}</div>
+                    </td>
+                    <td class="px-4 py-3.5">
+                      <div class="flex flex-wrap items-center justify-end gap-1.5">
+                        @if($doc->file_id && $doc->file)
+                          <x-portal.file-actions :file="$doc->file" :download-url="route('module-documents.download', $doc)" ukuran="xs" />
+                        @endif
+                        @if(! $doc->file_id && $doc->external_url)
+                          <a
+                            href="{{ route('module-documents.download', $doc) }}"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex items-center gap-1 rounded-lg bg-bps-orange-50 px-2.5 py-1.5 text-xs font-semibold text-bps-orange-700 transition-colors hover:bg-bps-orange-100"
+                          >
+                            <x-heroicon-o-arrow-top-right-on-square class="h-3.5 w-3.5" />
+                            <span>Buka Tautan</span>
+                          </a>
+                        @endif
+                        @if($this->canManage)
+                          <button
+                            type="button"
+                            wire:click="openEditDocument({{ $doc->id }})"
+                            class="rounded-lg border border-border-200 p-1.5 text-ink-600 transition-colors hover:bg-surface-100 hover:text-ink-900 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
+                            title="Edit dokumen"
+                          >
+                            <x-heroicon-o-pencil-square class="h-3.5 w-3.5" />
+                            <span class="sr-only">Edit dokumen</span>
+                          </button>
+                          <button
+                            type="button"
+                            wire:click="deleteDocument({{ $doc->id }})"
+                            wire:confirm="Hapus dokumen '{{ $doc->title }}'?"
+                            class="rounded-lg border border-red-200 p-1.5 text-danger transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-danger/30"
+                            title="Hapus dokumen"
+                          >
+                            <x-heroicon-o-trash class="h-3.5 w-3.5" />
+                            <span class="sr-only">Hapus dokumen</span>
+                          </button>
+                        @endif
+                      </div>
+                    </td>
+                  </tr>
+                @endforeach
+              </tbody>
+            </table>
+          </div>
+
+          @if($browser['documents']->hasPages())
+            <div>{{ $browser['documents']->links() }}</div>
+          @endif
+        @endif
+      </div>
+    </div>
+  @else
+    {{-- Mode Kelola Folder: breadcrumb, tombol buat folder, kartu folder --}}
+    <div class="relative overflow-hidden rounded-2xl border border-bps-blue-500/20 bg-white p-5 shadow-sm">
+      <div class="bps-tricolor-bar absolute inset-x-0 top-0 h-1"></div>
+
+      <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div class="min-w-0">
+          <div class="mb-2 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              wire:click="closeManageMode"
+              class="inline-flex items-center gap-1.5 rounded-lg border border-border-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-ink-700 hover:bg-surface-100 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
+            >
+              <x-heroicon-o-arrow-left class="h-3.5 w-3.5" />
+              <span>Kembali ke Daftar Dokumen</span>
+            </button>
+            <span class="rounded-full bg-bps-orange-50 px-2.5 py-0.5 text-[11px] font-semibold text-bps-orange-700">Mode Kelola Folder</span>
+          </div>
+
+          <nav class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-ink-600" aria-label="Breadcrumb Folder">
+            <button
+              type="button"
+              wire:click="enterFolder(null)"
+              class="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 transition-colors {{ $currentFolderId === null ? 'bg-bps-blue-50 font-bold text-bps-blue-700' : 'hover:bg-surface-100 hover:text-ink-900' }}"
+            >
+              <x-heroicon-o-folder class="h-4 w-4 text-bps-blue-600" />
+              <span>Semua Folder {{ $this->moduleLabel }}</span>
+            </button>
+
+            @foreach($this->breadcrumbs as $crumb)
+              <span class="text-ink-400">/</span>
+              <button
+                type="button"
+                wire:click="enterFolder({{ $crumb->id }})"
+                class="max-w-[240px] truncate rounded-lg px-2 py-1 transition-colors {{ $currentFolderId === $crumb->id ? 'bg-bps-blue-50 font-bold text-bps-blue-700' : 'hover:bg-surface-100 hover:text-ink-900' }}"
+                title="{{ $crumb->name }}"
+              >
+                {{ $crumb->name }}
+              </button>
+            @endforeach
+          </nav>
+
+          @if($this->currentFolder && $this->currentFolder->description)
+            <p class="mt-1.5 px-2 text-xs text-ink-500">{{ $this->currentFolder->description }}</p>
+          @endif
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             wire:click="openCreateFolder"
@@ -62,45 +475,42 @@
             <x-heroicon-o-arrow-up-tray class="h-4 w-4" />
             <span>Upload Dokumen</span>
           </button>
-        @endif
+        </div>
       </div>
     </div>
-  </div>
 
-  {{-- Grid Folder / Subfolder --}}
-  @if($this->folders->isNotEmpty())
-    <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      @foreach($this->folders as $folder)
-        <div class="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border-200 bg-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-bps-blue-500/40 hover:shadow-md">
-          <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-bps-blue-500 via-bps-green-500 to-bps-orange-500 opacity-80"></div>
+    @if($this->folders->isNotEmpty())
+      <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        @foreach($this->folders as $folder)
+          <div class="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-border-200 bg-white p-4 shadow-xs transition-all hover:-translate-y-0.5 hover:border-bps-blue-500/40 hover:shadow-md">
+            <div class="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-bps-blue-500 via-bps-green-500 to-bps-orange-500 opacity-80"></div>
 
-          <button
-            type="button"
-            wire:click="enterFolder({{ $folder->id }})"
-            class="flex flex-1 items-start gap-3.5 pt-1 text-left focus:outline-none"
-          >
-            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bps-orange-50 text-bps-orange-600 ring-1 ring-bps-orange-500/20 transition-colors group-hover:bg-bps-orange-500 group-hover:text-white">
-              <x-heroicon-o-folder class="h-6 w-6" />
-            </span>
-            <div class="min-w-0 flex-1">
-              <h4 class="line-clamp-2 text-sm font-bold text-ink-900 group-hover:text-bps-blue-700">{{ $folder->name }}</h4>
-              @if($folder->description)
-                <p class="mt-0.5 line-clamp-1 text-xs text-ink-500">{{ $folder->description }}</p>
-              @endif
-              <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-medium text-ink-500">
-                <span class="inline-flex items-center gap-1 rounded-full bg-bps-blue-50 px-2 py-0.5 text-bps-blue-700">
-                  {{ $folder->documents_count }} dokumen
-                </span>
-                @if($folder->children_count > 0)
-                  <span class="inline-flex items-center gap-1 rounded-full bg-bps-green-50 px-2 py-0.5 text-bps-green-700">
-                    {{ $folder->children_count }} subfolder
-                  </span>
+            <button
+              type="button"
+              wire:click="enterFolder({{ $folder->id }})"
+              class="flex flex-1 items-start gap-3.5 pt-1 text-left focus:outline-none"
+            >
+              <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-bps-orange-50 text-bps-orange-600 ring-1 ring-bps-orange-500/20 transition-colors group-hover:bg-bps-orange-500 group-hover:text-white">
+                <x-heroicon-o-folder class="h-6 w-6" />
+              </span>
+              <div class="min-w-0 flex-1">
+                <h4 class="line-clamp-2 text-sm font-bold text-ink-900 group-hover:text-bps-blue-700">{{ $folder->name }}</h4>
+                @if($folder->description)
+                  <p class="mt-0.5 line-clamp-1 text-xs text-ink-500">{{ $folder->description }}</p>
                 @endif
+                <div class="mt-2 flex flex-wrap items-center gap-2 text-[11px] font-medium text-ink-500">
+                  <span class="inline-flex items-center gap-1 rounded-full bg-bps-blue-50 px-2 py-0.5 text-bps-blue-700">
+                    {{ $folder->documents_count }} dokumen
+                  </span>
+                  @if($folder->children_count > 0)
+                    <span class="inline-flex items-center gap-1 rounded-full bg-bps-green-50 px-2 py-0.5 text-bps-green-700">
+                      {{ $folder->children_count }} subfolder
+                    </span>
+                  @endif
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
 
-          @if($this->canManage)
             <div class="mt-3 flex items-center justify-end gap-1 border-t border-border-200/70 pt-2.5">
               <button
                 type="button"
@@ -118,6 +528,7 @@
                 title="Edit folder"
               >
                 <x-heroicon-o-pencil-square class="h-4 w-4" />
+                <span class="sr-only">Edit folder</span>
               </button>
               <button
                 type="button"
@@ -127,164 +538,25 @@
                 title="Hapus folder"
               >
                 <x-heroicon-o-trash class="h-4 w-4" />
+                <span class="sr-only">Hapus folder</span>
               </button>
             </div>
-          @endif
-        </div>
-      @endforeach
-    </div>
-  @elseif($currentFolderId === null)
-    <div class="rounded-2xl border border-dashed border-border-300 bg-white p-8 text-center">
-      <x-heroicon-o-folder-open class="mx-auto h-10 w-10 text-ink-400" />
-      <p class="mt-2 text-sm font-semibold text-ink-700">Belum ada folder dokumen pada menu ini.</p>
-      @if($this->canManage)
+          </div>
+        @endforeach
+      </div>
+    @elseif($currentFolderId === null)
+      <div class="rounded-2xl border border-dashed border-border-300 bg-white p-8 text-center">
+        <x-heroicon-o-folder-open class="mx-auto h-10 w-10 text-ink-400" />
+        <p class="mt-2 text-sm font-semibold text-ink-700">Belum ada folder dokumen pada menu ini.</p>
         <p class="mt-1 text-xs text-ink-500">Klik tombol <strong>Folder Baru</strong> untuk mulai mengelompokkan dokumen.</p>
-      @endif
-    </div>
-  @endif
-
-  {{-- Daftar Dokumen di Dalam Folder Aktif atau Hasil Pencarian --}}
-  @if($currentFolderId !== null || $search !== '')
-    <div class="relative overflow-hidden rounded-2xl border border-border-200 bg-white shadow-sm">
-      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border-200 bg-surface-100/60 px-5 py-3.5">
-        <div class="flex items-center gap-2">
-          @if($currentFolderId !== null)
-            <button
-              type="button"
-              wire:click="enterFolder({{ $this->currentFolder?->parent_id ?? 'null' }})"
-              class="inline-flex items-center gap-1 rounded-lg border border-border-200 bg-white px-2.5 py-1 text-xs font-semibold text-ink-700 hover:bg-surface-100"
-            >
-              <x-heroicon-o-arrow-left class="h-3.5 w-3.5" />
-              <span>Kembali</span>
-            </button>
-          @endif
-          <h4 class="text-sm font-bold text-ink-900">
-            {{ $this->currentFolder ? 'Isi Folder: '.$this->currentFolder->name : 'Hasil Pencarian Dokumen' }}
-          </h4>
-        </div>
-
-        @if($this->canManage && $currentFolderId !== null)
-          <button
-            type="button"
-            wire:click="openUploadDocument({{ $currentFolderId }})"
-            class="inline-flex items-center gap-1.5 rounded-xl bg-bps-green-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-bps-green-700"
-          >
-            <x-heroicon-o-arrow-up-tray class="h-3.5 w-3.5" />
-            <span>Tambah / Upload Dokumen ke Folder Ini</span>
-          </button>
-        @endif
       </div>
-
-      <div class="overflow-x-auto">
-        <table class="min-w-full divide-y divide-border-200 text-left text-sm">
-          <thead class="bg-surface-100/50 text-xs font-semibold uppercase tracking-wider text-ink-500">
-            <tr>
-              <th class="px-5 py-3">Nama Dokumen</th>
-              @if($currentFolderId === null)
-                <th class="px-5 py-3">Folder</th>
-              @endif
-              <th class="px-5 py-3">Tipe / Ukuran</th>
-              <th class="px-5 py-3">Diunggah</th>
-              <th class="px-5 py-3 text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border-200 bg-white">
-            @forelse($this->documents as $doc)
-              <tr class="transition-colors hover:bg-bps-blue-50/30">
-                <td class="px-5 py-3.5">
-                  <div class="flex items-start gap-3">
-                    <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold uppercase text-white {{ $doc->file ? 'bg-bps-blue-600' : 'bg-bps-orange-500' }}">
-                      {{ $doc->file?->extension ?: 'LINK' }}
-                    </span>
-                    <div>
-                      <div class="font-semibold text-ink-900">{{ $doc->title }}</div>
-                      @if($doc->description)
-                        <div class="mt-0.5 text-xs text-ink-500">{{ $doc->description }}</div>
-                      @endif
-                      @if($doc->file)
-                        <div class="mt-0.5 font-mono text-[11px] text-ink-400">{{ $doc->file->original_name }}</div>
-                      @endif
-                    </div>
-                  </div>
-                </td>
-                @if($currentFolderId === null)
-                  <td class="px-5 py-3.5">
-                    <button
-                      type="button"
-                      wire:click="enterFolder({{ $doc->module_folder_id }})"
-                      class="inline-flex items-center gap-1 rounded-full bg-bps-blue-50 px-2.5 py-0.5 text-xs font-semibold text-bps-blue-700 hover:bg-bps-blue-100"
-                    >
-                      <x-heroicon-o-folder class="h-3.5 w-3.5" />
-                      {{ $doc->folder?->name }}
-                    </button>
-                  </td>
-                @endif
-                <td class="px-5 py-3.5 text-xs text-ink-600">
-                  @if($doc->file)
-                    <span class="font-semibold uppercase">{{ $doc->file->extension }}</span>
-                    <span class="text-ink-400">&middot; {{ number_format(max(1, $doc->file->size_bytes / 1024), 0, ',', '.') }} KB</span>
-                  @else
-                    <span class="rounded-full bg-bps-orange-50 px-2.5 py-0.5 font-semibold text-bps-orange-700">Tautan Eksternal</span>
-                  @endif
-                </td>
-                <td class="px-5 py-3.5 text-xs text-ink-500">
-                  <div>{{ $doc->created_at?->format('d/m/Y H:i') }}</div>
-                  <div class="text-ink-400">{{ $doc->creator?->name ?? $doc->creator?->username ?? '-' }}</div>
-                </td>
-                <td class="px-5 py-3.5 text-right">
-                  <div class="flex items-center justify-end gap-1.5">
-                    @if($doc->file_id)
-                      <x-portal.file-actions :file="$doc->file" :download-url="route('module-documents.download', $doc)" ukuran="xs" />
-                    @endif
-
-                    @if($doc->external_url)
-                      <a
-                        href="{{ route('module-documents.download', $doc) }}"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex items-center gap-1 rounded-lg bg-bps-orange-50 px-2.5 py-1.5 text-xs font-semibold text-bps-orange-700 transition-colors hover:bg-bps-orange-100"
-                      >
-                        <x-heroicon-o-arrow-top-right-on-square class="h-3.5 w-3.5" />
-                        <span>Buka Tautan</span>
-                      </a>
-                    @endif
-
-                    @if($this->canManage)
-                      <button
-                        type="button"
-                        wire:click="openEditDocument({{ $doc->id }})"
-                        class="rounded-lg border border-border-200 p-1.5 text-ink-600 transition-colors hover:bg-surface-100 hover:text-ink-900"
-                        title="Edit dokumen"
-                      >
-                        <x-heroicon-o-pencil-square class="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        wire:click="deleteDocument({{ $doc->id }})"
-                        wire:confirm="Hapus dokumen '{{ $doc->title }}'?"
-                        class="rounded-lg border border-red-200 p-1.5 text-danger transition-colors hover:bg-red-50"
-                        title="Hapus dokumen"
-                      >
-                        <x-heroicon-o-trash class="h-3.5 w-3.5" />
-                      </button>
-                    @endif
-                  </div>
-                </td>
-              </tr>
-            @empty
-              <tr>
-                <td colspan="{{ $currentFolderId === null ? 5 : 4 }}" class="px-5 py-10 text-center text-sm text-ink-400">
-                  Belum ada dokumen di folder ini.
-                  @if($this->canManage)
-                    Klik tombol <strong>Upload Dokumen</strong> untuk menambahkan berkas atau tautan.
-                  @endif
-                </td>
-              </tr>
-            @endforelse
-          </tbody>
-        </table>
+    @else
+      <div class="rounded-2xl border border-dashed border-border-300 bg-white p-8 text-center">
+        <x-heroicon-o-folder-open class="mx-auto h-10 w-10 text-ink-400" />
+        <p class="mt-2 text-sm font-semibold text-ink-700">Belum ada subfolder di folder ini.</p>
+        <p class="mt-1 text-xs text-ink-500">Klik <strong>Subfolder Baru</strong> atau <strong>Upload Dokumen</strong>.</p>
       </div>
-    </div>
+    @endif
   @endif
 
   {{-- Modal Buat / Edit Folder --}}
