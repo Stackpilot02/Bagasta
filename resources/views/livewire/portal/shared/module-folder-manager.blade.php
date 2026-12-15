@@ -388,14 +388,28 @@
                       </div>
                     </td>
                     <td class="px-4 py-3.5">
-                      <button
-                        type="button"
-                        wire:click="enterFolder({{ $doc->module_folder_id }})"
-                        class="max-w-[240px] text-left text-xs font-medium text-bps-blue-700 hover:underline focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
-                        title="Filter folder ini"
-                      >
-                        {{ $pathFolder }}
-                      </button>
+                      @php($segments = $browser['folder_path_segments'][$doc->module_folder_id] ?? [])
+                      <nav class="folder-location-breadcrumb flex max-w-[220px] items-center gap-1 overflow-hidden whitespace-nowrap text-xs sm:max-w-[150px]" title="{{ $pathFolder }}" aria-label="Lokasi folder dokumen">
+                        @if($segments === [])
+                          <span class="truncate text-ink-400">{{ $pathFolder }}</span>
+                        @else
+                          <x-heroicon-o-folder class="h-3.5 w-3.5 shrink-0 text-bps-blue-600" />
+                          @foreach($segments as $segment)
+                            <button
+                              type="button"
+                              wire:click="enterFolder({{ $segment['id'] }})"
+                              data-folder-crumb="{{ $segment['id'] }}"
+                              title="{{ $segment['name'] }}"
+                              class="shrink-0 max-w-[84px] truncate text-left font-medium text-bps-blue-700 hover:underline focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
+                            >
+                              {{ $segment['name'] }}
+                            </button>
+                            @if(! $loop->last)
+                              <span class="shrink-0 text-ink-400" aria-hidden="true">›</span>
+                            @endif
+                          @endforeach
+                        @endif
+                      </nav>
                     </td>
                     <td class="px-4 py-3.5">
                       @if($doc->employee || $labelPeriode)

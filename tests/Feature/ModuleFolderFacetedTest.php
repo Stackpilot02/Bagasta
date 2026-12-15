@@ -315,6 +315,23 @@ class ModuleFolderFacetedTest extends TestCase
             ->assertSet('targetFolderId', $folder->id);
     }
 
+    public function test_lokasi_folder_menampilkan_breadcrumb_dapat_diklik(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Induk');
+        $anak = $this->folder('bmn', 'Anak', $induk->id);
+        $this->document($anak, 'Dokumen Breadcrumb', ['created_by' => $admin->id]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee('Dokumen Breadcrumb')
+            ->assertSeeHtml('folder-location-breadcrumb', false)
+            ->assertSeeHtml('data-folder-crumb="'.$induk->id.'"', false)
+            ->assertSeeHtml('data-folder-crumb="'.$anak->id.'"', false)
+            ->assertSeeHtml('title="Induk › Anak"', false)
+            ->assertDontSeeHtml('class="max-w-[240px] text-left text-xs font-medium text-bps-blue-700 hover:underline focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"');
+    }
+
     public function test_upload_dari_filter_folder_termonitor_menampilkan_field_tag(): void
     {
         $admin = $this->admin();
