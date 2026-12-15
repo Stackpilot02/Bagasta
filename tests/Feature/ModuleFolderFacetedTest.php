@@ -193,18 +193,73 @@ class ModuleFolderFacetedTest extends TestCase
             ->assertDontSee('Dokumen 05');
     }
 
-    public function test_folder_kosong_tetap_dirender_dalam_grup_terlipat(): void
+    public function test_folder_kosong_tetap_dirender_di_pohon_sidebar(): void
     {
         $admin = $this->admin();
         $kosong = $this->folder('bmn', 'Folder Masih Kosong');
+        $anakKosong = $this->folder('bmn', 'Anak Masih Kosong', $kosong->id);
         $isi = $this->folder('bmn', 'Folder Berisi');
         $this->document($isi, 'Dokumen Isi', ['created_by' => $admin->id]);
 
         Livewire::actingAs($admin)
             ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
-            ->assertSee('Folder tanpa dokumen')
             ->assertSee($kosong->name)
-            ->assertSee('Dokumen Isi');
+            ->assertDontSee($anakKosong->name)
+            ->assertDontSee('Folder tanpa dokumen')
+            ->call('toggleFolder', $kosong->id)
+            ->assertSee($anakKosong->name);
+    }
+
+    public function test_sidebar_default_hanya_folder_level_pertama(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Induk');
+        $this->folder('bmn', 'Anak', $induk->id);
+        $this->folder('bmn', 'Lainnya');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSee($induk->name)
+            ->assertSee('Lainnya')
+            ->assertDontSee('Anak');
+    }
+
+    public function test_toggle_folder_menampilkan_anak(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Induk');
+        $this->folder('bmn', 'Anak', $induk->id);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertDontSee('Anak')
+            ->call('toggleFolder', $induk->id)
+            ->assertSee('Anak');
+    }
+
+    public function test_sync_expanded_folder_membersihkan_id_invalid(): void
+    {
+        $admin = $this->admin();
+        $rootSatu = $this->folder('bmn', 'Root Satu');
+        $this->folder('bmn', 'Root Dua');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('syncExpandedFolders', ['1234', 'x', (string) $rootSatu->id, $rootSatu->id])
+            ->assertSet('expandedFolderIds', [$rootSatu->id]);
+    }
+
+    public function test_chevron_mempunyai_state_aria(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Induk');
+        $this->folder('bmn', 'Anak', $induk->id);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSeeHtml('@click="toggle('.$induk->id.')"')
+            ->assertSeeHtml('data-testid="folder-toggle-'.$induk->id.'"', false)
+            ->assertSeeHtml('aria-expanded="false"', false);
     }
 
     public function test_mode_kelola_hanya_untuk_pengelola_dan_berbagi_folder_aktif(): void

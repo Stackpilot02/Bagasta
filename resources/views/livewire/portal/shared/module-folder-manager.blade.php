@@ -148,7 +148,10 @@
           @endif
         </div>
 
-        <section aria-label="Kategori Folder">
+        <section aria-label="Kategori Folder"
+                 x-data="bagastaFolderTree('{{ $moduleKey }}', @js($browser['expanded_folder_ids'] ?? []))"
+                 x-init="init()"
+                 wire:key="folder-tree-{{ $currentFolderId ?? 'all' }}">
           <h3 class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">Kategori Folder</h3>
           <div class="space-y-0.5">
             <button
@@ -160,42 +163,97 @@
               <span class="truncate">Semua folder</span>
               <span class="shrink-0 tabular-nums text-[11px] text-ink-500">{{ $browser['module_total'] }}</span>
             </button>
-            @foreach($browser['folders'] as $folderItem)
-              <button
-                type="button"
-                wire:click="enterFolder({{ $folderItem['id'] }})"
-                aria-current="{{ $currentFolderId === $folderItem['id'] ? 'true' : 'false' }}"
-                title="{{ $folderItem['path'] }}"
-                style="padding-left: {{ 8 + $folderItem['depth'] * 14 }}px"
-                class="flex w-full items-center justify-between gap-2 rounded-lg py-1.5 pr-2 text-left text-xs focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $currentFolderId === $folderItem['id'] ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
-              >
-                <span class="truncate">{{ $folderItem['name'] }}</span>
-                <span class="shrink-0 tabular-nums text-[11px] text-ink-500">{{ $folderItem['count'] }}</span>
-              </button>
-            @endforeach
-          </div>
-
-          @if(count($browser['empty_folders']) > 0)
-            <details class="mt-2 rounded-lg border border-dashed border-border-200 px-2 py-1.5">
-              <summary class="cursor-pointer text-[11px] font-medium text-ink-500">Folder tanpa dokumen ({{ count($browser['empty_folders']) }})</summary>
-              <div class="mt-1 space-y-0.5">
-                @foreach($browser['empty_folders'] as $folderItem)
+            @foreach($browser['folder_tree'] ?? [] as $folderItem)
+              <div class="folder-tree-row flex items-center gap-1" style="padding-left: {{ 8 + $folderItem['depth'] * 14 }}px">
+                @if($folderItem['has_children'])
                   <button
                     type="button"
-                    wire:click="enterFolder({{ $folderItem['id'] }})"
-                    aria-current="{{ $currentFolderId === $folderItem['id'] ? 'true' : 'false' }}"
-                    title="{{ $folderItem['path'] }}"
-                    style="padding-left: {{ 6 + $folderItem['depth'] * 14 }}px"
-                    class="flex w-full items-center justify-between gap-2 rounded-lg py-1 pr-2 text-left text-[11px] focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $currentFolderId === $folderItem['id'] ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
+                    @click="toggle({{ $folderItem['id'] }})"
+                    data-testid="folder-toggle-{{ $folderItem['id'] }}"
+                    aria-expanded="{{ $folderItem['expanded'] ? 'true' : 'false' }}"
+                    aria-label="{{ $folderItem['expanded'] ? 'Tutup folder '.$folderItem['name'] : 'Buka folder '.$folderItem['name'] }}"
+                    class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-500 hover:bg-surface-100 hover:text-ink-800 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
                   >
-                    <span class="truncate">{{ $folderItem['name'] }}</span>
-                    <span class="shrink-0 tabular-nums text-ink-400">0</span>
+                    <x-heroicon-o-chevron-right class="folder-tree-chevron h-3.5 w-3.5" x-bind:class="isOpen({{ $folderItem['id'] }}) ? 'rotate-90' : ''" />
                   </button>
-                @endforeach
+                @else
+                  <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center text-ink-300" aria-hidden="true">
+                    <x-heroicon-o-document-text class="h-3 w-3" />
+                  </span>
+                @endif
+                <button
+                  type="button"
+                  wire:click="enterFolder({{ $folderItem['id'] }})"
+                  aria-current="{{ $currentFolderId === $folderItem['id'] ? 'true' : 'false' }}"
+                  title="{{ $folderItem['path'] }}"
+                  class="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg py-1.5 pr-2 text-left text-xs focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40 {{ $currentFolderId === $folderItem['id'] ? 'bg-bps-blue-50 font-semibold text-bps-blue-700' : 'font-medium text-ink-600 hover:bg-surface-100' }}"
+                >
+                  <span class="truncate">{{ $folderItem['name'] }}</span>
+                  <span class="shrink-0 tabular-nums text-[11px] {{ $folderItem['count'] > 0 ? 'text-ink-500' : 'text-ink-400' }}">{{ $folderItem['count'] }}</span>
+                </button>
               </div>
-            </details>
-          @endif
+            @endforeach
+          </div>
         </section>
+
+        @once
+          <style>
+            .folder-tree-row { animation: folderTreeReveal .18s ease-out; }
+            .folder-tree-chevron { transition: transform .18s ease-out; }
+            @keyframes folderTreeReveal {
+              from { opacity: 0; transform: translateY(-2px); }
+              to { opacity: 1; transform: translateY(0); }
+            }
+          </style>
+          <script>
+            if (typeof window.bagastaFolderTree === 'undefined') {
+              window.bagastaFolderTree = function (moduleKey, initialIds) {
+                const storageKey = 'bagasta:folder-tree:' + moduleKey + ':expanded';
+                const sanitize = function (values) {
+                  return [...new Set((Array.isArray(values) ? values : [])
+                    .map(Number)
+                    .filter((value) => Number.isInteger(value) && value > 0))];
+                };
+                const readStored = function () {
+                  try {
+                    return sanitize(JSON.parse(localStorage.getItem(storageKey) || '[]'));
+                  } catch (error) {
+                    return [];
+                  }
+                };
+                return {
+                  expanded: sanitize(initialIds),
+                  init() {
+                    const stored = readStored();
+                    const merged = sanitize([...this.expanded, ...stored]);
+                    if (merged.join(',') !== this.expanded.join(',')) {
+                      this.expanded = merged;
+                      $wire.call('syncExpandedFolders', this.expanded);
+                    }
+                  },
+                  persist() {
+                    try {
+                      localStorage.setItem(storageKey, JSON.stringify(this.expanded));
+                    } catch (error) {
+                      // localStorage dapat diblokir browser; state server tetap berfungsi.
+                    }
+                  },
+                  isOpen(id) {
+                    return this.expanded.includes(Number(id));
+                  },
+                  toggle(id) {
+                    const folderId = Number(id);
+                    this.expanded = this.expanded.includes(folderId)
+                      ? this.expanded.filter((value) => value !== folderId)
+                      : [...this.expanded, folderId];
+                    this.persist();
+                    $wire.call('toggleFolder', folderId);
+                  },
+                };
+              };
+            }
+          </script>
+        @endonce
 
         <section aria-label="Tahun Periode">
           <h3 class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">Tahun Periode</h3>
