@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Domain\Employee\Models\Employee;
+use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Domain\Shared\Models\File;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
@@ -201,5 +202,85 @@ class ModuleFolderFacetedTest extends TestCase
             ->assertSee('Folder tanpa dokumen')
             ->assertSee($kosong->name)
             ->assertSee('Dokumen Isi');
+    }
+
+    public function test_mode_kelola_hanya_untuk_pengelola_dan_berbagi_folder_aktif(): void
+    {
+        $admin = $this->admin();
+        $pimpinan = User::factory()->create(['username' => 'pimpinan_faceted']);
+        $pimpinan->assignRole('Pimpinan');
+
+        $induk = $this->folder('bmn', 'Dokumen Lelang');
+        $anak = $this->folder('bmn', '2026', $induk->id);
+        $lain = $this->folder('bmn', 'Sertifikat');
+        $this->document($anak, 'Dokumen Anak', ['created_by' => $admin->id]);
+        $this->document($lain, 'Dokumen Lain', ['created_by' => $admin->id]);
+
+        Livewire::actingAs($pimpinan)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertDontSee('Kelola Folder')
+            ->call('openManageMode')
+            ->assertForbidden();
+
+        $component = Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('enterFolder', $induk->id)
+            ->call('openManageMode')
+            ->assertSet('manageMode', true)
+            ->assertSet('currentFolderId', $induk->id)
+            ->assertSee('Kembali ke Daftar Dokumen')
+            ->assertSee('Mode Kelola Folder')
+            ->assertSee('Subfolder Baru')
+            ->assertSee('2026')
+            ->call('closeManageMode')
+            ->assertSet('manageMode', false)
+            ->assertSet('currentFolderId', $induk->id)
+            ->assertSee('Dokumen Anak')
+            ->assertDontSee('Dokumen Lain');
+
+        $this->assertNotNull($component);
+    }
+
+    public function test_upload_default_mengikuti_folder_aktif_dan_kosong_bila_tidak_ada(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('openUploadDocument')
+            ->assertSet('targetFolderId', null)
+            ->assertSet('showDocumentModal', true)
+            ->call('closeDocumentModal')
+            ->call('enterFolder', $folder->id)
+            ->call('openUploadDocument')
+            ->assertSet('targetFolderId', $folder->id);
+    }
+
+    public function test_upload_dari_filter_folder_termonitor_menampilkan_field_tag(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+
+        MonitoringItem::create([
+            'name' => 'SKP Bulanan',
+            'slug' => 'skp-bulanan-uji',
+            'type' => MonitoringItem::TYPE_DOCUMENT,
+            'period_type' => MonitoringItem::PERIOD_MONTHLY,
+            'target_value' => 1,
+            'source_module_key' => 'bmn',
+            'source_folder_id' => $folder->id,
+            'is_active' => true,
+            'sort_order' => 10,
+        ]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('enterFolder', $folder->id)
+            ->call('openUploadDocument')
+            ->assertSet('targetFolderId', $folder->id)
+            ->assertSee('Pegawai *')
+            ->assertSee('Tahun Periode *')
+            ->assertSee('Bulan Periode *');
     }
 }

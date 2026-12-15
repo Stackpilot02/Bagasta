@@ -338,8 +338,7 @@ class ModuleFolderManager extends Component
         $this->authorizeManage();
         $this->resetDocumentForm();
 
-        $defaultFolderId = $folderId ?? $this->currentFolderId ?? $this->allModuleFolders->first()?->id;
-        $this->targetFolderId = $defaultFolderId;
+        $this->targetFolderId = $folderId ?? $this->currentFolderId;
         $this->showDocumentModal = true;
     }
 
