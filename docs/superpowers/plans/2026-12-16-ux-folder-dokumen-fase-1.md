@@ -305,3 +305,15 @@ git commit -m "docs: catat UX folder dokumen fase satu"
 - [ ] **Step 7: Review dan integrasi**
 
 Jalankan fresh-context review seluruh diff. Perbaiki temuan, jalankan suite sekali lagi, lalu tanyakan pilihan merge/PR/deploy ke user.
+
+## Catatan Implementasi (Aditif — hasil review)
+
+- Helper Alpine `bagastaFolderTree` dan `documentActions` didaftarkan lewat `alpine:init` di `resources/js/app.js`, bukan script inline di komponen. Ini mencegah helper tidak terdefinisi saat baris dokumen pertama disisipkan Livewire tanpa reload.
+- `syncExpandedFolders()` dan `toggleFolder()` memfilter ID berdasarkan `module_key` modul aktif; ID folder modul lain/tidak valid diabaikan.
+- `buildVisibleFolderTree()` tidak lagi menerima `?int $selectedFolderId`; ancestor folder aktif digabung ke `expanded_folder_ids` sebelum pemanggilan (perilaku sama dengan rencana).
+- Folder induk dari folder aktif selalu terbuka dan chevron-nya diganti indikator statis agar state server dan localStorage tidak desinkron.
+- Animasi diterapkan per baris (`.folder-tree-row`) dan chevron, bukan wrapper `.folder-tree-children`; perilaku visual setara dan `aria-expanded` tetap tersedia.
+- Breadcrumb lokasi menyembunyikan segmen tengah dengan penanda `…` dan selalu menampilkan dua segmen terakhir (folder daun) agar tetap dapat diklik pada layar sempit; lebar wadah `max-w-[210px]` dan `sm:max-w-[190px]`.
+- Menu aksi memakai `position: fixed` yang dihitung dari posisi tombol agar tidak terpotong container `overflow-x-auto`; item menu `tabindex="-1"` dengan dukungan Home/End, Escape mengembalikan fokus ke tombol ⋮.
+- Item Unduh hanya dirender untuk dokumen berberkas; dokumen tautan saja hanya menampilkan Salin Link dan Buka Tautan.
+- Test regresi tambahan mencakup scoping modul lain (sync/toggle/rename), validasi judul rename, izin simpan rename, aksi utama per jenis berkas, perubahan `aria-expanded`, serta normalisasi ID dan folder orphan di service.
