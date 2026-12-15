@@ -174,28 +174,6 @@ class ModuleFolderManager extends Component
             ->get(['id', 'name', 'nip']);
     }
 
-    public function getDocumentsProperty(): Collection
-    {
-        if ($this->currentFolderId === null && $this->search === '') {
-            return new Collection;
-        }
-
-        // ponytail: ambil seluruh dokumen dalam 1 folder tanpa pagination (batas aman ~200 berkas/folder); ubah ke paginate(25) jika satu folder menampung ratusan arsip.
-        return ModuleDocument::query()
-            ->with(['file', 'creator', 'folder'])
-            ->whereHas('folder', fn ($q) => $q->where('module_key', $this->moduleKey))
-            ->when($this->currentFolderId !== null, fn ($q) => $q->where('module_folder_id', $this->currentFolderId))
-            ->when($this->search !== '', function ($q) {
-                $term = '%'.$this->search.'%';
-                $q->where(function ($w) use ($term) {
-                    $w->where('title', 'like', $term)
-                        ->orWhere('description', 'like', $term);
-                });
-            })
-            ->orderByDesc('id')
-            ->get();
-    }
-
     public function getAllModuleFoldersProperty(): Collection
     {
         return ModuleFolder::query()
