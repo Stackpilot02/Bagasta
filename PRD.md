@@ -687,3 +687,13 @@ Kriteria keberhasilan:
 - Struktur folder tetap utuh; pengguna dengan izin kelola modul dapat membuka mode **Kelola Folder** terpisah untuk membuat subfolder, mengubah/menghapus folder, dan mengunggah dari folder tertentu, lalu kembali ke daftar dokumen dengan filter folder tetap terbawa.
 - Form upload/edit dokumen lama dipertahankan, termasuk kewajiban tag pegawai/tahun/bulan pada folder yang terhubung ke monitoring kepatuhan; bila tidak ada filter folder aktif, folder tujuan harus dipilih eksplisit.
 - Tidak ada perubahan skema database maupun library baru; menu Arsip (Semua Berkas) tidak berubah.
+
+### 9.15 UX Folder Dokumen: Pohon Collapsible, Breadcrumb Lokasi, dan Menu Aksi (Aditif — Desember 2026)
+
+- Sidebar **Kategori Folder** kini berupa pohon collapsible yang hanya merender node yang sedang terlihat. Default hanya folder level pertama; folder berisi menampilkan chevron untuk membuka/menutup anak folder dengan animasi halus dan indikator `aria-expanded` yang ikut berubah.
+- State buka/tutup folder disimpan di `localStorage` per modul (`bagasta:folder-tree:<module_key>:expanded`) dan disinkronkan ke server, sehingga tetap terjaga saat halaman dimuat ulang. Bila pengguna memfilter sebuah folder dari breadcrumb, folder induknya otomatis dibuka agar posisi folder terlihat di pohon.
+- Jumlah dokumen pada setiap baris folder tetap ditampilkan, termasuk folder kosong yang kini ikut terlihat di pohon (tidak lagi dipisah ke grup terlipat). ID folder di luar modul aktif diabaikan saat sinkronisasi state.
+- Kolom **Lokasi Folder** pada tabel dokumen kini berupa breadcrumb: setiap segmen nama folder dapat diklik untuk memfilter folder tersebut, memiliki tooltip path lengkap, dipotong dengan elipsis, dan tetap rapi pada layar sempit.
+- Aksi baris dokumen diringkas: aksi utama (Pratinjau untuk berkas yang dapat dipratinjau, Unduh untuk berkas lain, atau Buka Tautan untuk dokumen tautan saja) tetap terlihat, sedangkan Unduh, Salin Link, Buka Tautan, **Rename**, **Edit Metadata**, dan **Hapus** ditempatkan pada menu dropdown ⋮ dengan navigasi keyboard (Enter/Space, panah atas/bawah, Escape) dan penutupan saat klik di luar.
+- **Rename** membuka modal ringkas untuk mengubah `title` dokumen saja; nama berkas fisik, tautan, tag monitoring, dan relasi folder tidak berubah. Item Edit Metadata dan Hapus tetap hanya tampil untuk pengguna dengan izin kelola modul, dan otorisasi server tetap diperiksa pada setiap aksi.
+- Tidak ada perubahan skema database, route, maupun library baru; perilaku upload/edit/hapus, pagination, mode **Kelola Folder**, dan menu Arsip tetap seperti pada 9.14.
