@@ -239,6 +239,26 @@ class ModuleDocumentBrowserTest extends TestCase
         $this->assertSame($b->name, $selected['folder_path_segments'][$b->id][1]['name']);
     }
 
+    public function test_id_expanded_invalid_dan_parent_lintas_modul_dinormalisasi(): void
+    {
+        $root = $this->folder('bmn', 'Root Valid');
+        $anak = $this->folder('bmn', 'Anak Valid', $root->id);
+        $indukAsing = $this->folder('keuangan', 'Induk Modul Lain');
+        $orphan = $this->folder('bmn', 'Anak Orphan', $indukAsing->id);
+
+        $hasil = app(ModuleDocumentBrowser::class)->browse('bmn', [
+            'expanded_folder_ids' => [$root->id, '1.9', '1e2', 'x', $indukAsing->id, $root->id],
+        ]);
+
+        $this->assertSame([$root->id], $hasil['expanded_folder_ids']);
+        $ids = array_column($hasil['folder_tree'], 'id');
+        $this->assertCount(3, $ids);
+        $this->assertEqualsCanonicalizing([$root->id, $anak->id, $orphan->id], $ids);
+        $nodeOrphan = collect($hasil['folder_tree'])->firstWhere('id', $orphan->id);
+        $this->assertSame(0, $nodeOrphan['depth']);
+        $this->assertSame('Anak Orphan', $hasil['folder_path_segments'][$orphan->id][0]['name']);
+    }
+
     public function test_tree_folder_kosong_tetap_dapat_dibuka(): void
     {
         $parent = $this->folder('bmn', 'Kosong');

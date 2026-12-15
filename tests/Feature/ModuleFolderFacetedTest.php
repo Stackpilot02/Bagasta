@@ -643,4 +643,106 @@ class ModuleFolderFacetedTest extends TestCase
 
         $component->call('clearFilters')->assertForbidden();
     }
+
+    public function test_sync_dan_toggle_mengabaikan_folder_modul_lain(): void
+    {
+        $admin = $this->admin();
+        $milikBmn = $this->folder('bmn', 'Folder BMN');
+        $milikKinerja = $this->folder('kinerja', 'Folder Kinerja');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('syncExpandedFolders', [$milikBmn->id, $milikKinerja->id])
+            ->assertSet('expandedFolderIds', [$milikBmn->id])
+            ->call('toggleFolder', $milikKinerja->id)
+            ->assertSet('expandedFolderIds', [$milikBmn->id]);
+    }
+
+    public function test_rename_menolak_dokumen_modul_lain_dan_judul_tidak_valid(): void
+    {
+        $admin = $this->admin();
+        $folderBmn = $this->folder('bmn', 'Folder BMN');
+        $folderLain = $this->folder('keuangan', 'Folder Keuangan');
+        $dokumenAsing = $this->document($folderLain, 'Dokumen Modul Lain', ['created_by' => $admin->id]);
+        $dokumenSendiri = $this->document($folderBmn, 'Judul Awal', ['created_by' => $admin->id]);
+
+        $ditolak = false;
+        try {
+            Livewire::actingAs($admin)
+                ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+                ->call('openRenameDocument', $dokumenAsing->id);
+        } catch (ModelNotFoundException) {
+            $ditolak = true;
+        }
+        $this->assertTrue($ditolak, 'Dokumen modul lain tidak boleh dibuka untuk rename.');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('openRenameDocument', $dokumenSendiri->id)
+            ->assertSet('showRenameModal', true)
+            ->set('renameTitle', '   ')
+            ->call('saveRename')
+            ->assertHasErrors('renameTitle')
+            ->set('renameTitle', str_repeat('a', 256))
+            ->call('saveRename')
+            ->assertHasErrors('renameTitle');
+
+        $this->assertDatabaseHas('module_documents', ['id' => $dokumenSendiri->id, 'title' => 'Judul Awal']);
+    }
+
+    public function test_save_rename_dari_pengguna_tanpa_izin_ditolak(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Folder Izin');
+        $dokumen = $this->document($folder, 'Judul Terjaga', ['created_by' => $admin->id]);
+        $pimpinan = User::factory()->create(['username' => 'pimpinan_rename']);
+        $pimpinan->assignRole('Pimpinan');
+
+        Livewire::actingAs($pimpinan)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('saveRename')
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('module_documents', ['id' => $dokumen->id, 'title' => 'Judul Terjaga']);
+    }
+
+    public function test_aksi_utama_dokumen_sesuai_jenis_berkas(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Folder Aksi Utama');
+        $berkasPdf = $this->file($admin, 'berkas-pdf.pdf', 'pdf');
+        $berkasXlsx = $this->file($admin, 'berkas-xlsx.xlsx', 'xlsx');
+        $this->document($folder, 'Dokumen PDF', ['created_by' => $admin->id, 'file_id' => $berkasPdf->id]);
+        $this->document($folder, 'Dokumen XLSX', ['created_by' => $admin->id, 'file_id' => $berkasXlsx->id]);
+        $this->document($folder, 'Dokumen Tautan', [
+            'created_by' => $admin->id,
+            'external_url' => 'https://contoh.go.id/tautan',
+        ]);
+
+        $komponen = Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSeeHtml('data-testid="document-action-preview"', false)
+            ->assertSeeHtml('data-testid="document-action-primary-download"', false)
+            ->assertSeeHtml('data-testid="document-action-primary-link"', false);
+
+        // Hanya dua dokumen berberkas yang menampilkan item Unduh di dropdown.
+        $html = $komponen->html();
+        $this->assertSame(2, substr_count($html, 'data-testid="document-action-download"'));
+    }
+
+    public function test_chevron_berubah_aria_setelah_toggle(): void
+    {
+        $admin = $this->admin();
+        $induk = $this->folder('bmn', 'Induk Aria');
+        $this->folder('bmn', 'Anak Aria', $induk->id);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->assertSeeHtml('aria-expanded="false"', false)
+            ->call('toggleFolder', $induk->id)
+            ->assertSeeHtml('aria-expanded="true"', false)
+            ->assertSee('Anak Aria')
+            ->call('toggleFolder', $induk->id)
+            ->assertDontSee('Anak Aria');
+    }
 }
