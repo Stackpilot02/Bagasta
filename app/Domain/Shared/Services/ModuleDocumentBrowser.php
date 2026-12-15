@@ -161,15 +161,22 @@ class ModuleDocumentBrowser
         }
 
         $subtreeIds = [];
-        $collect = function (int $id) use (&$collect, $childrenMap, &$subtreeIds): array {
+        $collect = function (int $id, array $trail = []) use (&$collect, $childrenMap, &$subtreeIds): array {
             if (isset($subtreeIds[$id])) {
                 return $subtreeIds[$id];
             }
+            if (isset($trail[$id])) {
+                // Data siklus tidak boleh membuat rekursi tak berujung.
+                return [];
+            }
+
+            $trail[$id] = true;
             $ids = [$id];
             foreach ($childrenMap[$id] ?? [] as $child) {
-                $ids = array_merge($ids, $collect((int) $child->id));
+                $ids = array_merge($ids, $collect((int) $child->id, $trail));
             }
-            return $subtreeIds[$id] = $ids;
+
+            return $subtreeIds[$id] = array_values(array_unique($ids));
         };
         foreach ($folders as $folder) {
             $collect((int) $folder->id);
@@ -216,9 +223,14 @@ class ModuleDocumentBrowser
         $foldersTree = [];
         $emptyFolders = [];
 
-        $walk = function (int $parentKey) use (&$walk, $context, $totalSubtreeCounts, $filteredSubtreeCounts, &$foldersTree, &$emptyFolders): void {
+        $walk = function (int $parentKey, array $visited = []) use (&$walk, $context, $totalSubtreeCounts, $filteredSubtreeCounts, &$foldersTree, &$emptyFolders): void {
             foreach ($context['children_map'][$parentKey] ?? [] as $folder) {
                 $id = (int) $folder->id;
+                if (isset($visited[$id])) {
+                    continue;
+                }
+                $visited[$id] = true;
+
                 $entry = [
                     'id' => $id,
                     'name' => $folder->name,
@@ -232,7 +244,7 @@ class ModuleDocumentBrowser
                     $emptyFolders[] = $entry;
                 }
 
-                $walk($id);
+                $walk($id, $visited);
             }
         };
 
@@ -310,11 +322,17 @@ class ModuleDocumentBrowser
 
         if ($type === 'other') {
             $known = array_merge(...array_values(self::EXTENSION_GROUPS));
+            $placeholders = implode(',', array_fill(0, count($known), '?'));
             $query->whereNotNull('module_documents.file_id')
-                ->whereHas('file', function (Builder $file) use ($known) {
-                    $file->where(function (Builder $w) use ($known) {
-                        $w->whereNull('extension')->orWhereNotIn('extension', $known);
-                    });
+                ->where(function (Builder $w) use ($known, $placeholders) {
+                    // Relasi berkas yatim atau ekstensi di luar kelompok dikenal masuk "Lainnya".
+                    $w->whereDoesntHave('file')
+                        ->orWhereHas('file', function (Builder $file) use ($known, $placeholders) {
+                            $file->where(function (Builder $x) use ($known, $placeholders) {
+                                $x->whereNull('extension')
+                                    ->orWhereRaw('LOWER(extension) NOT IN ('.$placeholders.')', $known);
+                            });
+                        });
                 });
 
             return;
@@ -322,7 +340,8 @@ class ModuleDocumentBrowser
 
         $extensions = self::EXTENSION_GROUPS[$type] ?? [];
         if ($extensions !== []) {
-            $query->whereHas('file', fn (Builder $file) => $file->whereIn('extension', $extensions));
+            $placeholders = implode(',', array_fill(0, count($extensions), '?'));
+            $query->whereHas('file', fn (Builder $file) => $file->whereRaw('LOWER(extension) IN ('.$placeholders.')', $extensions));
         }
     }
 
@@ -399,14 +418,25 @@ class ModuleDocumentBrowser
      */
     private function typeFacet(string $moduleKey, array $filters, array $context, ?string $selectedType): array
     {
-        $documents = $this->filteredQuery($moduleKey, $filters, ['type'], $context)
-            ->with('file:id,extension')
-            ->get(['id', 'file_id']);
+        $rows = $this->filteredQuery($moduleKey, $filters, ['type'], $context)
+            ->leftJoin('files', 'files.id', '=', 'module_documents.file_id')
+            ->selectRaw("CASE
+                WHEN module_documents.file_id IS NULL THEN '__link__'
+                WHEN files.id IS NULL THEN '__other__'
+                WHEN files.extension IS NULL THEN '__other__'
+                ELSE LOWER(files.extension)
+            END as type_key, COUNT(*) as aggregate")
+            ->groupBy('type_key')
+            ->get();
 
         $counts = [];
-        foreach ($documents as $document) {
-            $key = $this->typeKey($document->file?->extension, $document->file_id !== null);
-            $counts[$key] = ($counts[$key] ?? 0) + 1;
+        foreach ($rows as $row) {
+            $key = match ($row->type_key) {
+                '__link__' => 'link',
+                '__other__' => 'other',
+                default => $this->extensionGroup($row->type_key),
+            };
+            $counts[$key] = ($counts[$key] ?? 0) + (int) $row->aggregate;
         }
         if ($selectedType !== null && array_key_exists($selectedType, self::TYPES) && ! array_key_exists($selectedType, $counts)) {
             $counts[$selectedType] = 0;
@@ -454,12 +484,8 @@ class ModuleDocumentBrowser
         return $options;
     }
 
-    private function typeKey(?string $extension, bool $hasFile): string
+    private function extensionGroup(?string $extension): string
     {
-        if (! $hasFile) {
-            return 'link';
-        }
-
         $extension = strtolower((string) $extension);
         foreach (self::EXTENSION_GROUPS as $key => $extensions) {
             if (in_array($extension, $extensions, true)) {

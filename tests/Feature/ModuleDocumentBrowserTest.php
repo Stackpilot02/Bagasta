@@ -216,6 +216,31 @@ class ModuleDocumentBrowserTest extends TestCase
         $this->assertSame(['Dokumen 2026'], $lengkap['documents']->pluck('title')->all());
     }
 
+    public function test_ekstensi_huruf_besar_dan_escape_seru_konsisten_saat_memfilter(): void
+    {
+        $user = User::factory()->create(['username' => 'admin_ekstensi']);
+        $folder = $this->folder('bmn', 'Dokumen Lelang');
+        $pdfBesar = $this->file($user, 'besar.PDF', 'PDF');
+
+        $this->document($folder, 'Dokumen Ekstensi Besar', [
+            'file_id' => $pdfBesar->id,
+            'created_by' => $user->id,
+        ]);
+        $this->document($folder, 'Judul Dengan ! Seru', ['created_by' => $user->id]);
+
+        $service = app(ModuleDocumentBrowser::class);
+
+        $semua = $service->browse('bmn');
+        $this->assertSame(1, $semua['types']['pdf']['count']);
+        $this->assertSame(1, $semua['types']['link']['count']);
+
+        $pdf = $service->browse('bmn', ['type' => 'pdf']);
+        $this->assertSame(['Dokumen Ekstensi Besar'], $pdf['documents']->pluck('title')->all());
+
+        $seru = $service->browse('bmn', ['search' => '!']);
+        $this->assertSame(['Judul Dengan ! Seru'], $seru['documents']->pluck('title')->all());
+    }
+
     public function test_pohon_folder_memisahkan_folder_kosong_dan_menghitung_subtree(): void
     {
         $induk = $this->folder('bmn', 'Induk');

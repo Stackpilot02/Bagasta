@@ -126,6 +126,9 @@
         <button
           type="button"
           @click="openFilters = !openFilters"
+          aria-controls="folder-filters"
+          aria-expanded="false"
+          x-bind:aria-expanded="openFilters ? 'true' : 'false'"
           class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-border-200 bg-white px-4 py-2 text-sm font-semibold text-ink-700 shadow-xs hover:bg-surface-100"
         >
           <x-heroicon-o-adjustments-horizontal class="h-4 w-4 text-bps-blue-600" />
@@ -134,6 +137,7 @@
       </div>
 
       <aside
+        id="folder-filters"
         class="hidden space-y-4 rounded-2xl border border-border-200 bg-white p-4 shadow-sm lg:sticky lg:top-24 lg:block lg:self-start"
         :style="openFilters ? 'display: block' : null"
       >
@@ -269,7 +273,7 @@
         </section>
       </aside>
 
-      <main class="min-w-0 space-y-4">
+      <div class="min-w-0 space-y-4">
         @if($browser['module_total'] === 0)
           <div class="rounded-2xl border border-dashed border-border-300 bg-white p-8 text-center shadow-xs">
             <x-heroicon-o-folder-open class="mx-auto h-10 w-10 text-ink-400" />
@@ -360,7 +364,7 @@
                         @if($doc->file_id && $doc->file)
                           <x-portal.file-actions :file="$doc->file" :download-url="route('module-documents.download', $doc)" ukuran="xs" />
                         @endif
-                        @if($doc->external_url)
+                        @if(! $doc->file_id && $doc->external_url)
                           <a
                             href="{{ route('module-documents.download', $doc) }}"
                             target="_blank"
@@ -379,6 +383,7 @@
                             title="Edit dokumen"
                           >
                             <x-heroicon-o-pencil-square class="h-3.5 w-3.5" />
+                            <span class="sr-only">Edit dokumen</span>
                           </button>
                           <button
                             type="button"
@@ -388,6 +393,7 @@
                             title="Hapus dokumen"
                           >
                             <x-heroicon-o-trash class="h-3.5 w-3.5" />
+                            <span class="sr-only">Hapus dokumen</span>
                           </button>
                         @endif
                       </div>
@@ -402,7 +408,7 @@
             <div>{{ $browser['documents']->links() }}</div>
           @endif
         @endif
-      </main>
+      </div>
     </div>
   @else
     {{-- Mode Kelola Folder: breadcrumb, tombol buat folder, kartu folder --}}

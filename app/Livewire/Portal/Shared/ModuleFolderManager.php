@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -23,8 +24,10 @@ class ModuleFolderManager extends Component
     use WithFileUploads;
     use WithPagination;
 
+    #[Locked]
     public string $moduleKey;
 
+    #[Locked]
     public ?int $currentFolderId = null;
 
     public string $search = '';
@@ -40,6 +43,7 @@ class ModuleFolderManager extends Component
 
     public string $sort = 'newest';
 
+    #[Locked]
     public bool $manageMode = false;
 
     // State modal folder
@@ -121,14 +125,10 @@ class ModuleFolderManager extends Component
 
     public function getFoldersProperty(): Collection
     {
+        // Daftar folder anak untuk mode kelola; pencarian dokumen tidak ikut memfilter folder.
         return ModuleFolder::query()
             ->where('module_key', $this->moduleKey)
-            ->when(
-                $this->search !== '' && $this->currentFolderId === null,
-                fn ($q) => $q->where('name', 'like', '%'.$this->search.'%'),
-                fn ($q) => $q->where('parent_id', $this->currentFolderId)
-                    ->when($this->search !== '', fn ($sq) => $sq->where('name', 'like', '%'.$this->search.'%'))
-            )
+            ->where('parent_id', $this->currentFolderId)
             ->withCount(['children', 'documents'])
             ->orderBy('name')
             ->get();
@@ -308,6 +308,7 @@ class ModuleFolderManager extends Component
         }
 
         $folder->deleteWithFiles();
+        $this->resetPage();
         $this->dispatch('toast', message: 'Folder beserta isinya berhasil dihapus.');
     }
 
@@ -316,7 +317,16 @@ class ModuleFolderManager extends Component
         $this->authorizeManage();
         $this->resetDocumentForm();
 
-        $this->targetFolderId = $folderId ?? $this->currentFolderId;
+        $targetFolderId = $folderId ?? $this->currentFolderId;
+        if ($targetFolderId !== null) {
+            // Folder tujuan wajib milik modul yang sedang dibuka.
+            $targetFolderId = ModuleFolder::query()
+                ->where('module_key', $this->moduleKey)
+                ->findOrFail($targetFolderId)
+                ->id;
+        }
+
+        $this->targetFolderId = $targetFolderId;
         $this->showDocumentModal = true;
     }
 
@@ -479,23 +489,28 @@ class ModuleFolderManager extends Component
             $file->delete();
         }
 
+        // Setelah data berkurang, kembali ke halaman pertama agar tidak berhenti di halaman kosong.
+        $this->resetPage();
         $this->dispatch('toast', message: 'Dokumen berhasil dihapus.');
     }
 
     public function render(): View
     {
-        $browser = app(ModuleDocumentBrowser::class)->browse(
-            $this->moduleKey,
-            [
-                'search' => $this->search,
-                'folder_id' => $this->currentFolderId,
-                'year' => $this->yearFilter,
-                'employee_id' => $this->employeeFilter,
-                'type' => $this->typeFilter !== '' ? $this->typeFilter : null,
-                'uploader_id' => $this->uploaderFilter,
-            ],
-            $this->sort,
-        );
+        // Data facet hanya diperlukan pada mode dokumen; mode kelola memakai grid folder saja.
+        $browser = $this->manageMode
+            ? null
+            : app(ModuleDocumentBrowser::class)->browse(
+                $this->moduleKey,
+                [
+                    'search' => $this->search,
+                    'folder_id' => $this->currentFolderId,
+                    'year' => $this->yearFilter,
+                    'employee_id' => $this->employeeFilter,
+                    'type' => $this->typeFilter !== '' ? $this->typeFilter : null,
+                    'uploader_id' => $this->uploaderFilter,
+                ],
+                $this->sort,
+            );
 
         return view('livewire.portal.shared.module-folder-manager', [
             'browser' => $browser,
