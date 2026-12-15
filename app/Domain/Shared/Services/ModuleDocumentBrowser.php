@@ -39,7 +39,7 @@ class ModuleDocumentBrowser
     ];
 
     /**
-     * @param  array{search?: string, folder_id?: int|null, year?: int|null, employee_id?: int|null, type?: string|null, uploader_id?: int|null}  $filters
+     * @param  array{search?: string, folder_id?: int|null, year?: int|null, employee_id?: int|null, type?: string|null, uploader_id?: int|null, expanded_folder_ids?: array<int, int|string>}  $filters
      * @return array<string, mixed>
      */
     public function browse(string $moduleKey, array $filters = [], string $sort = 'newest', int $perPage = 20): array
@@ -157,8 +157,13 @@ class ModuleDocumentBrowser
         $childrenMap = [];
 
         foreach ($folders as $folder) {
-            $parentMap[$folder->id] = $folder->parent_id ? (int) $folder->parent_id : null;
-            $childrenMap[$folder->parent_id ?? 0][] = $folder;
+            $parentId = $folder->parent_id ? (int) $folder->parent_id : null;
+            // Parent yang tidak ada di modul aktif diperlakukan sebagai root agar node tidak hilang.
+            if ($parentId !== null && ! $byId->has($parentId)) {
+                $parentId = null;
+            }
+            $parentMap[$folder->id] = $parentId;
+            $childrenMap[$parentId ?? 0][] = $folder;
         }
 
         foreach ($childrenMap as $key => $children) {
@@ -175,7 +180,9 @@ class ModuleDocumentBrowser
             $segments = [];
             $cursor = $folder;
             $guard = 0;
-            while ($cursor && $guard < 50) {
+            $visited = [];
+            while ($cursor && $guard < 50 && ! isset($visited[$cursor->id])) {
+                $visited[$cursor->id] = true;
                 array_unshift($names, $cursor->name);
                 array_unshift($segments, ['id' => (int) $cursor->id, 'name' => $cursor->name]);
                 $parentId = $parentMap[$cursor->id] ?? null;
@@ -294,7 +301,7 @@ class ModuleDocumentBrowser
     {
         $normalized = [];
         foreach ($ids as $id) {
-            if (! is_numeric($id)) {
+            if (! is_int($id) && ! (is_string($id) && ctype_digit($id))) {
                 continue;
             }
             $id = (int) $id;

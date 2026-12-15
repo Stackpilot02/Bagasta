@@ -153,6 +153,13 @@
                  x-init="init()"
                  wire:key="folder-tree-{{ $currentFolderId ?? 'all' }}">
           <h3 class="mb-1.5 text-[11px] font-bold uppercase tracking-wide text-ink-500">Kategori Folder</h3>
+          @php
+            $forcedExpandedIds = collect($browser['folder_path_segments'][$currentFolderId] ?? [])
+                ->pluck('id')
+                ->slice(0, -1)
+                ->values()
+                ->all();
+          @endphp
           <div class="space-y-0.5">
             <button
               type="button"
@@ -164,14 +171,27 @@
               <span class="shrink-0 tabular-nums text-[11px] text-ink-500">{{ $browser['module_total'] }}</span>
             </button>
             @foreach($browser['folder_tree'] ?? [] as $folderItem)
+              @php
+                $forcedOpen = in_array($folderItem['id'], $forcedExpandedIds, true);
+              @endphp
               <div class="folder-tree-row flex items-center gap-1" style="padding-left: {{ 8 + $folderItem['depth'] * 14 }}px">
-                @if($folderItem['has_children'])
+                @if($folderItem['has_children'] && $forcedOpen)
+                  {{-- Folder induk dari folder aktif selalu terbuka agar posisi filter tetap terlihat. --}}
+                  <span
+                    class="inline-flex h-5 w-5 shrink-0 items-center justify-center text-ink-500"
+                    title="Folder induk dari folder aktif selalu terbuka"
+                    aria-hidden="true"
+                  >
+                    <x-heroicon-o-chevron-right class="folder-tree-chevron h-3.5 w-3.5 rotate-90" />
+                  </span>
+                @elseif($folderItem['has_children'])
                   <button
                     type="button"
                     @click="toggle({{ $folderItem['id'] }})"
                     data-testid="folder-toggle-{{ $folderItem['id'] }}"
                     aria-expanded="{{ $folderItem['expanded'] ? 'true' : 'false' }}"
-                    aria-label="{{ $folderItem['expanded'] ? 'Tutup folder '.$folderItem['name'] : 'Buka folder '.$folderItem['name'] }}"
+                    x-bind:aria-expanded="isOpen({{ $folderItem['id'] }}) ? 'true' : 'false'"
+                    aria-label="Buka atau tutup folder {{ $folderItem['name'] }}"
                     class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-ink-500 hover:bg-surface-100 hover:text-ink-800 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/40"
                   >
                     <x-heroicon-o-chevron-right class="folder-tree-chevron h-3.5 w-3.5" x-bind:class="isOpen({{ $folderItem['id'] }}) ? 'rotate-90' : ''" />
@@ -205,54 +225,6 @@
               to { opacity: 1; transform: translateY(0); }
             }
           </style>
-          <script>
-            if (typeof window.bagastaFolderTree === 'undefined') {
-              window.bagastaFolderTree = function (moduleKey, initialIds) {
-                const storageKey = 'bagasta:folder-tree:' + moduleKey + ':expanded';
-                const sanitize = function (values) {
-                  return [...new Set((Array.isArray(values) ? values : [])
-                    .map(Number)
-                    .filter((value) => Number.isInteger(value) && value > 0))];
-                };
-                const readStored = function () {
-                  try {
-                    return sanitize(JSON.parse(localStorage.getItem(storageKey) || '[]'));
-                  } catch (error) {
-                    return [];
-                  }
-                };
-                return {
-                  expanded: sanitize(initialIds),
-                  init() {
-                    const stored = readStored();
-                    const merged = sanitize([...this.expanded, ...stored]);
-                    if (merged.join(',') !== this.expanded.join(',')) {
-                      this.expanded = merged;
-                      this.$wire.call('syncExpandedFolders', this.expanded);
-                    }
-                  },
-                  persist() {
-                    try {
-                      localStorage.setItem(storageKey, JSON.stringify(this.expanded));
-                    } catch (error) {
-                      // localStorage dapat diblokir browser; state server tetap berfungsi.
-                    }
-                  },
-                  isOpen(id) {
-                    return this.expanded.includes(Number(id));
-                  },
-                  toggle(id) {
-                    const folderId = Number(id);
-                    this.expanded = this.expanded.includes(folderId)
-                      ? this.expanded.filter((value) => value !== folderId)
-                      : [...this.expanded, folderId];
-                    this.persist();
-                    this.$wire.call('toggleFolder', folderId);
-                  },
-                };
-              };
-            }
-          </script>
         @endonce
 
         <section aria-label="Tahun Periode">
@@ -389,12 +361,19 @@
                     </td>
                     <td class="px-4 py-3.5">
                       @php($segments = $browser['folder_path_segments'][$doc->module_folder_id] ?? [])
-                      <nav class="folder-location-breadcrumb flex max-w-[220px] items-center gap-1 overflow-hidden whitespace-nowrap text-xs sm:max-w-[150px]" title="{{ $pathFolder }}" aria-label="Lokasi folder dokumen">
+                      @php($hiddenSegments = max(0, count($segments) - 2))
+                      @php($visibleSegments = $hiddenSegments > 0 ? array_slice($segments, -2) : $segments)
+                      <nav class="folder-location-breadcrumb flex max-w-[210px] items-center gap-1 overflow-hidden whitespace-nowrap text-xs sm:max-w-[190px]" title="{{ $pathFolder }}" aria-label="Lokasi folder dokumen">
                         @if($segments === [])
                           <span class="truncate text-ink-400">{{ $pathFolder }}</span>
                         @else
                           <x-heroicon-o-folder class="h-3.5 w-3.5 shrink-0 text-bps-blue-600" />
-                          @foreach($segments as $segment)
+                          @if($hiddenSegments > 0)
+                            {{-- Path panjang diringkas; dua segmen terakhir (folder daun) selalu terlihat. --}}
+                            <span class="shrink-0 text-ink-400" title="{{ collect($segments)->take($hiddenSegments)->pluck('name')->implode(' › ') }}" aria-label="{{ $hiddenSegments }} folder sebelumnya">…</span>
+                            <span class="shrink-0 text-ink-400" aria-hidden="true">›</span>
+                          @endif
+                          @foreach($visibleSegments as $segment)
                             <button
                               type="button"
                               wire:click="enterFolder({{ $segment['id'] }})"

@@ -23,9 +23,11 @@
 
 <div
     class="flex items-center justify-end gap-1.5"
-    x-data="documentActions()"
+    x-data="documentActions"
     @click.outside="close()"
-    @keydown.escape.window="close()"
+    @keydown.escape.window="closeAndRestore()"
+    @resize.window="open && positionMenu()"
+    @scroll.capture.window="open && positionMenu()"
 >
     {{-- Aksi utama selalu terlihat: pratinjau, unduh, atau buka tautan. --}}
     @if($previewable)
@@ -90,21 +92,27 @@
             x-transition:leave="transition ease-in duration-100"
             x-transition:leave-start="opacity-100 scale-100"
             x-transition:leave-end="opacity-0 scale-95"
+            x-bind:style="menuStyle"
             role="menu"
             aria-label="Aksi dokumen"
             @keydown.arrow-down.prevent="move(1)"
             @keydown.arrow-up.prevent="move(-1)"
+            @keydown.home.prevent="focusItem(0)"
+            @keydown.end.prevent="focusItem(-1)"
             @keydown.tab="close()"
-            class="absolute right-0 z-30 mt-1 w-48 origin-top-right rounded-xl border border-border-200 bg-white py-1 shadow-lg"
+            class="fixed z-50 w-48 origin-top-right rounded-xl border border-border-200 bg-white py-1 shadow-lg"
         >
-            <a href="{{ $downloadUrl }}" role="menuitem" data-testid="document-action-download" class="{{ $menuItem }}">
-                <x-heroicon-o-arrow-down-tray class="h-3.5 w-3.5 text-ink-500" />
-                <span>Unduh</span>
-            </a>
+            @if($file)
+                <a href="{{ $downloadUrl }}" role="menuitem" tabindex="-1" data-testid="document-action-download" class="{{ $menuItem }}">
+                    <x-heroicon-o-arrow-down-tray class="h-3.5 w-3.5 text-ink-500" />
+                    <span>Unduh</span>
+                </a>
+            @endif
 
             <button
                 type="button"
                 role="menuitem"
+                tabindex="-1"
                 data-testid="document-action-copy"
                 data-copy="{{ $tautanSalin }}"
                 @click="copyLink($event)"
@@ -121,6 +129,7 @@
                     target="_blank"
                     rel="noopener noreferrer"
                     role="menuitem"
+                    tabindex="-1"
                     data-testid="document-action-open-link"
                     class="{{ $menuItem }}"
                 >
@@ -135,9 +144,10 @@
                 <button
                     type="button"
                     role="menuitem"
+                    tabindex="-1"
                     data-testid="document-action-rename"
                     wire:click="openRenameDocument({{ $documentId }})"
-                    @click="close()"
+                    @click="closeAndRestore()"
                     class="{{ $menuItem }}"
                 >
                     <x-heroicon-o-pencil class="h-3.5 w-3.5 text-ink-500" />
@@ -147,9 +157,10 @@
                 <button
                     type="button"
                     role="menuitem"
+                    tabindex="-1"
                     data-testid="document-action-edit"
                     wire:click="openEditDocument({{ $documentId }})"
-                    @click="close()"
+                    @click="closeAndRestore()"
                     class="{{ $menuItem }}"
                 >
                     <x-heroicon-o-pencil-square class="h-3.5 w-3.5 text-ink-500" />
@@ -159,10 +170,11 @@
                 <button
                     type="button"
                     role="menuitem"
+                    tabindex="-1"
                     data-testid="document-action-delete"
                     wire:click="deleteDocument({{ $documentId }})"
                     wire:confirm="Hapus dokumen '{{ $title }}'?"
-                    @click="close()"
+                    @click="closeAndRestore()"
                     class="{{ $menuItem }} text-danger hover:bg-red-50 focus:bg-red-50"
                 >
                     <x-heroicon-o-trash class="h-3.5 w-3.5" />
@@ -172,59 +184,3 @@
         </div>
     </div>
 </div>
-
-@once
-    <script>
-        if (typeof window.documentActions === 'undefined') {
-            window.documentActions = function () {
-                return {
-                    open: false,
-                    focusIndex: 0,
-                    copied: false,
-                    toggle() {
-                        this.open ? this.close() : this.openMenu();
-                    },
-                    openMenu() {
-                        this.open = true;
-                        this.focusIndex = 0;
-                    },
-                    close() {
-                        this.open = false;
-                    },
-                    items() {
-                        if (! this.$refs.menu) {
-                            return [];
-                        }
-                        return Array.from(this.$refs.menu.querySelectorAll('[role="menuitem"]'));
-                    },
-                    move(delta) {
-                        const items = this.items();
-                        if (! items.length) {
-                            return;
-                        }
-                        this.focusIndex = (this.focusIndex + delta + items.length) % items.length;
-                        items[this.focusIndex]?.focus();
-                    },
-                    openAt(index) {
-                        this.open = true;
-                        const items = this.items();
-                        if (! items.length) {
-                            return;
-                        }
-                        this.focusIndex = index < 0 ? items.length - 1 : Math.min(index, items.length - 1);
-                        this.$nextTick(() => this.items()[this.focusIndex]?.focus());
-                    },
-                    copyLink(event) {
-                        const value = event.currentTarget.dataset.copy || '';
-                        navigator.clipboard.writeText(value).then(() => {
-                            this.copied = true;
-                            setTimeout(() => { this.copied = false; }, 1500);
-                        }).catch(() => {
-                            // Clipboard dapat diblokir browser; tautan tetap tersedia di menu unduh.
-                        });
-                    },
-                };
-            };
-        }
-    </script>
-@endonce

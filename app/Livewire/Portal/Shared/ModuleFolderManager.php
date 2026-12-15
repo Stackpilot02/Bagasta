@@ -245,6 +245,11 @@ class ModuleFolderManager extends Component
 
     public function toggleFolder(int $folderId): void
     {
+        // Folder di luar modul aktif tidak boleh masuk state expand.
+        if (! ModuleFolder::query()->where('module_key', $this->moduleKey)->whereKey($folderId)->exists()) {
+            return;
+        }
+
         $index = array_search($folderId, $this->expandedFolderIds, true);
         if ($index === false) {
             $this->expandedFolderIds[] = $folderId;
@@ -258,8 +263,12 @@ class ModuleFolderManager extends Component
     {
         $numeric = [];
         foreach ($folderIds as $folderId) {
-            if (is_numeric($folderId) && (int) $folderId > 0) {
-                $numeric[] = (int) $folderId;
+            if (! is_int($folderId) && ! (is_string($folderId) && ctype_digit($folderId))) {
+                continue;
+            }
+            $folderId = (int) $folderId;
+            if ($folderId > 0) {
+                $numeric[] = $folderId;
             }
         }
 
