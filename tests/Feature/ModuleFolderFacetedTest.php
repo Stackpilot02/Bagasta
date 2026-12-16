@@ -496,6 +496,40 @@ class ModuleFolderFacetedTest extends TestCase
             ->assertSee($anak->name);
     }
 
+    public function test_mode_kelola_menampilkan_dokumen_langsung_di_folder_aktif(): void
+    {
+        $admin = $this->admin();
+        $muslikhatun = $this->folder('bmn', 'Muslikhatun');
+        $sub = $this->folder('bmn', 'Sub Muslikhatun', $muslikhatun->id);
+        $this->document($muslikhatun, 'SKP Muslikhatun', ['created_by' => $admin->id]);
+        $this->document($muslikhatun, 'CKP Muslikhatun', ['created_by' => $admin->id]);
+        $this->document($sub, 'Dokumen Subfolder', ['created_by' => $admin->id]);
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('enterFolder', $muslikhatun->id)
+            ->call('openManageMode')
+            ->assertSee('Dokumen di Folder Ini')
+            ->assertSee('SKP Muslikhatun')
+            ->assertSee('CKP Muslikhatun')
+            // Dokumen di subfolder tetap terpisah agar tidak menduplikasi isi kartu subfolder.
+            ->assertDontSee('Dokumen Subfolder')
+            ->assertDontSee('Folder ini masih kosong.');
+    }
+
+    public function test_mode_kelola_folder_tanpa_subfolder_dan_dokumen_menampilkan_pesan_kosong(): void
+    {
+        $admin = $this->admin();
+        $folder = $this->folder('bmn', 'Folder Kosong');
+
+        Livewire::actingAs($admin)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'bmn'])
+            ->call('enterFolder', $folder->id)
+            ->call('openManageMode')
+            ->assertSee('Folder ini masih kosong.')
+            ->assertDontSee('Dokumen di Folder Ini');
+    }
+
     public function test_dokumen_tidak_memakai_tag_main_di_dalam_komponen(): void
     {
         $admin = $this->admin();

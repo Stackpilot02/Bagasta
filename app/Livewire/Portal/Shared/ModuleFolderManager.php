@@ -10,7 +10,9 @@ use App\Domain\Shared\Models\ModuleFolder;
 use App\Domain\Shared\Services\ModuleDocumentBrowser;
 use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -23,6 +25,9 @@ class ModuleFolderManager extends Component
 {
     use WithFileUploads;
     use WithPagination;
+
+    /** Jumlah dokumen per halaman pada daftar isi folder mode kelola. */
+    private const MANAGE_DOCUMENTS_PER_PAGE = 10;
 
     #[Locked]
     public string $moduleKey;
@@ -152,6 +157,26 @@ class ModuleFolderManager extends Component
             ->withCount(['children', 'documents'])
             ->orderBy('name')
             ->get();
+    }
+
+    /**
+     * Dokumen yang berada langsung di folder aktif pada mode Kelola Folder.
+     * Mode kelola hanya merender subfolder, sehingga isi folder perlu daftar terpisah
+     * agar dokumen yang sudah diunggah tidak tampak hilang.
+     */
+    public function getFolderDocumentsProperty(): LengthAwarePaginator
+    {
+        if ($this->currentFolderId === null) {
+            return new LengthAwarePaginator([], 0, self::MANAGE_DOCUMENTS_PER_PAGE);
+        }
+
+        return ModuleDocument::query()
+            ->where('module_folder_id', $this->currentFolderId)
+            ->whereHas('folder', fn (Builder $query) => $query->where('module_key', $this->moduleKey))
+            ->with(['file', 'employee', 'creator'])
+            ->latest('created_at')
+            ->latest('id')
+            ->paginate(self::MANAGE_DOCUMENTS_PER_PAGE);
     }
 
     /**
