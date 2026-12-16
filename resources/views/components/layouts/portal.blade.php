@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ $title ?? config('app.name', 'BAGASTA') }}</title>
-  <link rel="icon" type="image/png" href="{{ asset('images/brand/bagasta-icon.png') }}">
-  <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+  <link rel="icon" type="image/png" href="{{ asset('images/brand/bagasta-icon.png') }}?v=2">
+  <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="any">
+  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}?v=2">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
   @livewireStyles
   @stack('styles')
@@ -33,7 +33,7 @@
     >
       <div class="flex h-16 items-center justify-between border-b border-border-200/80 px-5 pt-1">
         <div class="flex items-center gap-3 min-w-0">
-          <img src="{{ asset('images/brand/bagasta-icon.png') }}" alt="" width="40" height="40" class="h-10 w-10 shrink-0 object-contain" />
+          <img src="{{ asset('images/brand/bagasta-icon.png') }}?v=2" alt="" width="40" height="40" class="h-10 w-10 shrink-0 object-contain" />
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <span class="truncate text-[15px] font-bold tracking-tight text-ink-900">BAGASTA</span>
@@ -275,7 +275,7 @@
             <x-heroicon-o-bars-3 class="h-6 w-6" />
           </button>
           <span class="flex items-center gap-2">
-            <img src="{{ asset('images/brand/bagasta-icon.png') }}" alt="" width="28" height="28" class="h-7 w-7 object-contain" />
+            <img src="{{ asset('images/brand/bagasta-icon.png') }}?v=2" alt="" width="28" height="28" class="h-7 w-7 object-contain" />
             <span class="text-[15px] font-bold text-ink-900">BAGASTA</span>
           </span>
         </div>

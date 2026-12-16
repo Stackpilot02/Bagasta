@@ -732,3 +732,9 @@ Kriteria keberhasilan:
 
 - Kolom **Waktu** pada tabel **Riwayat Impor FA** kini ditampilkan dalam WIB (`Asia/Jakarta`). Sebelumnya timestamp dari serialisasi `toArray()` berformat UTC sehingga jam tampil 7 jam lebih awal (mis. 10:24 WIB tampil 03:24).
 - Data di database tidak berubah; hanya konversi zona waktu saat menampilkan riwayat. Tidak ada perubahan skema database, route, atau library baru.
+
+### 9.21 Pembaruan Logo dan Favicon BAGASTA (Aditif — Desember 2026)
+
+- Ikon persegi dari `Faveicon_bagastanew.png` diolah menjadi `public/images/brand/bagasta-icon.png` (512 px transparan), `public/apple-touch-icon.png` (180 px, latar putih), dan `public/favicon.ico` multi-ukuran 16/32/48 px. Ikon ini dipakai di sidebar, header mobile, kartu login, dan sebagai favicon.
+- Logo horizontal dari `Logo_bagastanew.png` disimpan sebagai `public/images/brand/bagasta-logo.png` (1200×400) dan menggantikan `public/logo_bagasta.png`; logo tampil di panel kiri halaman login dalam kotak putih dengan tagline "Satu Portal, Semua Layanan" di bawahnya.
+- Tautan aset brand diberi query `?v=2` agar cache browser lama diperbarui. Tanpa perubahan skema database, route, atau library baru.
