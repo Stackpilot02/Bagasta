@@ -65,6 +65,16 @@ class MonitoringDashboardTest extends TestCase
             ->assertSee('line-clamp-2');
     }
 
+    public function test_tautan_lihat_semua_mengarah_ke_detail_item(): void
+    {
+        $user = User::factory()->create(['username' => 'pemantau_lihat_semua']);
+        $user->givePermissionTo('monitoring.view');
+
+        Livewire::actingAs($user)
+            ->test(MonitoringCards::class)
+            ->assertSeeHtml('href="'.e(route('monitoring.index', ['item' => $this->item->slug])).'"');
+    }
+
     public function test_pegawai_hanya_melihat_status_pribadi(): void
     {
         $user = User::factory()->create(['username' => 'pegawai_monitoring', 'employee_id' => $this->notDone->id]);

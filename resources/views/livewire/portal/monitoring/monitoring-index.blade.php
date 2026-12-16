@@ -199,7 +199,9 @@
                 <th class="px-5 py-3">Pegawai</th>
                 <th class="px-5 py-3">Tim</th>
                 <th class="px-5 py-3">Status</th>
-                <th class="px-5 py-3">{{ $this->selectedItem->isNumeric() ? 'Nilai / Entri' : 'Bukti Dokumen' }}</th>
+                @if($this->selectedItem->isDocument())
+                <th class="px-5 py-3">Bukti Dokumen</th>
+                @endif
                 <th class="px-5 py-3 text-right">Aksi</th>
               </tr>
             </thead>
@@ -225,8 +227,8 @@
                       @endif
                     @endif
                   </td>
-                  <td class="px-5 py-3">
-                    @if($this->selectedItem->isDocument())
+                  @if($this->selectedItem->isDocument())
+                    <td class="px-5 py-3">
                       @php($documents = $this->documentMap->get($row['employee']->id) ?? collect())
                       @if($documents->isEmpty())
                         <p class="text-xs text-ink-400">Belum ada dokumen bertag periode ini.</p>
@@ -249,32 +251,8 @@
                       @if($row['override']?->note)
                         <p class="mt-1 text-[11px] italic text-ink-500">Catatan: {{ $row['override']->note }}</p>
                       @endif
-                    @else
-                      @php($entries = $this->entryMap->get($row['employee']->id) ?? collect())
-                      @if($entries->isEmpty())
-                        <p class="text-xs text-ink-400">Belum ada entri.</p>
-                      @else
-                        <ul class="space-y-1">
-                          @foreach($entries as $entry)
-                            <li class="flex items-center justify-between gap-2 text-xs text-ink-700">
-                              <span>
-                                {{ $entry->title }}
-                                <span class="font-semibold">· {{ (float) $entry->value }} {{ $this->selectedItem->unit_label ?? '' }}</span>
-                                @if($entry->source === 'submission')
-                                  <span class="ml-1 rounded bg-bps-green-50 px-1.5 py-0.5 text-[10px] font-semibold text-bps-green-700">Usulan</span>
-                                @endif
-                              </span>
-                              @if($this->canManage && $entry->source === 'manual')
-                                <button type="button" wire:click="deleteEntry({{ $entry->id }})" wire:confirm="Hapus entri ini?" class="rounded p-1 text-ink-400 hover:bg-danger/10 hover:text-danger" title="Hapus entri">
-                                  <x-heroicon-o-trash class="h-3.5 w-3.5" />
-                                </button>
-                              @endif
-                            </li>
-                          @endforeach
-                        </ul>
-                      @endif
-                    @endif
-                  </td>
+                    </td>
+                  @endif
                   <td class="px-5 py-3">
                     <div class="flex flex-col items-end gap-1">
                       @if($this->canManage && $this->selectedItem->isDocument())

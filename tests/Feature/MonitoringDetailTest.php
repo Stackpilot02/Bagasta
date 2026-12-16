@@ -6,6 +6,8 @@ use App\Domain\Employee\Models\Employee;
 use App\Domain\Employee\Models\Team;
 use App\Domain\Monitoring\Models\MonitoringEntry;
 use App\Domain\Monitoring\Models\MonitoringItem;
+use App\Domain\Shared\Models\ModuleDocument;
+use App\Domain\Shared\Models\ModuleFolder;
 use App\Livewire\Portal\Monitoring\MonitoringIndex;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -113,5 +115,69 @@ class MonitoringDetailTest extends TestCase
             ->set('teamId', $this->employee->team_id)
             ->assertSee('Jhoni')
             ->assertDontSee('Rina');
+    }
+
+    public function test_item_angka_tidak_menampilkan_kolom_nilai_atau_entri(): void
+    {
+        $item = MonitoringItem::create([
+            'name' => 'JP Tahunan', 'slug' => 'jp-tahunan',
+            'type' => MonitoringItem::TYPE_NUMERIC, 'period_type' => MonitoringItem::PERIOD_YEARLY,
+            'target_value' => 20, 'unit_label' => 'JP', 'is_active' => true,
+        ]);
+        MonitoringEntry::create([
+            'monitoring_item_id' => $item->id,
+            'employee_id' => $this->employee->id,
+            'period_year' => 2026,
+            'period_month' => null,
+            'title' => 'Workshop Manual JP',
+            'value' => 8,
+            'source' => 'manual',
+        ]);
+
+        Livewire::actingAs($this->manager)
+            ->test(MonitoringIndex::class, ['itemId' => $item->id, 'year' => 2026])
+            ->assertSee('Jhoni')
+            ->assertSee('8 / 20 JP')
+            ->assertSee('Tambah entri')
+            ->assertDontSee('Nilai / Entri')
+            ->assertDontSee('Belum ada entri.')
+            ->assertDontSee('Workshop Manual JP');
+    }
+
+    public function test_item_dokumen_tetap_menampilkan_kolom_bukti_dokumen(): void
+    {
+        $folder = ModuleFolder::create(['module_key' => 'kinerja', 'name' => 'SKP']);
+        $this->item->update(['source_folder_id' => $folder->id]);
+        ModuleDocument::create([
+            'module_folder_id' => $folder->id,
+            'title' => 'SKP November Jhoni',
+            'employee_id' => $this->employee->id,
+            'period_year' => 2026,
+            'period_month' => 11,
+            'external_url' => 'https://contoh.test/skp-jhoni.pdf',
+        ]);
+
+        Livewire::actingAs($this->manager)
+            ->test(MonitoringIndex::class, ['itemId' => $this->item->id, 'year' => 2026, 'month' => 11])
+            ->assertSee('Bukti Dokumen')
+            ->assertSee('SKP November Jhoni')
+            ->assertSee('https://contoh.test/skp-jhoni.pdf', false)
+            ->assertDontSee('Nilai / Entri');
+    }
+
+    public function test_halaman_detail_memilih_item_dari_query_lihat_semua(): void
+    {
+        $item = MonitoringItem::create([
+            'name' => 'JP Tahunan', 'slug' => 'jp-tahunan',
+            'type' => MonitoringItem::TYPE_NUMERIC, 'period_type' => MonitoringItem::PERIOD_YEARLY,
+            'target_value' => 20, 'unit_label' => 'JP', 'is_active' => true,
+        ]);
+
+        $this->actingAs($this->manager)
+            ->get(route('monitoring.index', ['item' => $item->slug]))
+            ->assertOk()
+            ->assertSeeHtml('<h2 class="text-sm font-semibold text-ink-900">JP Tahunan</h2>')
+            ->assertSee('Target 20 JP')
+            ->assertDontSee('Bukti Dokumen');
     }
 }
