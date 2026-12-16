@@ -384,28 +384,6 @@ class MonitoringIndex extends Component
             ->documentsByEmployee($item, $this->year, $this->monthForItem());
     }
 
-    /**
-     * Entri JP per pegawai untuk item angka.
-     */
-    public function getEntryMapProperty(): Collection
-    {
-        $item = $this->selectedItem;
-
-        if (! $item || ! $item->isNumeric()) {
-            return collect();
-        }
-
-        $month = $this->monthForItem();
-
-        return MonitoringEntry::query()
-            ->where('monitoring_item_id', $item->id)
-            ->where('period_year', $this->year)
-            ->when($month !== null, fn ($q) => $q->where('period_month', $month), fn ($q) => $q->whereNull('period_month'))
-            ->orderBy('id')
-            ->get()
-            ->groupBy('employee_id');
-    }
-
     public function openCorrection(int $employeeId): void
     {
         $this->authorizeManage();

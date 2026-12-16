@@ -114,4 +114,53 @@ class MonitoringDetailTest extends TestCase
             ->assertSee('Jhoni')
             ->assertDontSee('Rina');
     }
+
+    public function test_item_angka_tidak_menampilkan_kolom_nilai_atau_entri(): void
+    {
+        $item = MonitoringItem::create([
+            'name' => 'JP Tahunan', 'slug' => 'jp-tahunan',
+            'type' => MonitoringItem::TYPE_NUMERIC, 'period_type' => MonitoringItem::PERIOD_YEARLY,
+            'target_value' => 20, 'unit_label' => 'JP', 'is_active' => true,
+        ]);
+        MonitoringEntry::create([
+            'monitoring_item_id' => $item->id,
+            'employee_id' => $this->employee->id,
+            'period_year' => 2026,
+            'period_month' => null,
+            'title' => 'Workshop Manual JP',
+            'value' => 8,
+            'source' => 'manual',
+        ]);
+
+        Livewire::actingAs($this->manager)
+            ->test(MonitoringIndex::class, ['itemId' => $item->id, 'year' => 2026])
+            ->assertSee('Jhoni')
+            ->assertSee('8 / 20 JP')
+            ->assertSee('Tambah entri')
+            ->assertDontSee('Nilai / Entri')
+            ->assertDontSee('Belum ada entri.')
+            ->assertDontSee('Workshop Manual JP');
+    }
+
+    public function test_item_dokumen_tetap_menampilkan_kolom_bukti_dokumen(): void
+    {
+        Livewire::actingAs($this->manager)
+            ->test(MonitoringIndex::class, ['itemId' => $this->item->id, 'year' => 2026, 'month' => 11])
+            ->assertSee('Bukti Dokumen')
+            ->assertDontSee('Nilai / Entri');
+    }
+
+    public function test_halaman_detail_memilih_item_dari_query_lihat_semua(): void
+    {
+        $item = MonitoringItem::create([
+            'name' => 'JP Tahunan', 'slug' => 'jp-tahunan',
+            'type' => MonitoringItem::TYPE_NUMERIC, 'period_type' => MonitoringItem::PERIOD_YEARLY,
+            'target_value' => 20, 'unit_label' => 'JP', 'is_active' => true,
+        ]);
+
+        $this->actingAs($this->manager)
+            ->get(route('monitoring.index', ['item' => $item->slug]))
+            ->assertOk()
+            ->assertSee('JP Tahunan');
+    }
 }
