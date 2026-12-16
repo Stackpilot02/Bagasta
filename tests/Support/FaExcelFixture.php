@@ -16,10 +16,17 @@ final class FaExcelFixture
         $writer->openToFile($path);
 
         $tahun = $overrides['tahun'] ?? 2026;
+        $kolomWajib = $overrides['kolom_wajib'] ?? null;
         $rows = array_fill(0, 9, []);
         $rows[0] = [0 => $overrides['header_pertama'] ?? 'LAPORAN KETERSEDIAAN DANA DETAIL TA '.$tahun];
         $rows[2] = [0 => $overrides['periode'] ?? 'Periode Desember '.$tahun];
-        $rows[6] = [0 => 'Uraian', 17 => 'Pagu Revisi', 19 => 'Lock Pagu', 21 => 'Realisasi TA '.$tahun, 28 => 'SISA ANGGARAN'];
+        $rows[6] = [
+            0 => 'Uraian',
+            17 => $kolomWajib ?? 'Pagu Revisi',
+            19 => 'Lock Pagu',
+            21 => 'Realisasi TA '.$tahun,
+            28 => $kolomWajib ?? 'SISA ANGGARAN',
+        ];
         $rows[7] = [21 => 'Periode Lalu', 22 => 'Periode Ini', 25 => 's.d. Periode', 28 => '%'];
         $rows[8] = [
             0 => 'JUMLAH SELURUHNYA',

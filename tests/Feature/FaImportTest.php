@@ -108,6 +108,59 @@ class FaImportTest extends TestCase
         }
     }
 
+    public function test_judul_laporan_realisasi_sp2d_diterima(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(
+            FaExcelFixture::make(['header_pertama' => 'LAPORAN REALISASI SP2D TA 2026'])
+        );
+
+        $this->assertSame(2026, $import->year);
+        $this->assertSame('Desember 2026', $import->period_label);
+        $this->assertCount(20, $import->rows);
+    }
+
+    public function test_judul_laporan_fa_detail_diterima(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(
+            FaExcelFixture::make(['header_pertama' => 'LAPORAN FA DETAIL TA 2026'])
+        );
+
+        $this->assertSame(2026, $import->year);
+        $this->assertCount(20, $import->rows);
+    }
+
+    public function test_tahun_diambil_dari_periode_bila_judul_tanpa_tahun(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(
+            FaExcelFixture::make(['header_pertama' => 'LAPORAN REALISASI SP2D'])
+        );
+
+        $this->assertSame(2026, $import->year);
+        $this->assertSame('Desember 2026', $import->period_label);
+    }
+
+    public function test_tahun_judul_yang_berbeda_dari_periode_ditolak(): void
+    {
+        $this->expectException(InvalidFaFileException::class);
+        $this->expectExceptionMessage('Tahun anggaran pada judul dan periode FA tidak sesuai.');
+
+        app(ImportFaDetailAction::class)->handle(FaExcelFixture::make([
+            'header_pertama' => 'LAPORAN REALISASI SP2D TA 2025',
+            'periode' => 'Periode Desember 2026',
+        ]));
+    }
+
+    public function test_judul_valid_tanpa_penanda_struktur_ditolak(): void
+    {
+        $this->expectException(InvalidFaFileException::class);
+        $this->expectExceptionMessage('Kolom wajib laporan FA tidak lengkap.');
+
+        app(ImportFaDetailAction::class)->handle(FaExcelFixture::make([
+            'header_pertama' => 'LAPORAN REALISASI SP2D TA 2026',
+            'kolom_wajib' => 'Kolom Lain',
+        ]));
+    }
+
     public function test_berkas_dengan_total_hilang_ditolak(): void
     {
         $this->expectException(InvalidFaFileException::class);
