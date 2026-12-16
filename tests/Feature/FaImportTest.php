@@ -446,11 +446,45 @@ class FaImportTest extends TestCase
 
         Livewire::actingAs($viewer)
             ->test(FinanceDashboard::class)
+            ->assertViewHas('summary', fn ($summary) => $summary['current_ceiling'] === 14424032000.0
+                && $summary['total_realizations'] === 13814074236.0
+                && $summary['remaining_budget'] === 606367764.0
+                && $summary['realization_percentage'] === 95.77
+                && $summary['fa_period_label'] === 'Desember 2026'
+                && $summary['fa_lock'] === 3590000.0
+                && $summary['fa_realisasi_lalu'] === 13704170622.0
+                && $summary['fa_realisasi_ini'] === 109903614.0
+                && $summary['latest_revision_number'] === null);
+    }
+
+    public function test_kpi_mengabaikan_baris_tanpa_pakai(): void
+    {
+        $viewer = $this->userWith('keuangan.view');
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        $import = $this->publishedImport();
+        $import->rows()->where('code', 'GG.2897')->update(['is_included' => false]);
+
+        Livewire::actingAs($viewer)
+            ->test(FinanceDashboard::class)
+            ->assertViewHas('summary', fn ($summary) => $summary['current_ceiling'] === 14422012000.0
+                && $summary['total_realizations'] === 13812718236.0
+                && $summary['remaining_budget'] === 605703764.0
+                && $summary['realization_percentage'] === 95.78);
+    }
+
+    public function test_kpi_fallback_ke_total_tersimpan_bila_tidak_ada_baris_aktif(): void
+    {
+        $viewer = $this->userWith('keuangan.view');
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        $import = $this->publishedImport();
+        $import->rows()->update(['is_included' => false]);
+
+        Livewire::actingAs($viewer)
+            ->test(FinanceDashboard::class)
             ->assertViewHas('summary', fn ($summary) => $summary['current_ceiling'] === 8521801000.0
                 && $summary['total_realizations'] === 8091567127.0
                 && $summary['remaining_budget'] === 428438873.0
-                && $summary['fa_period_label'] === 'Desember 2026'
-                && $summary['latest_revision_number'] === null);
+                && $summary['realization_percentage'] === 94.95);
     }
 
     public function test_grafik_alert_dan_catatan_tampil(): void

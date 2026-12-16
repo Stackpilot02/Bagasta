@@ -127,8 +127,8 @@ class DashboardExecutiveTest extends TestCase
 
         $this->get('/')
             ->assertOk()
-            ->assertViewHas('budgetSummary', fn ($summary) => $summary['current_ceiling'] === 8521801000.0
-                && $summary['total_realizations'] === 8091567127.0);
+            ->assertViewHas('budgetSummary', fn ($summary) => $summary['current_ceiling'] === 14424032000.0
+                && $summary['total_realizations'] === 13814074236.0);
     }
 
     public function test_dashboard_shows_employee_composition(): void

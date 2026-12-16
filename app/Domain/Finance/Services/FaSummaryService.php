@@ -8,7 +8,25 @@ class FaSummaryService
 {
     public function applyToSummary(array $summary, BudgetFaImport $import): array
     {
-        $totals = $import->totals();
+        $rows = $import->rows->where('is_included', true);
+
+        if ($rows->isEmpty()) {
+            // Snapshot lama tanpa baris aktif tetap memakai total tersimpan agar card tidak kosong.
+            $totals = $import->totals();
+        } else {
+            $pagu = (float) $rows->sum('pagu_revisi');
+            $realisasi = (float) $rows->sum('realisasi_kumulatif');
+
+            $totals = [
+                'total_pagu' => $pagu,
+                'total_realisasi' => $realisasi,
+                'total_sisa' => (float) $rows->sum('sisa'),
+                'total_persentase' => $pagu > 0 ? round($realisasi / $pagu * 100, 2) : 0.0,
+                'total_lock' => (float) $rows->sum('lock_pagu'),
+                'total_realisasi_lalu' => (float) $rows->sum('realisasi_periode_lalu'),
+                'total_realisasi_ini' => (float) $rows->sum('realisasi_periode_ini'),
+            ];
+        }
 
         return array_merge($summary, [
             'current_ceiling' => $totals['total_pagu'],
