@@ -752,3 +752,9 @@ Kriteria keberhasilan:
 - Tombol **Lihat semua** pada setiap kartu monitoring di Dashboard tetap menuju halaman detail `/monitoring?item=<slug>` dan item sesuai slug langsung terpilih.
 - Untuk item monitoring bertipe angka (mis. **JP Tahunan**), tabel pegawai di halaman detail tidak lagi menampilkan kolom **Nilai / Entri**, daftar entri/sertifikat, maupun teks "Belum ada entri."; tabel menampilkan **Pegawai**, **Tim**, **Status** (badge Sudah/Belum, progres `x / target unit`, keterangan menunggu verifikasi, "Dikoreksi manual"), dan **Aksi** (termasuk **Tambah entri**).
 - Kolom **Bukti Dokumen** untuk item bertipe dokumen tetap ditampilkan seperti sebelumnya. Tabel usulan menunggu verifikasi dan logika perhitungan/verifikasi tidak berubah; tidak ada perubahan skema database, route, atau library.
+
+### 9.24 Dashboard Ringkasan Monitoring per Item (Aditif — Desember 2026)
+
+- Halaman `/monitoring?item=<slug>` (tujuan tombol **Lihat semua** pada kartu monitoring) memiliki tab **Ringkasan** (default) dan **Detail Pegawai**.
+- Tab **Ringkasan** menampilkan kartu KPI **Sudah Mengumpulkan**, **Belum Mengumpulkan**, **Menunggu Verifikasi** (khusus item angka: jumlah usulan dan total nilai) atau **Target per Pegawai** (item dokumen), serta **Capaian** (total dan rata-rata per pegawai; satuan mengikuti `unit_label` item atau `dokumen`), progress bar capaian keseluruhan, daftar **Pegawai dengan Capaian Terbanyak (Top 5)** dan **Pegawai dengan Capaian Terendah (Bottom 5)** berdasarkan nilai periode terpilih. Ranking memakai seluruh pegawai aktif tanpa filter tim/cari dan berlaku untuk item angka maupun dokumen.
+- Tab **Detail Pegawai** memuat filter tahun/bulan/tim/cari, tabel pegawai, tabel usulan menunggu verifikasi, Tambah entri, Koreksi, dan Kelola Item seperti sebelumnya. Tidak ada perubahan skema database, route, atau library baru.
