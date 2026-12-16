@@ -720,3 +720,10 @@ Kriteria keberhasilan:
 - Persentase realisasi card dihitung dari `total_realisasi / total_pagu × 100` (dua desimal). Bila snapshot tidak memiliki baris aktif, card memakai total tersimpan sebagai cadangan agar tidak menampilkan nol.
 - Halaman pratinjau FA menampilkan strip **Jumlah baris Pakai** (Pagu, Realisasi, Sisa, Persentase) yang ikut berubah saat checkbox `Pakai` diubah, sehingga mudah dicocokkan dengan card.
 - Input **Total** tersimpan pada pratinjau, logika ekstraksi, dan grafik realisasi tidak berubah. Tidak ada perubahan skema database, route, atau library baru.
+
+### 9.19 Snapshot FA Aktif adalah Terbitan Terakhir (Aditif — Desember 2026)
+
+- Tombol dan aksi **Jadikan aktif** pada tabel **Riwayat Impor FA** dihapus. Snapshot aktif adalah snapshot berstatus `PUBLISHED` terbaru untuk tahun anggaran terpilih.
+- Menerbitkan snapshot baru otomatis mengarsipkan snapshot aktif sebelumnya dan menjadikan snapshot baru sebagai `PUBLISHED` aktif; tidak ada lagi aktivasi manual dari arsip.
+- Snapshot arsip tetap dapat dilihat (**Lihat**) dan diduplikasi (**Duplikat**). Untuk memakai versi lama, duplikat menjadi draf lalu terbitkan, sehingga versi terbit terbaru itulah yang aktif.
+- Riwayat, status tersimpan (`draft`, `published`, `archived`), skema database, route, dan library tidak berubah.

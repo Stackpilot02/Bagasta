@@ -183,21 +183,6 @@ class FaImportManager extends Component
         $this->loadImport($copy->id);
     }
 
-    public function activate(int $importId): void
-    {
-        $this->authorizeManage();
-        $import = BudgetFaImport::findOrFail($importId);
-        abort_unless($import->year === $this->year && $import->status === BudgetFaImport::STATUS_ARCHIVED, 403);
-        DB::transaction(function () use ($import) {
-            BudgetFaImport::where('year', $this->year)
-                ->whereKeyNot($import->getKey())
-                ->where('status', BudgetFaImport::STATUS_PUBLISHED)
-                ->update(['status' => BudgetFaImport::STATUS_ARCHIVED]);
-            $import->update(['status' => BudgetFaImport::STATUS_PUBLISHED, 'published_at' => now()]);
-        });
-        $this->loadImport($import->id);
-    }
-
     public function render()
     {
         $this->refreshHistory();
