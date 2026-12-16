@@ -13,6 +13,7 @@ use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -78,6 +79,9 @@ class ModuleFolderManager extends Component
     public ?string $externalUrl = null;
 
     public $fileUpload = null;
+
+    // Banyak berkas sekaligus untuk mode tambah dokumen.
+    public array $fileUploads = [];
 
     // Penandaan dokumen untuk monitoring kepatuhan (pegawai + periode)
     public ?int $documentEmployeeId = null;
@@ -502,20 +506,38 @@ class ModuleFolderManager extends Component
         // Mode tag aktif hanya bila folder tujuan terhubung ke item monitoring.
         $tagMode = $this->monitoringTagMode;
 
-        // Isi otomatis judul dari nama berkas bila dikosongkan untuk memudahkan pengguna
-        if (blank($this->documentTitle) && $this->fileUpload) {
-            $this->documentTitle = pathinfo($this->fileUpload->getClientOriginalName(), PATHINFO_FILENAME);
+        // Kumpulkan berkas: mode edit memakai satu berkas, mode tambah memakai array (fallback properti lama).
+        $files = [];
+        if ($document) {
+            if ($this->fileUpload) {
+                $files = [$this->fileUpload];
+            }
+        } else {
+            $files = array_values($this->fileUploads);
+            if ($files === [] && $this->fileUpload) {
+                $files = [$this->fileUpload];
+            }
         }
+        $isMulti = count($files) > 1;
+
+        // Isi otomatis judul dari nama berkas bila dikosongkan untuk satu berkas.
+        if (blank($this->documentTitle) && count($files) === 1) {
+            $this->documentTitle = $this->autoDocumentTitle($files[0]);
+        }
+
+        $fileRules = 'file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,zip|max:25600';
 
         $this->validate([
             'targetFolderId' => [
                 'required',
                 Rule::exists('module_folders', 'id')->where('module_key', $this->moduleKey),
             ],
-            'documentTitle' => 'required|string|max:255',
+            'documentTitle' => ($isMulti ? 'nullable' : 'required').'|string|max:255',
             'documentDescription' => 'nullable|string|max:1000',
             'externalUrl' => 'nullable|url:http,https|max:500',
-            'fileUpload' => 'nullable|file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,zip|max:25600',
+            'fileUpload' => 'nullable|'.$fileRules,
+            'fileUploads' => ['nullable', 'array', 'max:20'],
+            'fileUploads.*' => $fileRules,
             // Folder yang terhubung ke item monitoring wajib ditandai pegawai dan periode.
             'documentEmployeeId' => [
                 'nullable',
@@ -546,24 +568,19 @@ class ModuleFolderManager extends Component
         }
 
         $hasExistingFile = $document?->file_id !== null;
-        if (! $this->fileUpload && blank($this->externalUrl) && ! $hasExistingFile) {
-            $this->addError('fileUpload', 'Unggah berkas dokumen atau isi tautan eksternal.');
+        if ($files === [] && blank($this->externalUrl) && ! $hasExistingFile) {
+            $this->addError($document ? 'fileUpload' : 'fileUploads', 'Unggah minimal satu berkas atau isi tautan eksternal.');
 
             return;
         }
 
-        $oldFile = $document?->file;
-        $newFileModel = null;
+        if ($isMulti && filled($this->externalUrl)) {
+            $this->addError('externalUrl', 'Tautan eksternal hanya dapat dipakai untuk satu dokumen.');
 
-        if ($this->fileUpload) {
-            $newFileModel = app(StoreFile::class)->handle(
-                $this->fileUpload,
-                'module-documents/'.$this->moduleKey,
-                $this->moduleKey,
-                FileSource::labelFor($this->moduleKey, $this->folderLabel((int) $this->targetFolderId)),
-                $this->externalUrl ?: null,
-            );
+            return;
         }
+
+        $folderLabel = FileSource::labelFor($this->moduleKey, $this->folderLabel((int) $this->targetFolderId));
 
         $tags = [];
         if ($tagMode !== null) {
@@ -574,8 +591,21 @@ class ModuleFolderManager extends Component
             ];
         }
 
-        $savedDocument = DB::transaction(function () use ($document, $newFileModel, $tags) {
-            if ($document) {
+        if ($document) {
+            $oldFile = $document->file;
+            $newFileModel = null;
+
+            if ($files !== []) {
+                $newFileModel = app(StoreFile::class)->handle(
+                    $files[0],
+                    'module-documents/'.$this->moduleKey,
+                    $this->moduleKey,
+                    $folderLabel,
+                    $this->externalUrl ?: null,
+                );
+            }
+
+            DB::transaction(function () use ($document, $newFileModel, $tags) {
                 $document->update([
                     'module_folder_id' => $this->targetFolderId,
                     'title' => trim($this->documentTitle),
@@ -584,35 +614,82 @@ class ModuleFolderManager extends Component
                     'file_id' => $newFileModel ? $newFileModel->id : $document->file_id,
                     ...$tags,
                 ]);
-                $saved = $document;
-            } else {
-                $saved = ModuleDocument::create([
-                    'module_folder_id' => $this->targetFolderId,
-                    'title' => trim($this->documentTitle),
-                    'description' => $this->documentDescription ?: null,
-                    'external_url' => $this->externalUrl ?: null,
-                    'file_id' => $newFileModel?->id,
-                    'created_by' => auth()->id(),
-                    ...$tags,
-                ]);
+
+                $document->file?->update(['external_url' => $this->externalUrl ?: null]);
+                // Sinkronisasi entri JP harus satu transaksi dengan perubahan dokumen agar tidak ada data parsial.
+                $this->syncDocumentJpEntries($document);
+            });
+
+            if ($newFileModel && $oldFile && $oldFile->id !== $newFileModel->id) {
+                Storage::disk($oldFile->storage_disk)->delete($oldFile->storage_path);
+                $oldFile->delete();
             }
+        } else {
+            $storedFiles = [];
 
-            $saved->file?->update(['external_url' => $this->externalUrl ?: null]);
-            // Sinkronisasi entri JP harus satu transaksi dengan perubahan dokumen agar tidak ada data parsial.
-            $this->syncDocumentJpEntries($saved);
+            try {
+                DB::transaction(function () use ($files, $tags, $isMulti, $folderLabel, &$storedFiles) {
+                    if ($files === []) {
+                        $saved = ModuleDocument::create([
+                            'module_folder_id' => $this->targetFolderId,
+                            'title' => trim($this->documentTitle),
+                            'description' => $this->documentDescription ?: null,
+                            'external_url' => $this->externalUrl ?: null,
+                            'file_id' => null,
+                            'created_by' => auth()->id(),
+                            ...$tags,
+                        ]);
+                        $this->syncDocumentJpEntries($saved);
 
-            return $saved;
-        });
+                        return;
+                    }
 
-        if ($newFileModel && $oldFile && $oldFile->id !== $newFileModel->id) {
-            Storage::disk($oldFile->storage_disk)->delete($oldFile->storage_path);
-            $oldFile->delete();
+                    foreach ($files as $file) {
+                        $stored = app(StoreFile::class)->handle(
+                            $file,
+                            'module-documents/'.$this->moduleKey,
+                            $this->moduleKey,
+                            $folderLabel,
+                            $isMulti ? null : ($this->externalUrl ?: null),
+                        );
+                        $storedFiles[] = $stored;
+
+                        $saved = ModuleDocument::create([
+                            'module_folder_id' => $this->targetFolderId,
+                            'title' => $isMulti ? $this->autoDocumentTitle($file) : trim($this->documentTitle),
+                            'description' => $this->documentDescription ?: null,
+                            'external_url' => $isMulti ? null : ($this->externalUrl ?: null),
+                            'file_id' => $stored->id,
+                            'created_by' => auth()->id(),
+                            ...$tags,
+                        ]);
+                        $this->syncDocumentJpEntries($saved);
+                    }
+                });
+            } catch (\Throwable $exception) {
+                // Record File sudah di-rollback; hapus berkas fisik yang sempat tersimpan.
+                foreach ($storedFiles as $stored) {
+                    Storage::disk($stored->storage_disk)->delete($stored->storage_path);
+                }
+
+                throw $exception;
+            }
         }
 
         // Edit dapat mengeluarkan dokumen dari filter aktif; kembali ke halaman pertama.
         $this->resetPage();
         $this->closeDocumentModal();
         $this->dispatch('toast', message: 'Dokumen berhasil disimpan.');
+    }
+
+    /**
+     * Judul dokumen otomatis dari nama berkas tanpa ekstensi.
+     */
+    private function autoDocumentTitle(UploadedFile $file): string
+    {
+        $name = trim(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
+
+        return mb_substr($name !== '' ? $name : 'Dokumen', 0, 255);
     }
 
     public function openRenameDocument(int $documentId): void
@@ -784,6 +861,7 @@ class ModuleFolderManager extends Component
         $this->documentDescription = null;
         $this->externalUrl = null;
         $this->fileUpload = null;
+        $this->fileUploads = [];
         $this->documentEmployeeId = null;
         $this->documentPeriodYear = null;
         $this->documentPeriodMonth = null;
