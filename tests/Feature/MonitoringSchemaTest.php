@@ -91,4 +91,28 @@ class MonitoringSchemaTest extends TestCase
     {
         $this->assertTrue(Schema::hasColumn('monitoring_entries', 'module_document_id'));
     }
+
+    public function test_relasi_dan_unique_module_document_id_terpasang(): void
+    {
+        $indexes = collect(Schema::getIndexes('monitoring_entries'));
+        $this->assertTrue($indexes->contains(
+            fn ($index) => $index['name'] === 'monitoring_entries_document_item_unique' && $index['unique']
+        ));
+
+        $foreignKeys = collect(Schema::getForeignKeys('monitoring_entries'));
+        $this->assertTrue($foreignKeys->contains(
+            fn ($key) => $key['columns'] === ['module_document_id'] && $key['foreign_table'] === 'module_documents'
+        ));
+    }
+
+    public function test_migrasi_module_document_id_dapat_di_rollback(): void
+    {
+        $migration = require database_path('migrations/2026_12_16_000001_add_module_document_id_to_monitoring_entries_table.php');
+
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('monitoring_entries', 'module_document_id'));
+
+        $migration->up();
+        $this->assertTrue(Schema::hasColumn('monitoring_entries', 'module_document_id'));
+    }
 }

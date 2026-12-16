@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Domain\Employee\Models\Employee;
+use App\Domain\Monitoring\Actions\ApproveMonitoringSubmissionAction;
+use App\Domain\Monitoring\Actions\CreateMonitoringSubmissionAction;
 use App\Domain\Monitoring\Models\MonitoringEntry;
 use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Domain\Monitoring\Services\MonitoringProgressService;
@@ -168,5 +170,149 @@ class MonitoringDocumentJpTest extends TestCase
             'value' => 6,
             'source' => 'document',
         ]);
+    }
+
+    public function test_simpan_dokumen_dan_entri_jp_dibatalkan_bila_sinkronisasi_gagal(): void
+    {
+        $this->uploadCertificate([$this->item->id => '8'])->call('saveDocument')->assertHasNoErrors();
+        $document = ModuleDocument::firstOrFail();
+
+        MonitoringEntry::updating(function () {
+            throw new \RuntimeException('Gagal sinkronisasi');
+        });
+
+        try {
+            Livewire::actingAs($this->user)
+                ->test(ModuleFolderManager::class, ['moduleKey' => 'kepegawaian'])
+                ->call('openEditDocument', $document->id)
+                ->set('documentTitle', 'Judul Baru')
+                ->set("documentJpValues.{$this->item->id}", '10')
+                ->call('saveDocument');
+            $this->fail('Seharusnya melempar exception');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Gagal sinkronisasi', $exception->getMessage());
+        } finally {
+            MonitoringEntry::flushEventListeners();
+        }
+
+        $this->assertSame('Workshop Statistik', $document->fresh()->title);
+        $this->assertSame('8.00', MonitoringEntry::firstOrFail()->value);
+    }
+
+    public function test_dokumen_hasil_approval_usulan_tidak_menghitung_ganda_saat_diedit(): void
+    {
+        $this->actingAs($this->user);
+        $submission = app(CreateMonitoringSubmissionAction::class)->execute(
+            $this->item,
+            $this->employee->id,
+            'Workshop Statistik',
+            null,
+            8,
+            UploadedFile::fake()->create('sertifikat.pdf', 100, 'application/pdf'),
+        );
+        app(ApproveMonitoringSubmissionAction::class)->execute($submission, 8, $this->user->id);
+
+        $document = ModuleDocument::firstOrFail();
+        $entry = MonitoringEntry::firstOrFail();
+        $this->assertSame($document->id, $entry->module_document_id);
+        $this->assertSame('submission', $entry->source);
+
+        Livewire::actingAs($this->user)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'kepegawaian'])
+            ->call('openEditDocument', $document->id)
+            ->assertSet("documentJpValues.{$this->item->id}", fn ($value) => (float) $value === 8.0)
+            ->set("documentJpValues.{$this->item->id}", '10')
+            ->call('saveDocument')
+            ->assertHasNoErrors();
+
+        $this->assertSame(1, MonitoringEntry::count());
+        $status = app(MonitoringProgressService::class)->statusFor($this->item, $this->employee->id, (int) now()->format('Y'), null);
+        $this->assertSame(10.0, $status['value']);
+    }
+
+    public function test_rename_cepat_menyinkronkan_judul_entri_jp(): void
+    {
+        $this->uploadCertificate([$this->item->id => '8'])->call('saveDocument')->assertHasNoErrors();
+        $document = ModuleDocument::firstOrFail();
+
+        Livewire::actingAs($this->user)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'kepegawaian'])
+            ->call('openRenameDocument', $document->id)
+            ->set('renameTitle', 'Judul Sertifikat Baru')
+            ->call('saveRename')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Judul Sertifikat Baru', MonitoringEntry::firstOrFail()->title);
+    }
+
+    public function test_hapus_folder_menghapus_entri_jp_tertaut(): void
+    {
+        $this->uploadCertificate([$this->item->id => '8'])->call('saveDocument')->assertHasNoErrors();
+
+        Livewire::actingAs($this->user)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'kepegawaian'])
+            ->call('deleteFolder', $this->subfolder->id);
+
+        $this->assertSame(0, ModuleDocument::count());
+        $this->assertSame(0, MonitoringEntry::count());
+    }
+
+    public function test_dua_item_numerik_pada_satu_folder_disimpan_per_item(): void
+    {
+        $itemB = MonitoringItem::create([
+            'name' => 'JP Lain', 'slug' => 'jp-lain',
+            'type' => MonitoringItem::TYPE_NUMERIC, 'period_type' => MonitoringItem::PERIOD_YEARLY,
+            'target_value' => 10, 'unit_label' => 'JP',
+            'source_module_key' => 'kepegawaian', 'source_folder_id' => $this->folder->id,
+            'is_active' => true,
+        ]);
+
+        $this->uploadCertificate([$this->item->id => '8', $itemB->id => '4'])
+            ->call('saveDocument')
+            ->assertHasNoErrors();
+
+        $this->assertSame(2, MonitoringEntry::count());
+        $this->assertDatabaseHas('monitoring_entries', ['monitoring_item_id' => $this->item->id, 'value' => 8]);
+        $this->assertDatabaseHas('monitoring_entries', ['monitoring_item_id' => $itemB->id, 'value' => 4]);
+    }
+
+    public function test_pindah_ke_folder_item_numerik_lain_mengganti_entri(): void
+    {
+        $itemB = MonitoringItem::create([
+            'name' => 'JP Lain', 'slug' => 'jp-lain',
+            'type' => MonitoringItem::TYPE_NUMERIC, 'period_type' => MonitoringItem::PERIOD_YEARLY,
+            'target_value' => 10, 'unit_label' => 'JP',
+            'source_module_key' => 'kepegawaian', 'source_folder_id' => $this->otherFolder->id,
+            'is_active' => true,
+        ]);
+
+        $this->uploadCertificate([$this->item->id => '8'])->call('saveDocument')->assertHasNoErrors();
+        $document = ModuleDocument::firstOrFail();
+
+        Livewire::actingAs($this->user)
+            ->test(ModuleFolderManager::class, ['moduleKey' => 'kepegawaian'])
+            ->call('openEditDocument', $document->id)
+            ->set('targetFolderId', $this->otherFolder->id)
+            ->set('documentJpValues', [$itemB->id => '5'])
+            ->call('saveDocument')
+            ->assertHasNoErrors();
+
+        $this->assertSame(1, MonitoringEntry::count());
+        $this->assertDatabaseHas('monitoring_entries', [
+            'module_document_id' => $document->id,
+            'monitoring_item_id' => $itemB->id,
+            'value' => 5,
+        ]);
+    }
+
+    public function test_jumlah_jp_di_luar_batas_ditolak(): void
+    {
+        $this->uploadCertificate([$this->item->id => '0'])->call('saveDocument')->assertHasErrors("documentJpValues.{$this->item->id}");
+        $this->uploadCertificate([$this->item->id => '1000.01'])->call('saveDocument')->assertHasErrors("documentJpValues.{$this->item->id}");
+        $this->assertSame(0, ModuleDocument::count());
+        $this->assertSame(0, MonitoringEntry::count());
+
+        $this->uploadCertificate([$this->item->id => '0.01'])->call('saveDocument')->assertHasNoErrors();
+        $this->assertSame(1, ModuleDocument::count());
     }
 }
