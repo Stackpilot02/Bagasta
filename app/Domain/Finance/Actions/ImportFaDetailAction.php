@@ -96,20 +96,24 @@ class ImportFaDetailAction
         $totalIndex = $this->findRowIndex($rows, 'JUMLAH SELURUHNYA');
         $totalRow = $totalIndex === null ? [] : $rows[$totalIndex];
 
-        // Judul laporan bisa berbeda (mis. REALISASI SP2D), tetapi tetap harus diawali LAPORAN
-        // dan memuat kata kunci jenis laporan FA.
-        $title = '';
+        // Judul laporan bisa berbeda dan tidak selalu di baris pertama (bisa ada kop/catatan di atasnya).
+        // Terima judul yang diawali LAPORAN dan memuat kata kunci jenis laporan FA.
+        $title = null;
         foreach (array_slice($rows, 0, 12) as $row) {
             $candidate = trim(implode(' ', array_map('strval', $row)));
-            if ($candidate !== '') {
+            if ($candidate === '' || ! str_starts_with(strtolower($candidate), 'laporan')) {
+                continue;
+            }
+            $lowerCandidate = strtolower($candidate);
+            $isFaTitle = str_contains($lowerCandidate, 'realisasi')
+                || str_contains($lowerCandidate, 'ketersediaan dana')
+                || preg_match('/\bFA\b/i', $candidate) === 1;
+            if ($isFaTitle) {
                 $title = $candidate;
                 break;
             }
         }
-        $lowerTitle = strtolower($title);
-        $isFaTitle = str_starts_with($lowerTitle, 'laporan')
-            && (str_contains($lowerTitle, 'realisasi') || str_contains($lowerTitle, 'ketersediaan dana') || str_contains($lowerTitle, 'fa'));
-        if (! $isFaTitle) {
+        if ($title === null) {
             throw new InvalidFaFileException('Header laporan FA tidak dikenali.');
         }
 

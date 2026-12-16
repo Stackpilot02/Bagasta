@@ -102,6 +102,7 @@ class FaImportTest extends TestCase
         Storage::fake('local');
 
         $this->expectException(InvalidFaFileException::class);
+        $this->expectExceptionMessage('Header laporan FA tidak dikenali.');
 
         try {
             app(ImportFaDetailAction::class)->handle(FaExcelFixture::make(['header_pertama' => 'BUKAN LAPORAN FA']));
@@ -132,14 +133,46 @@ class FaImportTest extends TestCase
         $this->assertCount(20, $import->rows);
     }
 
-    public function test_tahun_diambil_dari_periode_bila_judul_tanpa_tahun(): void
+    public function test_judul_fa_setelah_baris_pengantar_diterima(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(FaExcelFixture::make([
+            'header_pertama' => 'LAPORAN REALISASI SP2D TA 2026',
+            'baris_awal' => [['CATATAN INTERNAL']],
+        ]));
+
+        $this->assertSame(2026, $import->year);
+        $this->assertCount(20, $import->rows);
+    }
+
+    public function test_judul_lama_ketersediaan_dana_diterima(): void
     {
         $import = app(ImportFaDetailAction::class)->handle(
-            FaExcelFixture::make(['header_pertama' => 'LAPORAN REALISASI SP2D'])
+            FaExcelFixture::make(['header_pertama' => 'LAPORAN KETERSEDIAAN DANA DETAIL TA 2026'])
         );
 
         $this->assertSame(2026, $import->year);
-        $this->assertSame('Desember 2026', $import->period_label);
+        $this->assertCount(20, $import->rows);
+    }
+
+    public function test_judul_mengandung_fa_bukan_kata_terpisah_ditolak(): void
+    {
+        $this->expectException(InvalidFaFileException::class);
+        $this->expectExceptionMessage('Header laporan FA tidak dikenali.');
+
+        app(ImportFaDetailAction::class)->handle(
+            FaExcelFixture::make(['header_pertama' => 'LAPORAN FASILITAS TA 2026'])
+        );
+    }
+
+    public function test_tahun_diambil_dari_periode_bila_judul_tanpa_tahun(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(FaExcelFixture::make([
+            'header_pertama' => 'LAPORAN REALISASI SP2D',
+            'periode' => 'Periode Desember 2025',
+        ]));
+
+        $this->assertSame(2025, $import->year);
+        $this->assertSame('Desember 2025', $import->period_label);
     }
 
     public function test_tahun_judul_yang_berbeda_dari_periode_ditolak(): void

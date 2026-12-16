@@ -70,6 +70,11 @@ final class FaExcelFixture
             $rows[] = self::dataRow([$item[0], $item[1], $item[2], 1, 0, 0, 0, 1, 1, 0]);
         }
 
+        if (! empty($overrides['baris_awal'])) {
+            // Baris pengantar/kop di atas judul untuk menguji deteksi judul yang tidak di baris pertama.
+            $rows = array_merge($overrides['baris_awal'], $rows);
+        }
+
         foreach ($rows as $row) {
             $values = array_fill(0, 31, null);
             foreach ($row as $index => $value) {
