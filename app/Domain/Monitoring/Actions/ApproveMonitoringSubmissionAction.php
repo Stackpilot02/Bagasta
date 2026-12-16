@@ -61,7 +61,7 @@ class ApproveMonitoringSubmissionAction
             ]);
 
             if ($locked->file_id && $item?->source_folder_id) {
-                ModuleDocument::create([
+                $document = ModuleDocument::create([
                     'module_folder_id' => $item->source_folder_id,
                     'file_id' => $locked->file_id,
                     'title' => $locked->title,
@@ -70,6 +70,9 @@ class ApproveMonitoringSubmissionAction
                     'period_month' => $locked->period_month,
                     'created_by' => $reviewer,
                 ]);
+
+                // Tautkan entri hasil verifikasi ke dokumen cermin agar edit dokumen tidak membuat entri ganda.
+                $entry->update(['module_document_id' => $document->id]);
             }
 
             app(AuditLogger::class)->record('monitoring.submission.approved', $locked);

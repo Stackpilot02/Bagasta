@@ -10,6 +10,7 @@ use App\Domain\Monitoring\Models\MonitoringSubmission;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class MonitoringSchemaTest extends TestCase
@@ -84,5 +85,34 @@ class MonitoringSchemaTest extends TestCase
         $this->assertSame($employee->id, $override->employee->id);
         $this->assertSame($employee->id, $document->employee->id);
         $this->assertSame('November 2026', $item->periodLabel(2026, 11));
+    }
+
+    public function test_tabel_monitoring_entries_memiliki_module_document_id(): void
+    {
+        $this->assertTrue(Schema::hasColumn('monitoring_entries', 'module_document_id'));
+    }
+
+    public function test_relasi_dan_unique_module_document_id_terpasang(): void
+    {
+        $indexes = collect(Schema::getIndexes('monitoring_entries'));
+        $this->assertTrue($indexes->contains(
+            fn ($index) => $index['name'] === 'monitoring_entries_document_item_unique' && $index['unique']
+        ));
+
+        $foreignKeys = collect(Schema::getForeignKeys('monitoring_entries'));
+        $this->assertTrue($foreignKeys->contains(
+            fn ($key) => $key['columns'] === ['module_document_id'] && $key['foreign_table'] === 'module_documents'
+        ));
+    }
+
+    public function test_migrasi_module_document_id_dapat_di_rollback(): void
+    {
+        $migration = require database_path('migrations/2026_12_16_000001_add_module_document_id_to_monitoring_entries_table.php');
+
+        $migration->down();
+        $this->assertFalse(Schema::hasColumn('monitoring_entries', 'module_document_id'));
+
+        $migration->up();
+        $this->assertTrue(Schema::hasColumn('monitoring_entries', 'module_document_id'));
     }
 }
