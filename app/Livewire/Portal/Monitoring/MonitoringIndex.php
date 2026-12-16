@@ -9,6 +9,7 @@ use App\Domain\Monitoring\Actions\RejectMonitoringSubmissionAction;
 use App\Domain\Monitoring\Models\MonitoringEntry;
 use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Domain\Monitoring\Models\MonitoringOverride;
+use App\Domain\Monitoring\Models\MonitoringSubmission;
 use App\Domain\Monitoring\Services\MonitoringProgressService;
 use App\Domain\Shared\Models\ModuleFolder;
 use Illuminate\Contracts\View\View;
@@ -387,10 +388,16 @@ class MonitoringIndex extends Component
 
         $service = app(MonitoringProgressService::class);
         $month = $this->monthForItem();
-        $summary = $service->summary($item, $this->year, $month);
         $rows = $service->rows($item, $this->year, $month);
+        $total = $rows->count();
+        $done = $rows->where('done', true)->count();
+        $summary = [
+            'total' => $total,
+            'done' => $done,
+            'percentage' => $total > 0 ? round($done / $total * 100, 1) : 0.0,
+        ];
         $totalValue = (float) $rows->sum(fn ($row) => (float) $row['value']);
-        $averageValue = $summary['total'] > 0 ? round($totalValue / $summary['total'], 2) : 0.0;
+        $averageValue = $total > 0 ? round($totalValue / $total, 2) : 0.0;
 
         $descending = $rows->sort(function (array $left, array $right): int {
             return ((float) $right['value'] <=> (float) $left['value'])
@@ -401,18 +408,45 @@ class MonitoringIndex extends Component
                 ?: strcmp($left['employee']->name, $right['employee']->name);
         })->values();
 
-        $pending = $item->isNumeric() ? $this->pendingSubmissions : collect();
+        $pendingCount = 0;
+        $pendingValue = 0.0;
+
+        if ($item->isNumeric()) {
+            // Query ringan: dashboard tidak membutuhkan relasi berkas/pegawai usulan.
+            $pending = MonitoringSubmission::query()
+                ->where('monitoring_item_id', $item->id)
+                ->pending()
+                ->where('period_year', $this->year)
+                ->when($month !== null, fn ($q) => $q->where('period_month', $month), fn ($q) => $q->whereNull('period_month'))
+                ->selectRaw('COUNT(*) as total_count, COALESCE(SUM(value), 0) as total_value')
+                ->toBase()
+                ->first();
+            $pendingCount = (int) ($pending->total_count ?? 0);
+            $pendingValue = (float) ($pending->total_value ?? 0);
+        }
 
         return [
             'summary' => $summary,
             'remaining' => max(0, $summary['total'] - $summary['done']),
             'total_value' => $totalValue,
             'average_value' => $averageValue,
-            'pending_count' => $pending->count(),
-            'pending_value' => (float) $pending->sum('value'),
+            'pending_count' => $pendingCount,
+            'pending_value' => $pendingValue,
             'top' => $descending->take(5),
             'bottom' => $ascending->take(5),
         ];
+    }
+
+    /**
+     * Ringkasan header mengikuti tab: Detail memakai filter aktif, Ringkasan memakai seluruh pegawai.
+     *
+     * @return array{total: int, done: int, percentage: float}
+     */
+    public function getDisplaySummaryProperty(): array
+    {
+        return $this->viewMode === 'detail'
+            ? $this->summary
+            : $this->dashboardData['summary'];
     }
 
     /**
@@ -689,9 +723,11 @@ class MonitoringIndex extends Component
 
     public function render(): View
     {
-        // Isi awal kolom verifikasi tanpa menimpa nilai yang sudah diketik pengguna.
-        foreach ($this->pendingSubmissions as $submission) {
-            $this->verificationValues[$submission->id] ??= (string) $submission->value;
+        // Isi awal kolom verifikasi hanya diperlukan di tab Detail.
+        if ($this->viewMode === 'detail') {
+            foreach ($this->pendingSubmissions as $submission) {
+                $this->verificationValues[$submission->id] ??= (string) $submission->value;
+            }
         }
 
         return view('livewire.portal.monitoring.monitoring-index', [

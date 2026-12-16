@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Domain\Employee\Models\Employee;
+use App\Domain\Employee\Models\Team;
 use App\Domain\Monitoring\Models\MonitoringEntry;
 use App\Domain\Monitoring\Models\MonitoringItem;
+use App\Domain\Monitoring\Models\MonitoringSubmission;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
 use App\Livewire\Portal\Monitoring\MonitoringIndex;
@@ -33,10 +35,10 @@ class MonitoringDashboardSummaryTest extends TestCase
         $this->manager->givePermissionTo(['monitoring.view', 'monitoring.manage']);
     }
 
-    private function employee(string $name, string $nip): Employee
+    private function employee(string $name, string $nip, ?int $teamId = null): Employee
     {
         return Employee::create([
-            'nip' => $nip, 'name' => $name, 'employment_status' => 'PNS', 'is_active' => true,
+            'nip' => $nip, 'name' => $name, 'employment_status' => 'PNS', 'is_active' => true, 'team_id' => $teamId,
         ]);
     }
 
@@ -61,6 +63,11 @@ class MonitoringDashboardSummaryTest extends TestCase
                 ]);
             }
         }
+        MonitoringSubmission::create([
+            'monitoring_item_id' => $item->id, 'employee_id' => $b->id,
+            'period_year' => 2026, 'period_month' => null,
+            'title' => 'Usulan Pending', 'value' => 4, 'status' => MonitoringSubmission::STATUS_PENDING,
+        ]);
 
         Livewire::actingAs($this->manager)
             ->test(MonitoringIndex::class, ['itemId' => $item->id, 'year' => 2026])
@@ -71,9 +78,12 @@ class MonitoringDashboardSummaryTest extends TestCase
             ->assertSee('Pegawai dengan Capaian Terendah')
             ->assertSee('Total JP Terkumpul')
             ->assertSee('60 JP')
-            ->assertSee('20 JP')
+            ->assertSee('Rata-rata 20 JP per pegawai')
+            ->assertSee('Menunggu Verifikasi')
+            ->assertSee('1 usulan')
+            ->assertSee('4 JP belum dihitung')
             ->assertSeeInOrder(['Andi', '52 JP', 'Budi', '8 JP'])
-            ->assertSee('Citra')
+            ->assertSeeInOrder(['Pegawai dengan Capaian Terendah', 'Citra', '0 JP', 'Budi', '8 JP'])
             ->assertDontSee('Tambah entri');
 
         Livewire::actingAs($this->manager)
@@ -94,6 +104,7 @@ class MonitoringDashboardSummaryTest extends TestCase
             'is_active' => true,
         ]);
         $employee = $this->employee('Dewi', '199001012020011009');
+        $other = $this->employee('Eka', '199001012020011010');
         ModuleDocument::create([
             'module_folder_id' => $folder->id, 'title' => 'SKP Januari',
             'employee_id' => $employee->id, 'period_year' => 2026, 'period_month' => 1,
@@ -102,9 +113,42 @@ class MonitoringDashboardSummaryTest extends TestCase
         Livewire::actingAs($this->manager)
             ->test(MonitoringIndex::class, ['itemId' => $item->id, 'year' => 2026, 'month' => 1])
             ->assertSee('Pegawai dengan Capaian Terbanyak')
-            ->assertSee('Dewi')
-            ->assertSee('1 dokumen')
-            ->assertDontSee('Nilai / Entri');
+            ->assertSee('Rata-rata 0,5 dokumen per pegawai')
+            ->assertSeeInOrder(['Pegawai dengan Capaian Terbanyak', 'Dewi', '1 dokumen'])
+            ->assertSeeInOrder(['Pegawai dengan Capaian Terendah', $other->name, '0 dokumen']);
+    }
+
+    public function test_filter_tim_dan_cari_tidak_memengaruhi_ringkasan(): void
+    {
+        $item = MonitoringItem::create([
+            'name' => 'JP Tahunan', 'slug' => 'jp-tahunan',
+            'type' => MonitoringItem::TYPE_NUMERIC, 'period_type' => MonitoringItem::PERIOD_YEARLY,
+            'target_value' => 20, 'unit_label' => 'JP', 'is_active' => true,
+        ]);
+        $team = Team::create(['code' => 'T1', 'name' => 'Tim Satu', 'is_active' => true]);
+        $otherTeam = Team::create(['code' => 'T2', 'name' => 'Tim Dua', 'is_active' => true]);
+        $a = $this->employee('Andi', '199001012020011001', $team->id);
+        $b = $this->employee('Budi', '199001012020011002', $otherTeam->id);
+
+        foreach ([[$a, 52], [$b, 8]] as [$employee, $value]) {
+            MonitoringEntry::create([
+                'monitoring_item_id' => $item->id, 'employee_id' => $employee->id,
+                'period_year' => 2026, 'period_month' => null,
+                'title' => 'Kegiatan '.$employee->name, 'value' => $value, 'source' => 'manual',
+            ]);
+        }
+
+        Livewire::actingAs($this->manager)
+            ->test(MonitoringIndex::class, ['itemId' => $item->id, 'year' => 2026])
+            ->set('teamId', $team->id)
+            ->set('search', 'Andi')
+            ->assertSet('viewMode', 'summary')
+            ->assertSee('1/2')
+            ->assertSee('Budi')
+            ->call('showDetail')
+            ->assertSee('Andi')
+            ->assertDontSee('Budi')
+            ->assertSee('1/1');
     }
 
     public function test_halaman_lihat_semua_default_ke_ringkasan_item_terpilih(): void

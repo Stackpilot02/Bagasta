@@ -158,12 +158,12 @@
         <div class="min-w-[220px] rounded-xl border border-border-200 bg-surface-50 p-3">
           <div class="flex items-baseline justify-between">
             <p class="text-xs font-medium text-ink-500">Sudah mengumpulkan</p>
-            <p class="text-sm font-bold text-ink-900">{{ $this->summary['done'] }}/{{ $this->summary['total'] }}</p>
+            <p class="text-sm font-bold text-ink-900">{{ $this->displaySummary['done'] }}/{{ $this->displaySummary['total'] }}</p>
           </div>
           <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-white ring-1 ring-border-200">
-            <div class="h-full rounded-full bg-bps-green-600 transition-all" style="width: {{ $this->summary['percentage'] }}%"></div>
+            <div class="h-full rounded-full bg-bps-green-600 transition-all" style="width: {{ $this->displaySummary['percentage'] }}%"></div>
           </div>
-          <p class="mt-1 text-right text-[11px] font-semibold text-ink-600">{{ $this->summary['percentage'] }}%</p>
+          <p class="mt-1 text-right text-[11px] font-semibold text-ink-600">{{ $this->displaySummary['percentage'] }}%</p>
         </div>
       </div>
 
@@ -322,7 +322,7 @@
             @if($dashItem->isNumeric())
               <div class="rounded-xl border border-border-200 bg-surface-50 p-4">
                 <p class="text-xs font-semibold text-ink-500">Menunggu Verifikasi</p>
-                <p class="mt-1 text-2xl font-bold text-ink-900">{{ $dash['pending_count'] }}</p>
+                <p class="mt-1 text-2xl font-bold text-ink-900">{{ $dash['pending_count'] }} usulan</p>
                 <p class="mt-0.5 text-xs font-semibold text-ink-600">{{ $formatNumber($dash['pending_value']) }} {{ $dashUnit }} belum dihitung</p>
               </div>
             @else
