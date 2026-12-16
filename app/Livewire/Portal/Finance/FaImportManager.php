@@ -56,10 +56,12 @@ class FaImportManager extends Component
             $import = $action->handle($this->faUpload, $this->year, auth()->id());
         } catch (InvalidFaFileException $exception) {
             $this->addError('faUpload', $exception->getMessage());
+
             return;
         } catch (\Throwable $exception) {
             report($exception);
             $this->addError('faUpload', 'Berkas FA tidak dapat dibaca. Pastikan formatnya .xlsx dan sesuai template FA.');
+
             return;
         }
         $this->loadImport($import->id);
@@ -91,6 +93,7 @@ class FaImportManager extends Component
 
         if (collect($this->rows)->where('is_included', true)->isEmpty()) {
             $this->addError('rows', 'Minimal satu baris harus diaktifkan sebelum terbit.');
+
             return;
         }
 
@@ -135,6 +138,26 @@ class FaImportManager extends Component
         $this->isDraft = $import->status === BudgetFaImport::STATUS_DRAFT;
         $this->totals = $import->totals();
         $this->rows = $import->rows->map(fn ($row) => $row->toArray())->all();
+    }
+
+    /**
+     * Jumlah baris yang dicentang Pakai; angka ini yang dipakai card dashboard.
+     *
+     * @return array{jumlah: int, pagu: float, realisasi: float, sisa: float, persentase: float}
+     */
+    public function getIncludedTotalsProperty(): array
+    {
+        $rows = collect($this->rows)->filter(fn ($row) => filter_var($row['is_included'] ?? false, FILTER_VALIDATE_BOOLEAN));
+        $pagu = (float) $rows->sum(fn ($row) => (float) ($row['pagu_revisi'] ?? 0));
+        $realisasi = (float) $rows->sum(fn ($row) => (float) ($row['realisasi_kumulatif'] ?? 0));
+
+        return [
+            'jumlah' => $rows->count(),
+            'pagu' => $pagu,
+            'realisasi' => $realisasi,
+            'sisa' => (float) $rows->sum(fn ($row) => (float) ($row['sisa'] ?? 0)),
+            'persentase' => $pagu > 0 ? round($realisasi / $pagu * 100, 2) : 0.0,
+        ];
     }
 
     public function duplicate(int $importId): void

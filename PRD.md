@@ -712,3 +712,11 @@ Kriteria keberhasilan:
 - Tahun anggaran diambil dari `TA <tahun>` pada judul; bila judul tidak memuat tahun, tahun diambil dari baris `Periode <Bulan> <tahun>`. Jika keduanya ada tetapi berbeda, berkas ditolak.
 - Penanda struktur FA tetap wajib: baris periode dengan bulan dikenal, kolom `Pagu Revisi` dan `SISA ANGGARAN`, baris `JUMLAH SELURUHNYA`, serta keberadaan baris ringkasan berkode `GG`. Berkas yang bukan laporan FA atau yang kolom wajibnya diubah tetap ditolak.
 - Periode, total, aturan baris `GG`, pengecualian `FAN.ZZ1`/`EBD.955`/`WA.2886`, dan validasi tahun yang dipilih pengguna tidak berubah. Tidak ada perubahan skema database, route, atau library baru.
+
+### 9.18 Card Keuangan dari Jumlah Baris FA Detail yang Dicentang Pakai (Aditif — Desember 2026)
+
+- Card **Pagu Setelah Revisi**, **Realisasi**, dan **Sisa Anggaran** (termasuk persentase realisasi serta keterangan lock/periode lalu/periode ini) pada dashboard Keuangan dan dashboard eksekutif kini dihitung dari penjumlahan baris FA detail yang dicentang **Pakai** (`is_included`) pada snapshot published aktif, menggantikan total tersimpan snapshot.
+- Baris yang tidak dicentang **Pakai** tidak ikut dijumlahkan. Karena baris induk dan anak bisa sama-sama ada di tabel, pengguna mengatur sendiri baris yang dihitung melalui checkbox `Pakai` (atau menghapus baris) agar tidak terjadi hitung ganda.
+- Persentase realisasi card dihitung dari `total_realisasi / total_pagu × 100` (dua desimal). Bila snapshot tidak memiliki baris aktif, card memakai total tersimpan sebagai cadangan agar tidak menampilkan nol.
+- Halaman pratinjau FA menampilkan strip **Jumlah baris Pakai** (Pagu, Realisasi, Sisa, Persentase) yang ikut berubah saat checkbox `Pakai` diubah, sehingga mudah dicocokkan dengan card.
+- Input **Total** tersimpan pada pratinjau, logika ekstraksi, dan grafik realisasi tidak berubah. Tidak ada perubahan skema database, route, atau library baru.
