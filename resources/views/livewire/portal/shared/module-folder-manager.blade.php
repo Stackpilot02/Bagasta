@@ -822,18 +822,33 @@
             @endif
 
             <div>
-              <label class="mb-1 block text-xs font-semibold text-ink-700">Pilih Berkas Dokumen (PDF, Word, Excel, PPT, Gambar, ZIP — Maks. 25 MB)</label>
-              <input
-                type="file"
-                wire:model="fileUpload"
-                class="w-full rounded-xl border border-border-300 bg-surface-100/50 px-3 py-2 text-sm text-ink-800 file:mr-3 file:rounded-lg file:border-0 file:bg-bps-blue-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-bps-blue-700"
-              />
-              <div wire:loading wire:target="fileUpload" class="mt-1 text-xs font-medium text-bps-blue-600">Mengunggah berkas...</div>
-              @error('fileUpload') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+              @if($editingDocumentId)
+                <label class="mb-1 block text-xs font-semibold text-ink-700">Ganti Berkas Dokumen (PDF, Word, Excel, PPT, Gambar, ZIP — Maks. 25 MB)</label>
+                <input
+                  type="file"
+                  wire:model="fileUpload"
+                  class="w-full rounded-xl border border-border-300 bg-surface-100/50 px-3 py-2 text-sm text-ink-800 file:mr-3 file:rounded-lg file:border-0 file:bg-bps-blue-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-bps-blue-700"
+                />
+                <div wire:loading wire:target="fileUpload" class="mt-1 text-xs font-medium text-bps-blue-600">Mengunggah berkas...</div>
+                @error('fileUpload') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+              @else
+                <label class="mb-1 block text-xs font-semibold text-ink-700">Pilih Berkas Dokumen (bisa lebih dari satu; PDF, Word, Excel, PPT, Gambar, ZIP — Maks. 25 MB per berkas)</label>
+                <input
+                  type="file"
+                  multiple
+                  wire:model="fileUploads"
+                  class="w-full rounded-xl border border-border-300 bg-surface-100/50 px-3 py-2 text-sm text-ink-800 file:mr-3 file:rounded-lg file:border-0 file:bg-bps-blue-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-bps-blue-700"
+                />
+                <div wire:loading wire:target="fileUploads" class="mt-1 text-xs font-medium text-bps-blue-600">Mengunggah berkas...</div>
+                <p class="mt-1 text-xs text-ink-500">Bisa pilih beberapa berkas sekaligus; judul tiap dokumen otomatis dari nama berkas.</p>
+                @error('fileUploads') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                @error('fileUploads.*') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                @error('fileUpload') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+              @endif
             </div>
 
             <div>
-              <label class="mb-1 block text-xs font-semibold text-ink-700">Judul Dokumen <span class="font-normal text-ink-400">(otomatis dari nama berkas bila dikosongkan)</span></label>
+              <label class="mb-1 block text-xs font-semibold text-ink-700">Judul Dokumen <span class="font-normal text-ink-400">(otomatis dari nama berkas bila dikosongkan; diabaikan saat lebih dari satu berkas)</span></label>
               <input
                 type="text"
                 wire:model="documentTitle"
@@ -872,7 +887,7 @@
               <button
                 type="submit"
                 wire:loading.attr="disabled"
-                wire:target="fileUpload, saveDocument"
+                wire:target="fileUpload, fileUploads, saveDocument"
                 class="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-bps-blue-600 to-bps-green-600 px-4 py-2 text-sm font-semibold text-white shadow-xs hover:from-bps-blue-700 hover:to-bps-green-700 disabled:opacity-50"
               >
                 <x-heroicon-o-arrow-up-tray class="h-4 w-4" />
