@@ -10,6 +10,7 @@ use App\Domain\Monitoring\Models\MonitoringSubmission;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class MonitoringSchemaTest extends TestCase
@@ -84,5 +85,10 @@ class MonitoringSchemaTest extends TestCase
         $this->assertSame($employee->id, $override->employee->id);
         $this->assertSame($employee->id, $document->employee->id);
         $this->assertSame('November 2026', $item->periodLabel(2026, 11));
+    }
+
+    public function test_tabel_monitoring_entries_memiliki_module_document_id(): void
+    {
+        $this->assertTrue(Schema::hasColumn('monitoring_entries', 'module_document_id'));
     }
 }
