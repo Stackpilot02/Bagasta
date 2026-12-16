@@ -6,10 +6,13 @@ use App\Domain\Finance\Actions\ImportFaDetailAction;
 use App\Domain\Finance\Exceptions\InvalidFaFileException;
 use App\Domain\Finance\Models\BudgetFaImport;
 use App\Domain\Finance\Models\BudgetFaRow;
+use App\Domain\Finance\Models\BudgetYear;
 use App\Domain\Finance\Support\RealizationAlert;
 use App\Livewire\Portal\Finance\FaImportManager;
+use App\Livewire\Portal\Finance\FinanceDashboard;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -99,6 +102,7 @@ class FaImportTest extends TestCase
         Storage::fake('local');
 
         $this->expectException(InvalidFaFileException::class);
+        $this->expectExceptionMessage('Header laporan FA tidak dikenali.');
 
         try {
             app(ImportFaDetailAction::class)->handle(FaExcelFixture::make(['header_pertama' => 'BUKAN LAPORAN FA']));
@@ -106,6 +110,91 @@ class FaImportTest extends TestCase
             $this->assertSame(0, BudgetFaImport::count());
             $this->assertSame([], Storage::disk('local')->files('fa-imports'));
         }
+    }
+
+    public function test_judul_laporan_realisasi_sp2d_diterima(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(
+            FaExcelFixture::make(['header_pertama' => 'LAPORAN REALISASI SP2D TA 2026'])
+        );
+
+        $this->assertSame(2026, $import->year);
+        $this->assertSame('Desember 2026', $import->period_label);
+        $this->assertCount(20, $import->rows);
+    }
+
+    public function test_judul_laporan_fa_detail_diterima(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(
+            FaExcelFixture::make(['header_pertama' => 'LAPORAN FA DETAIL TA 2026'])
+        );
+
+        $this->assertSame(2026, $import->year);
+        $this->assertCount(20, $import->rows);
+    }
+
+    public function test_judul_fa_setelah_baris_pengantar_diterima(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(FaExcelFixture::make([
+            'header_pertama' => 'LAPORAN REALISASI SP2D TA 2026',
+            'baris_awal' => [['CATATAN INTERNAL']],
+        ]));
+
+        $this->assertSame(2026, $import->year);
+        $this->assertCount(20, $import->rows);
+    }
+
+    public function test_judul_lama_ketersediaan_dana_diterima(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(
+            FaExcelFixture::make(['header_pertama' => 'LAPORAN KETERSEDIAAN DANA DETAIL TA 2026'])
+        );
+
+        $this->assertSame(2026, $import->year);
+        $this->assertCount(20, $import->rows);
+    }
+
+    public function test_judul_mengandung_fa_bukan_kata_terpisah_ditolak(): void
+    {
+        $this->expectException(InvalidFaFileException::class);
+        $this->expectExceptionMessage('Header laporan FA tidak dikenali.');
+
+        app(ImportFaDetailAction::class)->handle(
+            FaExcelFixture::make(['header_pertama' => 'LAPORAN FASILITAS TA 2026'])
+        );
+    }
+
+    public function test_tahun_diambil_dari_periode_bila_judul_tanpa_tahun(): void
+    {
+        $import = app(ImportFaDetailAction::class)->handle(FaExcelFixture::make([
+            'header_pertama' => 'LAPORAN REALISASI SP2D',
+            'periode' => 'Periode Desember 2025',
+        ]));
+
+        $this->assertSame(2025, $import->year);
+        $this->assertSame('Desember 2025', $import->period_label);
+    }
+
+    public function test_tahun_judul_yang_berbeda_dari_periode_ditolak(): void
+    {
+        $this->expectException(InvalidFaFileException::class);
+        $this->expectExceptionMessage('Tahun anggaran pada judul dan periode FA tidak sesuai.');
+
+        app(ImportFaDetailAction::class)->handle(FaExcelFixture::make([
+            'header_pertama' => 'LAPORAN REALISASI SP2D TA 2025',
+            'periode' => 'Periode Desember 2026',
+        ]));
+    }
+
+    public function test_judul_valid_tanpa_penanda_struktur_ditolak(): void
+    {
+        $this->expectException(InvalidFaFileException::class);
+        $this->expectExceptionMessage('Kolom wajib laporan FA tidak lengkap.');
+
+        app(ImportFaDetailAction::class)->handle(FaExcelFixture::make([
+            'header_pertama' => 'LAPORAN REALISASI SP2D TA 2026',
+            'kolom_wajib' => 'Kolom Lain',
+        ]));
     }
 
     public function test_berkas_dengan_total_hilang_ditolak(): void
@@ -352,11 +441,11 @@ class FaImportTest extends TestCase
     public function test_kpi_memakai_snapshot_aktif(): void
     {
         $viewer = $this->userWith('keuangan.view');
-        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
         $this->publishedImport();
 
         Livewire::actingAs($viewer)
-            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->test(FinanceDashboard::class)
             ->assertViewHas('summary', fn ($summary) => $summary['current_ceiling'] === 8521801000.0
                 && $summary['total_realizations'] === 8091567127.0
                 && $summary['remaining_budget'] === 428438873.0
@@ -367,11 +456,11 @@ class FaImportTest extends TestCase
     public function test_grafik_alert_dan_catatan_tampil(): void
     {
         $viewer = $this->userWith('keuangan.view');
-        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
         $this->publishedImport();
 
         Livewire::actingAs($viewer)
-            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->test(FinanceDashboard::class)
             ->assertViewHas('faChart', fn ($chart) => count($chart['labels']) === 19 && $chart['alert_count'] === 2)
             ->assertSee('Grafik Realisasi')
             ->assertSee('2 kegiatan memiliki realisasi di bawah 50%')
@@ -382,11 +471,11 @@ class FaImportTest extends TestCase
     public function test_tampilan_keuangan_hanya_menampilkan_impor_fa_dan_penanda_realisasi_rendah(): void
     {
         $viewer = $this->userWith('keuangan.view');
-        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
         $this->publishedImport();
 
         Livewire::actingAs($viewer)
-            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->test(FinanceDashboard::class)
             ->assertSee('Impor FA')
             ->assertSee('Perlu perhatian')
             ->assertDontSee('Rincian Kegiatan / Akun')
@@ -398,11 +487,11 @@ class FaImportTest extends TestCase
     public function test_atribut_grafik_berisi_json_yang_valid(): void
     {
         $viewer = $this->userWith('keuangan.view');
-        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
         $this->publishedImport();
 
         $html = Livewire::actingAs($viewer)
-            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->test(FinanceDashboard::class)
             ->html();
 
         preg_match('/data-chart="([^"]*)"/', $html, $matches);
@@ -417,10 +506,10 @@ class FaImportTest extends TestCase
     public function test_tanpa_snapshot_kpi_tetap_memakai_service_lama(): void
     {
         $viewer = $this->userWith('keuangan.view');
-        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
 
         Livewire::actingAs($viewer)
-            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->test(FinanceDashboard::class)
             ->assertViewHas('faChart', null)
             ->assertViewHas('summary', fn ($summary) => $summary['current_ceiling'] === 100000000.0);
     }
@@ -433,11 +522,11 @@ class FaImportTest extends TestCase
         return $import;
     }
 
-    private function upload(array $overrides = []): \Illuminate\Http\UploadedFile
+    private function upload(array $overrides = []): UploadedFile
     {
         $fixture = FaExcelFixture::make($overrides);
 
-        return \Illuminate\Http\UploadedFile::fake()->createWithContent('Laporan Fa(asli).xlsx', file_get_contents($fixture->getRealPath()));
+        return UploadedFile::fake()->createWithContent('Laporan Fa(asli).xlsx', file_get_contents($fixture->getRealPath()));
     }
 
     private function userWith(string $permission): User

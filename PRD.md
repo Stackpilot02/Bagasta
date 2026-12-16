@@ -705,3 +705,10 @@ Kriteria keberhasilan:
 - Daftar hanya memuat dokumen langsung pada folder aktif; dokumen di dalam subfolder tetap tampil saat subfolder dibuka agar tidak menduplikasi isi kartu subfolder. Daftar dibatasi 10 dokumen per halaman dengan pagination Livewire dan halaman kembali ke awal saat berpindah folder.
 - Kondisi kosong dibedakan: root tanpa folder menampilkan ajakan membuat folder, sedangkan folder tanpa subfolder dan tanpa dokumen menampilkan pesan "Folder ini masih kosong."
 - Tidak ada perubahan skema database, route, atau library baru; query tetap dibatasi `module_key` modul aktif sehingga dokumen modul lain tidak ikut tampil.
+
+### 9.17 Deteksi Header FA Detail yang Fleksibel (Aditif — Desember 2026)
+
+- Impor FA asli tidak lagi mensyaratkan judul persis `LAPORAN KETERSEDIAAN DANA DETAIL TA <tahun>`. Judul boleh bervariasi selama diawali `LAPORAN` dan memuat kata kunci `REALISASI`, `KETERSEDIAAN DANA`, atau `FA` — misalnya `LAPORAN REALISASI SP2D TA 2026` pada berkas `Laporan Fa Detail (16 Segmen) (51).xlsx`.
+- Tahun anggaran diambil dari `TA <tahun>` pada judul; bila judul tidak memuat tahun, tahun diambil dari baris `Periode <Bulan> <tahun>`. Jika keduanya ada tetapi berbeda, berkas ditolak.
+- Penanda struktur FA tetap wajib: baris periode dengan bulan dikenal, kolom `Pagu Revisi` dan `SISA ANGGARAN`, baris `JUMLAH SELURUHNYA`, serta keberadaan baris ringkasan berkode `GG`. Berkas yang bukan laporan FA atau yang kolom wajibnya diubah tetap ditolak.
+- Periode, total, aturan baris `GG`, pengecualian `FAN.ZZ1`/`EBD.955`/`WA.2886`, dan validasi tahun yang dipilih pengguna tidak berubah. Tidak ada perubahan skema database, route, atau library baru.

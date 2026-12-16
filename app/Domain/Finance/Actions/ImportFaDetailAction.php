@@ -96,16 +96,39 @@ class ImportFaDetailAction
         $totalIndex = $this->findRowIndex($rows, 'JUMLAH SELURUHNYA');
         $totalRow = $totalIndex === null ? [] : $rows[$totalIndex];
 
-        if (! preg_match('/LAPORAN KETERSEDIAAN DANA DETAIL TA (\d{4})/i', $all, $matches)) {
+        // Judul laporan bisa berbeda dan tidak selalu di baris pertama (bisa ada kop/catatan di atasnya).
+        // Terima judul yang diawali LAPORAN dan memuat kata kunci jenis laporan FA.
+        $title = null;
+        foreach (array_slice($rows, 0, 12) as $row) {
+            $candidate = trim(implode(' ', array_map('strval', $row)));
+            if ($candidate === '' || ! str_starts_with(strtolower($candidate), 'laporan')) {
+                continue;
+            }
+            $lowerCandidate = strtolower($candidate);
+            $isFaTitle = str_contains($lowerCandidate, 'realisasi')
+                || str_contains($lowerCandidate, 'ketersediaan dana')
+                || preg_match('/\bFA\b/i', $candidate) === 1;
+            if ($isFaTitle) {
+                $title = $candidate;
+                break;
+            }
+        }
+        if ($title === null) {
             throw new InvalidFaFileException('Header laporan FA tidak dikenali.');
         }
-        $year = (int) $matches[1];
+
+        $titleYear = preg_match('/\bTA\s*(\d{4})\b/i', $title, $titleMatch) ? (int) $titleMatch[1] : null;
 
         if (! preg_match('/Periode\s+([A-Za-z]+)\s+(\d{4})/i', $all, $matches)) {
             throw new InvalidFaFileException('Baris periode FA tidak dikenali.');
         }
         $monthName = strtolower($matches[1]);
-        if ((int) $matches[2] !== $year || ! isset(self::MONTHS[$monthName])) {
+        $periodYear = (int) $matches[2];
+        if ($titleYear !== null && $titleYear !== $periodYear) {
+            throw new InvalidFaFileException('Tahun anggaran pada judul dan periode FA tidak sesuai.');
+        }
+        $year = $titleYear ?? $periodYear;
+        if (! isset(self::MONTHS[$monthName])) {
             throw new InvalidFaFileException('Periode FA tidak sesuai dengan tahun anggaran.');
         }
         if (! str_contains(strtolower($all), 'pagu revisi') || ! str_contains(strtolower($all), 'sisa anggaran')) {
