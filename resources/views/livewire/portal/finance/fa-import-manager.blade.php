@@ -40,6 +40,28 @@
       </div>
 
       <div class="grid gap-3 sm:grid-cols-4">
+        @php($includedTotals = $this->includedTotals)
+        <div class="mb-4 rounded-xl border border-bps-green-500/20 bg-bps-green-50/30 p-3 sm:col-span-4">
+          <p class="text-xs font-semibold text-ink-700">Jumlah baris Pakai <span class="font-normal text-ink-500">— angka ini yang dipakai card dashboard</span></p>
+          <div class="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
+            <div>
+              <span class="text-ink-500">Pagu</span>
+              <div data-testid="included-pagu" class="font-mono font-semibold text-ink-900">Rp {{ number_format($includedTotals['pagu'], 0, ',', '.') }}</div>
+            </div>
+            <div>
+              <span class="text-ink-500">Realisasi</span>
+              <div data-testid="included-realisasi" class="font-mono font-semibold text-ink-900">Rp {{ number_format($includedTotals['realisasi'], 0, ',', '.') }}</div>
+            </div>
+            <div>
+              <span class="text-ink-500">Sisa</span>
+              <div data-testid="included-sisa" class="font-mono font-semibold text-ink-900">Rp {{ number_format($includedTotals['sisa'], 0, ',', '.') }}</div>
+            </div>
+            <div>
+              <span class="text-ink-500">Persentase</span>
+              <div data-testid="included-persentase" class="font-mono font-semibold text-ink-900">{{ number_format($includedTotals['persentase'], 2, ',', '.') }}%</div>
+            </div>
+          </div>
+        </div>
         @foreach ([['Pagu', 'total_pagu'], ['Realisasi', 'total_realisasi'], ['Persentase', 'total_persentase'], ['Sisa', 'total_sisa']] as [$label, $key])
           <label class="text-xs font-semibold text-ink-500">{{ $label }}
             <input type="number" step="0.01" wire:model="totals.{{ $key }}" @if (! $editable) disabled @endif class="mt-1 w-full rounded-lg border border-border-200 px-3 py-2 text-sm" />
@@ -54,7 +76,7 @@
             @foreach ($rows as $index => $row)
               @php($alert = \App\Domain\Finance\Support\RealizationAlert::level((float) ($row['persentase'] ?? 0)))
               <tr class="border-b border-border-200 last:border-0 {{ $alert === 'red' ? 'bg-danger/5' : ($alert === 'orange' ? 'bg-bps-orange-50/50' : '') }}">
-                <td class="px-2 py-2"><input type="checkbox" wire:model="rows.{{ $index }}.is_included" @if (! $editable) disabled @endif /></td>
+                <td class="px-2 py-2"><input type="checkbox" wire:model.live="rows.{{ $index }}.is_included" @if (! $editable) disabled @endif /></td>
                 <td class="px-2 py-2"><input wire:model="rows.{{ $index }}.code" @if (! $editable) disabled @endif class="w-28 rounded border-border-200 px-2 py-1 text-xs" /></td>
                 <td class="px-2 py-2"><input wire:model="rows.{{ $index }}.label" @if (! $editable) disabled @endif class="min-w-[260px] rounded border-border-200 px-2 py-1 text-xs" /></td>
                 <td class="px-2 py-2">{{ $row['level'] }}</td>

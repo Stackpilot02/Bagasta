@@ -137,6 +137,25 @@ class FaImportManager extends Component
         $this->rows = $import->rows->map(fn ($row) => $row->toArray())->all();
     }
 
+    /**
+     * Jumlah baris yang dicentang Pakai; angka ini yang dipakai card dashboard.
+     *
+     * @return array{pagu: float, realisasi: float, sisa: float, persentase: float}
+     */
+    public function getIncludedTotalsProperty(): array
+    {
+        $rows = collect($this->rows)->filter(fn ($row) => filter_var($row['is_included'] ?? false, FILTER_VALIDATE_BOOLEAN));
+        $pagu = (float) $rows->sum(fn ($row) => (float) ($row['pagu_revisi'] ?? 0));
+        $realisasi = (float) $rows->sum(fn ($row) => (float) ($row['realisasi_kumulatif'] ?? 0));
+
+        return [
+            'pagu' => $pagu,
+            'realisasi' => $realisasi,
+            'sisa' => (float) $rows->sum(fn ($row) => (float) ($row['sisa'] ?? 0)),
+            'persentase' => $pagu > 0 ? round($realisasi / $pagu * 100, 2) : 0.0,
+        ];
+    }
+
     public function duplicate(int $importId): void
     {
         $this->authorizeManage();
