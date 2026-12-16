@@ -6,6 +6,8 @@ use App\Domain\Employee\Models\Employee;
 use App\Domain\Employee\Models\Team;
 use App\Domain\Monitoring\Models\MonitoringEntry;
 use App\Domain\Monitoring\Models\MonitoringItem;
+use App\Domain\Shared\Models\ModuleDocument;
+use App\Domain\Shared\Models\ModuleFolder;
 use App\Livewire\Portal\Monitoring\MonitoringIndex;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -144,9 +146,22 @@ class MonitoringDetailTest extends TestCase
 
     public function test_item_dokumen_tetap_menampilkan_kolom_bukti_dokumen(): void
     {
+        $folder = ModuleFolder::create(['module_key' => 'kinerja', 'name' => 'SKP']);
+        $this->item->update(['source_folder_id' => $folder->id]);
+        ModuleDocument::create([
+            'module_folder_id' => $folder->id,
+            'title' => 'SKP November Jhoni',
+            'employee_id' => $this->employee->id,
+            'period_year' => 2026,
+            'period_month' => 11,
+            'external_url' => 'https://contoh.test/skp-jhoni.pdf',
+        ]);
+
         Livewire::actingAs($this->manager)
             ->test(MonitoringIndex::class, ['itemId' => $this->item->id, 'year' => 2026, 'month' => 11])
             ->assertSee('Bukti Dokumen')
+            ->assertSee('SKP November Jhoni')
+            ->assertSee('https://contoh.test/skp-jhoni.pdf', false)
             ->assertDontSee('Nilai / Entri');
     }
 
@@ -161,6 +176,8 @@ class MonitoringDetailTest extends TestCase
         $this->actingAs($this->manager)
             ->get(route('monitoring.index', ['item' => $item->slug]))
             ->assertOk()
-            ->assertSee('JP Tahunan');
+            ->assertSeeHtml('<h2 class="text-sm font-semibold text-ink-900">JP Tahunan</h2>')
+            ->assertSee('Target 20 JP')
+            ->assertDontSee('Bukti Dokumen');
     }
 }
