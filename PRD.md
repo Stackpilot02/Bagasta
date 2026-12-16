@@ -746,3 +746,9 @@ Kriteria keberhasilan:
 - Menyimpan dokumen otomatis membuat/memperbarui `monitoring_entries` terverifikasi (`source = document`) yang tertaut ke dokumen lewat kolom baru `monitoring_entries.module_document_id` (FK cascade ke `module_documents`, unik per dokumen + item), sehingga JP langsung terhitung di monitoring tanpa menunggu verifikasi.
 - Mengedit judul/pegawai/periode/Jumlah JP memperbarui entri yang sama; menghapus dokumen/folder atau memindahkan dokumen keluar folder JP otomatis menghapus entri tertaut sehingga total JP tidak menggantung.
 - Dokumen lama yang sudah terunggah dapat diisi JP-nya melalui **Edit Metadata** dokumen. Alur usulan JP (`monitoring_submissions`), entri manual, item bertipe dokumen, dan skema `module_documents` tidak berubah.
+
+### 9.23 Tabel Detail Monitoring JP Tanpa Kolom Nilai / Entri (Aditif — Desember 2026)
+
+- Tombol **Lihat semua** pada setiap kartu monitoring di Dashboard tetap menuju halaman detail `/monitoring?item=<slug>` dan item sesuai slug langsung terpilih.
+- Untuk item monitoring bertipe angka (mis. **JP Tahunan**), tabel pegawai di halaman detail tidak lagi menampilkan kolom **Nilai / Entri**, daftar entri/sertifikat, maupun teks "Belum ada entri."; tabel menampilkan **Pegawai**, **Tim**, **Status** (badge Sudah/Belum, progres `x / target unit`, keterangan menunggu verifikasi, "Dikoreksi manual"), dan **Aksi** (termasuk **Tambah entri**).
+- Kolom **Bukti Dokumen** untuk item bertipe dokumen tetap ditampilkan seperti sebelumnya. Tabel usulan menunggu verifikasi dan logika perhitungan/verifikasi tidak berubah; tidak ada perubahan skema database, route, atau library.
