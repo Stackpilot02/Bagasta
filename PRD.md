@@ -727,3 +727,8 @@ Kriteria keberhasilan:
 - Menerbitkan snapshot baru otomatis mengarsipkan snapshot aktif sebelumnya dan menjadikan snapshot baru sebagai `PUBLISHED` aktif; tidak ada lagi aktivasi manual dari arsip.
 - Snapshot arsip tetap dapat dilihat (**Lihat**) dan diduplikasi (**Duplikat**). Untuk memakai versi lama, duplikat menjadi draf lalu terbitkan, sehingga versi terbit terbaru itulah yang aktif.
 - Riwayat, status tersimpan (`draft`, `published`, `archived`), skema database, route, dan library tidak berubah.
+
+### 9.20 Zona Waktu pada Riwayat Impor FA (Aditif — Desember 2026)
+
+- Kolom **Waktu** pada tabel **Riwayat Impor FA** kini ditampilkan dalam WIB (`Asia/Jakarta`). Sebelumnya timestamp dari serialisasi `toArray()` berformat UTC sehingga jam tampil 7 jam lebih awal (mis. 10:24 WIB tampil 03:24).
+- Data di database tidak berubah; hanya konversi zona waktu saat menampilkan riwayat. Tidak ada perubahan skema database, route, atau library baru.
