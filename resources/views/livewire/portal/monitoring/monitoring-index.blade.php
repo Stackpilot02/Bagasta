@@ -56,7 +56,7 @@
     @endif
   </section>
 
-  @if($this->selectedItem?->isNumeric() && $this->pendingSubmissions->isNotEmpty())
+  @if($viewMode === 'detail' && $this->selectedItem?->isNumeric() && $this->pendingSubmissions->isNotEmpty())
     <section class="rounded-2xl border border-bps-orange-500/30 bg-white shadow-sm">
       <div class="flex items-center justify-between gap-3 border-b border-border-200 p-5">
         <div class="flex items-center gap-2">
@@ -167,6 +167,18 @@
         </div>
       </div>
 
+      <div class="flex items-center gap-1.5 border-b border-border-200 px-5 py-3 lg:px-6" role="tablist" aria-label="Tampilan monitoring">
+        <button type="button" role="tab" aria-selected="{{ $viewMode === 'summary' ? 'true' : 'false' }}" wire:click="showSummary"
+                class="rounded-lg px-3 py-1.5 text-xs font-semibold {{ $viewMode === 'summary' ? 'bg-bps-blue-50 text-bps-blue-700 ring-1 ring-bps-blue-500/20' : 'text-ink-600 hover:bg-surface-50' }}">
+          Ringkasan
+        </button>
+        <button type="button" role="tab" aria-selected="{{ $viewMode === 'detail' ? 'true' : 'false' }}" wire:click="showDetail"
+                class="rounded-lg px-3 py-1.5 text-xs font-semibold {{ $viewMode === 'detail' ? 'bg-bps-blue-50 text-bps-blue-700 ring-1 ring-bps-blue-500/20' : 'text-ink-600 hover:bg-surface-50' }}">
+          Detail Pegawai
+        </button>
+      </div>
+
+      @if($viewMode === 'detail')
       <div class="flex flex-wrap items-end gap-3 border-b border-border-200 px-5 py-4 lg:px-6">
         <label class="flex flex-col gap-1 text-xs font-medium text-ink-600">
           Tim
@@ -229,7 +241,9 @@
                   </td>
                   @if($this->selectedItem->isDocument())
                     <td class="px-5 py-3">
-                      @php($documents = $this->documentMap->get($row['employee']->id) ?? collect())
+                      @php
+                        $documents = $this->documentMap->get($row['employee']->id) ?? collect();
+                      @endphp
                       @if($documents->isEmpty())
                         <p class="text-xs text-ink-400">Belum ada dokumen bertag periode ini.</p>
                       @else
@@ -281,6 +295,97 @@
               @endforeach
             </tbody>
           </table>
+        </div>
+      @endif
+      @else
+        @php
+          $dash = $this->dashboardData;
+          $dashItem = $this->selectedItem;
+          $dashUnit = $dashItem->isNumeric() ? ($dashItem->unit_label ?: 'JP') : 'dokumen';
+          $formatNumber = fn ($value) => rtrim(rtrim(number_format((float) $value, 2, ',', '.'), '0'), ',');
+          $formatCapaian = fn (array $row) => $dashItem->isNumeric()
+              ? $formatNumber($row['value']).' '.$dashUnit
+              : ((int) $row['value']).' '.$dashUnit;
+        @endphp
+        <div class="space-y-5 p-5 lg:p-6">
+          <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <div class="rounded-xl border border-bps-green-500/20 bg-bps-green-50/40 p-4">
+              <p class="text-xs font-semibold text-ink-500">Sudah Mengumpulkan</p>
+              <p class="mt-1 text-2xl font-bold text-ink-900">{{ $dash['summary']['done'] }}/{{ $dash['summary']['total'] }}</p>
+              <p class="mt-0.5 text-xs font-semibold text-bps-green-700">{{ $dash['summary']['percentage'] }}% pegawai</p>
+            </div>
+            <div class="rounded-xl border border-bps-orange-500/20 bg-bps-orange-50/40 p-4">
+              <p class="text-xs font-semibold text-ink-500">Belum Mengumpulkan</p>
+              <p class="mt-1 text-2xl font-bold text-ink-900">{{ $dash['remaining'] }}</p>
+              <p class="mt-0.5 text-xs font-semibold text-bps-orange-700">pegawai</p>
+            </div>
+            @if($dashItem->isNumeric())
+              <div class="rounded-xl border border-border-200 bg-surface-50 p-4">
+                <p class="text-xs font-semibold text-ink-500">Menunggu Verifikasi</p>
+                <p class="mt-1 text-2xl font-bold text-ink-900">{{ $dash['pending_count'] }}</p>
+                <p class="mt-0.5 text-xs font-semibold text-ink-600">{{ $formatNumber($dash['pending_value']) }} {{ $dashUnit }} belum dihitung</p>
+              </div>
+            @else
+              <div class="rounded-xl border border-border-200 bg-surface-50 p-4">
+                <p class="text-xs font-semibold text-ink-500">Target per Pegawai</p>
+                <p class="mt-1 text-2xl font-bold text-ink-900">{{ $dashItem->formattedTarget() }}</p>
+                <p class="mt-0.5 text-xs font-semibold text-ink-600">dokumen wajib</p>
+              </div>
+            @endif
+            <div class="rounded-xl border border-bps-blue-500/20 bg-bps-blue-50/40 p-4">
+              <p class="text-xs font-semibold text-ink-500">{{ $dashItem->isNumeric() ? 'Total '.$dashUnit.' Terkumpul' : 'Total Dokumen' }}</p>
+              <p class="mt-1 text-2xl font-bold text-ink-900">{{ $formatNumber($dash['total_value']) }} {{ $dashUnit }}</p>
+              <p class="mt-0.5 text-xs font-semibold text-ink-600">Rata-rata {{ $formatNumber($dash['average_value']) }} {{ $dashUnit }} per pegawai</p>
+            </div>
+          </div>
+
+          <div>
+            <div class="mb-1.5 flex items-baseline justify-between text-xs">
+              <span class="font-semibold text-ink-600">Progress Capaian</span>
+              <span class="font-bold text-ink-900">{{ $dash['summary']['percentage'] }}%</span>
+            </div>
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-surface-100 ring-1 ring-border-200">
+              <div class="h-full rounded-full bg-gradient-to-r from-bps-blue-500 to-bps-green-600 transition-all" style="width: {{ min(100, (float) $dash['summary']['percentage']) }}%"></div>
+            </div>
+          </div>
+
+          <div class="grid gap-4 lg:grid-cols-2">
+            @foreach([
+              ['title' => 'Pegawai dengan Capaian Terbanyak', 'rows' => $dash['top'], 'bar' => 'bg-bps-green-600'],
+              ['title' => 'Pegawai dengan Capaian Terendah', 'rows' => $dash['bottom'], 'bar' => 'bg-bps-orange-500'],
+            ] as $panel)
+              <div class="rounded-xl border border-border-200 bg-white p-4">
+                <h3 class="text-sm font-semibold text-ink-900">{{ $panel['title'] }}</h3>
+                <div class="mt-3 space-y-3">
+                  @forelse($panel['rows'] as $rankRow)
+                    @php
+                      $rankTarget = (float) $dashItem->target_value;
+                      $rankPct = $rankTarget > 0 ? min(100, (float) $rankRow['value'] / $rankTarget * 100) : 0;
+                    @endphp
+                    <div>
+                      <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                          <p class="truncate text-sm font-semibold text-ink-900">{{ $rankRow['employee']->name }}</p>
+                          <p class="truncate text-xs text-ink-500">{{ $rankRow['employee']->team?->name ?? 'Tanpa tim' }}</p>
+                        </div>
+                        <div class="shrink-0 text-right">
+                          <p class="text-sm font-bold text-ink-900">{{ $formatCapaian($rankRow) }}</p>
+                          <span class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $rankRow['done'] ? 'bg-bps-green-50 text-bps-green-700' : 'bg-bps-orange-50 text-bps-orange-700' }}">
+                            {{ $rankRow['done'] ? 'Sudah' : 'Belum' }}
+                          </span>
+                        </div>
+                      </div>
+                      <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-100">
+                        <div class="h-full rounded-full {{ $panel['bar'] }}" style="width: {{ $rankPct }}%"></div>
+                      </div>
+                    </div>
+                  @empty
+                    <p class="text-xs text-ink-400">Belum ada pegawai.</p>
+                  @endforelse
+                </div>
+              </div>
+            @endforeach
+          </div>
         </div>
       @endif
     </section>

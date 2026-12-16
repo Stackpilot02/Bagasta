@@ -21,6 +21,9 @@ class MonitoringIndex extends Component
 {
     public ?int $itemId = null;
 
+    // 'summary' = dashboard singkat (default saat Lihat semua), 'detail' = tabel pegawai lengkap.
+    public string $viewMode = 'summary';
+
     public int $year;
 
     public int $month;
@@ -335,6 +338,16 @@ class MonitoringIndex extends Component
             ->rows($item, $this->year, $this->monthForItem(), $this->teamId, $this->search);
     }
 
+    public function showSummary(): void
+    {
+        $this->viewMode = 'summary';
+    }
+
+    public function showDetail(): void
+    {
+        $this->viewMode = 'detail';
+    }
+
     /**
      * @return array{total: int, done: int, percentage: float}
      */
@@ -348,6 +361,58 @@ class MonitoringIndex extends Component
 
         return app(MonitoringProgressService::class)
             ->summary($item, $this->year, $this->monthForItem(), $this->teamId, $this->search);
+    }
+
+    /**
+     * Data dashboard ringkasan per item: KPI dan ranking pegawai (tanpa filter tim/cari).
+     *
+     * @return array{summary: array{total: int, done: int, percentage: float}, remaining: int, total_value: float, average_value: float, pending_count: int, pending_value: float, top: Collection, bottom: Collection}
+     */
+    public function getDashboardDataProperty(): array
+    {
+        $item = $this->selectedItem;
+
+        if (! $item) {
+            return [
+                'summary' => ['total' => 0, 'done' => 0, 'percentage' => 0.0],
+                'remaining' => 0,
+                'total_value' => 0.0,
+                'average_value' => 0.0,
+                'pending_count' => 0,
+                'pending_value' => 0.0,
+                'top' => collect(),
+                'bottom' => collect(),
+            ];
+        }
+
+        $service = app(MonitoringProgressService::class);
+        $month = $this->monthForItem();
+        $summary = $service->summary($item, $this->year, $month);
+        $rows = $service->rows($item, $this->year, $month);
+        $totalValue = (float) $rows->sum(fn ($row) => (float) $row['value']);
+        $averageValue = $summary['total'] > 0 ? round($totalValue / $summary['total'], 2) : 0.0;
+
+        $descending = $rows->sort(function (array $left, array $right): int {
+            return ((float) $right['value'] <=> (float) $left['value'])
+                ?: strcmp($left['employee']->name, $right['employee']->name);
+        })->values();
+        $ascending = $rows->sort(function (array $left, array $right): int {
+            return ((float) $left['value'] <=> (float) $right['value'])
+                ?: strcmp($left['employee']->name, $right['employee']->name);
+        })->values();
+
+        $pending = $item->isNumeric() ? $this->pendingSubmissions : collect();
+
+        return [
+            'summary' => $summary,
+            'remaining' => max(0, $summary['total'] - $summary['done']),
+            'total_value' => $totalValue,
+            'average_value' => $averageValue,
+            'pending_count' => $pending->count(),
+            'pending_value' => (float) $pending->sum('value'),
+            'top' => $descending->take(5),
+            'bottom' => $ascending->take(5),
+        ];
     }
 
     /**
