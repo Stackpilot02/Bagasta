@@ -843,6 +843,7 @@
                 <p class="mt-1 text-xs text-ink-500">Bisa pilih beberapa berkas sekaligus; judul tiap dokumen otomatis dari nama berkas.</p>
                 @error('fileUploads') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
                 @error('fileUploads.*') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                @error('fileUpload') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
               @endif
             </div>
 

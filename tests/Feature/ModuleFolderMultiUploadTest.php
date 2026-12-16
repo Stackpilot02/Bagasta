@@ -6,6 +6,7 @@ use App\Domain\Employee\Models\Employee;
 use App\Domain\Monitoring\Models\MonitoringEntry;
 use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Domain\Monitoring\Services\MonitoringProgressService;
+use App\Domain\Shared\Models\File;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
 use App\Livewire\Portal\Shared\ModuleFolderManager;
@@ -154,5 +155,34 @@ class ModuleFolderMultiUploadTest extends TestCase
             ->assertHasErrors('fileUploads');
 
         $this->assertSame(0, ModuleDocument::count());
+    }
+
+    public function test_kegagalan_di_tengah_multi_upload_tidak_menyisakan_dokumen_atau_berkas(): void
+    {
+        $attempts = 0;
+        File::creating(function () use (&$attempts) {
+            $attempts++;
+            if ($attempts === 2) {
+                throw new \RuntimeException('Gagal menyimpan berkas');
+            }
+        });
+
+        try {
+            Livewire::actingAs($this->user)
+                ->test(ModuleFolderManager::class, ['moduleKey' => 'kepegawaian'])
+                ->call('openUploadDocument', $this->folder->id)
+                ->set('fileUploads', [$this->pdf('Pertama.pdf'), $this->pdf('Kedua.pdf')])
+                ->call('saveDocument');
+            $this->fail('Seharusnya melempar exception');
+        } catch (\RuntimeException $exception) {
+            $this->assertSame('Gagal menyimpan berkas', $exception->getMessage());
+        } finally {
+            File::flushEventListeners();
+        }
+
+        $this->assertSame(0, ModuleDocument::count());
+        $this->assertSame(0, File::count());
+        $this->assertSame(0, MonitoringEntry::count());
+        $this->assertCount(0, Storage::disk('local')->allFiles('module-documents/kepegawaian'));
     }
 }
