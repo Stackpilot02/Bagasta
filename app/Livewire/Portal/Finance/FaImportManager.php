@@ -143,7 +143,7 @@ class FaImportManager extends Component
     /**
      * Jumlah baris yang dicentang Pakai; angka ini yang dipakai card dashboard.
      *
-     * @return array{pagu: float, realisasi: float, sisa: float, persentase: float}
+     * @return array{jumlah: int, pagu: float, realisasi: float, sisa: float, persentase: float}
      */
     public function getIncludedTotalsProperty(): array
     {
@@ -152,6 +152,7 @@ class FaImportManager extends Component
         $realisasi = (float) $rows->sum(fn ($row) => (float) ($row['realisasi_kumulatif'] ?? 0));
 
         return [
+            'jumlah' => $rows->count(),
             'pagu' => $pagu,
             'realisasi' => $realisasi,
             'sisa' => (float) $rows->sum(fn ($row) => (float) ($row['sisa'] ?? 0)),

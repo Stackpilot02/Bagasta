@@ -42,7 +42,10 @@
       <div class="grid gap-3 sm:grid-cols-4">
         @php($includedTotals = $this->includedTotals)
         <div class="mb-4 rounded-xl border border-bps-green-500/20 bg-bps-green-50/30 p-3 sm:col-span-4">
-          <p class="text-xs font-semibold text-ink-700">Jumlah baris Pakai <span class="font-normal text-ink-500">— angka ini yang dipakai card dashboard</span></p>
+          <p class="text-xs font-semibold text-ink-700">Jumlah baris Pakai ({{ $includedTotals['jumlah'] }} baris) <span class="font-normal text-ink-500">— angka ini yang dipakai card dashboard saat snapshot aktif</span></p>
+          @if ($includedTotals['jumlah'] === 0)
+            <p class="mt-1 text-xs font-medium text-bps-orange-700">Tidak ada baris Pakai; card dashboard memakai total tersimpan snapshot.</p>
+          @endif
           <div class="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-4">
             <div>
               <span class="text-ink-500">Pagu</span>

@@ -269,6 +269,22 @@ class FaImportTest extends TestCase
             ->assertSee('436.722.784');
     }
 
+    public function test_pratinjau_menampilkan_keterangan_fallback_bila_tidak_ada_baris_pakai(): void
+    {
+        $admin = $this->userWith('keuangan.manage');
+
+        $component = Livewire::actingAs($admin)
+            ->test(FaImportManager::class, ['year' => 2026])
+            ->set('faUpload', $this->upload())
+            ->call('importFile');
+
+        foreach (array_keys($component->get('rows')) as $index) {
+            $component->set("rows.$index.is_included", false);
+        }
+
+        $component->assertSee('Tidak ada baris Pakai; card dashboard memakai total tersimpan snapshot.');
+    }
+
     public function test_admin_dapat_mengedit_baris_dan_menyimpan_draf(): void
     {
         $admin = $this->userWith('keuangan.manage');
