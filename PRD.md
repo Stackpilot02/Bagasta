@@ -697,3 +697,11 @@ Kriteria keberhasilan:
 - Aksi baris dokumen diringkas: aksi utama (Pratinjau untuk berkas yang dapat dipratinjau, Unduh untuk berkas lain, atau Buka Tautan untuk dokumen tautan saja) tetap terlihat, sedangkan Unduh, Salin Link, Buka Tautan, **Rename**, **Edit Metadata**, dan **Hapus** ditempatkan pada menu dropdown ⋮ dengan navigasi keyboard (Enter/Space, panah atas/bawah, Escape) dan penutupan saat klik di luar.
 - **Rename** membuka modal ringkas untuk mengubah `title` dokumen saja; nama berkas fisik, tautan, tag monitoring, dan relasi folder tidak berubah. Item Edit Metadata dan Hapus tetap hanya tampil untuk pengguna dengan izin kelola modul, dan otorisasi server tetap diperiksa pada setiap aksi.
 - Tidak ada perubahan skema database, route, maupun library baru; perilaku upload/edit/hapus, pagination, mode **Kelola Folder**, dan menu Arsip tetap seperti pada 9.14.
+
+### 9.16 Isi Folder pada Mode Kelola Folder (Aditif — Desember 2026)
+
+- Sejak refactor faceted navigation pada 9.14, mode **Kelola Folder** hanya merender kartu subfolder. Akibatnya dokumen yang berada langsung di folder aktif tidak tampil, sehingga folder yang berisi dokumen (mis. folder pegawai **Muslikhatun** dengan 3 dokumen pada modul Kepegawaian) tampak kosong saat dibuka, meskipun kartu foldernya menampilkan jumlah dokumen.
+- Mode kelola kini menampilkan bagian **Dokumen di Folder Ini** berisi dokumen yang berada langsung di folder aktif, lengkap dengan judul, keterangan, nama berkas, tag pegawai/periode, waktu unggah, pengunggah, dan menu aksi dokumen yang sama dengan mode dokumen.
+- Daftar hanya memuat dokumen langsung pada folder aktif; dokumen di dalam subfolder tetap tampil saat subfolder dibuka agar tidak menduplikasi isi kartu subfolder. Daftar dibatasi 10 dokumen per halaman dengan pagination Livewire dan halaman kembali ke awal saat berpindah folder.
+- Kondisi kosong dibedakan: root tanpa folder menampilkan ajakan membuat folder, sedangkan folder tanpa subfolder dan tanpa dokumen menampilkan pesan "Folder ini masih kosong."
+- Tidak ada perubahan skema database, route, atau library baru; query tetap dibatasi `module_key` modul aktif sehingga dokumen modul lain tidak ikut tampil.
