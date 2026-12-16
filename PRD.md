@@ -739,3 +739,10 @@ Kriteria keberhasilan:
 - Logo horizontal dari `Logo_bagastanew.png` disimpan sebagai `public/images/brand/bagasta-logo.png` (1200×400) dan menggantikan `public/logo_bagasta.png`; logo tampil di panel kiri halaman login dalam kotak putih dengan tagline "Satu Portal, Semua Layanan" di bawahnya.
 - Tautan aset brand diberi query `?v=2` agar cache browser lama diperbarui. Tanpa perubahan skema database, route, atau library baru.
 - Pembaruan 16 Desember 2026: logo horizontal diganti versi berlatar transparan dari `logobagastanew-bg.png` menjadi `public/images/brand/bagasta-logo.png` dan `public/logo_bagasta.png` (1200×400 RGBA), ditampilkan di kotak putih panel login dengan query `?v=3`. Favicon dan ikon persegi tidak berubah.
+
+### 9.22 JP dari Sertifikat di Folder Kompetensi Pegawai (Aditif — Desember 2026)
+
+- Unggah/edit dokumen di folder yang terhubung ke item monitoring bertipe angka (mis. **JP Tahunan** dengan folder **Kompetensi Pegawai**) kini menampilkan field wajib **Jumlah JP** (0,01–1.000) untuk setiap item numerik aktif yang folder sumbernya mencakup folder tujuan.
+- Menyimpan dokumen otomatis membuat/memperbarui `monitoring_entries` terverifikasi (`source = document`) yang tertaut ke dokumen lewat kolom baru `monitoring_entries.module_document_id` (FK cascade ke `module_documents`, unik per dokumen + item), sehingga JP langsung terhitung di monitoring tanpa menunggu verifikasi.
+- Mengedit judul/pegawai/periode/Jumlah JP memperbarui entri yang sama; menghapus dokumen/folder atau memindahkan dokumen keluar folder JP otomatis menghapus entri tertaut sehingga total JP tidak menggantung.
+- Dokumen lama yang sudah terunggah dapat diisi JP-nya melalui **Edit Metadata** dokumen. Alur usulan JP (`monitoring_submissions`), entri manual, item bertipe dokumen, dan skema `module_documents` tidak berubah.
