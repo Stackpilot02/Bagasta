@@ -56,10 +56,12 @@ class FaImportManager extends Component
             $import = $action->handle($this->faUpload, $this->year, auth()->id());
         } catch (InvalidFaFileException $exception) {
             $this->addError('faUpload', $exception->getMessage());
+
             return;
         } catch (\Throwable $exception) {
             report($exception);
             $this->addError('faUpload', 'Berkas FA tidak dapat dibaca. Pastikan formatnya .xlsx dan sesuai template FA.');
+
             return;
         }
         $this->loadImport($import->id);
@@ -91,6 +93,7 @@ class FaImportManager extends Component
 
         if (collect($this->rows)->where('is_included', true)->isEmpty()) {
             $this->addError('rows', 'Minimal satu baris harus diaktifkan sebelum terbit.');
+
             return;
         }
 
