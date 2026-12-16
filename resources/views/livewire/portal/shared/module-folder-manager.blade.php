@@ -360,9 +360,11 @@
                       </div>
                     </td>
                     <td class="px-4 py-3.5">
-                      @php($segments = $browser['folder_path_segments'][$doc->module_folder_id] ?? [])
-                      @php($hiddenSegments = max(0, count($segments) - 2))
-                      @php($visibleSegments = $hiddenSegments > 0 ? array_slice($segments, -2) : $segments)
+                      @php
+                        $segments = $browser['folder_path_segments'][$doc->module_folder_id] ?? [];
+                        $hiddenSegments = max(0, count($segments) - 2);
+                        $visibleSegments = $hiddenSegments > 0 ? array_slice($segments, -2) : $segments;
+                      @endphp
                       <nav class="folder-location-breadcrumb flex max-w-[210px] items-center gap-1 overflow-hidden whitespace-nowrap text-xs sm:max-w-[190px]" title="{{ $pathFolder }}" aria-label="Lokasi folder dokumen">
                         @if($segments === [])
                           <span class="truncate text-ink-400">{{ $pathFolder }}</span>
@@ -566,18 +568,116 @@
           </div>
         @endforeach
       </div>
-    @elseif($currentFolderId === null)
-      <div class="rounded-2xl border border-dashed border-border-300 bg-white p-8 text-center">
-        <x-heroicon-o-folder-open class="mx-auto h-10 w-10 text-ink-400" />
-        <p class="mt-2 text-sm font-semibold text-ink-700">Belum ada folder dokumen pada menu ini.</p>
-        <p class="mt-1 text-xs text-ink-500">Klik tombol <strong>Folder Baru</strong> untuk mulai mengelompokkan dokumen.</p>
+    @endif
+
+    @php
+      // Mode kelola hanya menampilkan subfolder, sehingga dokumen langsung di folder aktif perlu ditampilkan terpisah.
+      $folderDocuments = $this->folderDocuments;
+    @endphp
+
+    @if($folderDocuments->isNotEmpty())
+      <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-ink-900">Dokumen di Folder Ini</h3>
+          <p class="mt-0.5 text-xs text-ink-500">
+            {{ $folderDocuments->total() }} dokumen langsung di folder
+            <strong>{{ $this->currentFolder?->name ?? 'ini' }}</strong>.
+            Dokumen di dalam subfolder tampil saat subfolder dibuka.
+          </p>
+        </div>
       </div>
-    @else
-      <div class="rounded-2xl border border-dashed border-border-300 bg-white p-8 text-center">
-        <x-heroicon-o-folder-open class="mx-auto h-10 w-10 text-ink-400" />
-        <p class="mt-2 text-sm font-semibold text-ink-700">Belum ada subfolder di folder ini.</p>
-        <p class="mt-1 text-xs text-ink-500">Klik <strong>Subfolder Baru</strong> atau <strong>Upload Dokumen</strong>.</p>
+
+      <div class="overflow-x-auto rounded-2xl border border-border-200 bg-white shadow-sm">
+        <table class="min-w-full divide-y divide-border-200 text-left text-sm">
+          <thead class="bg-surface-50 text-[11px] font-semibold uppercase tracking-wide text-ink-500">
+            <tr>
+              <th class="px-4 py-3">Dokumen</th>
+              <th class="px-4 py-3">Tag</th>
+              <th class="px-4 py-3">Diunggah</th>
+              <th class="px-4 py-3 text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-border-200 bg-white">
+            @foreach($folderDocuments as $doc)
+              @php
+                $labelPeriode = $doc->period_year
+                    ? ($doc->period_month
+                        ? \Carbon\Carbon::create((int) $doc->period_year, (int) $doc->period_month, 1)->locale('id')->translatedFormat('M Y')
+                        : (string) $doc->period_year)
+                    : null;
+              @endphp
+              <tr wire:key="manage-doc-{{ $doc->id }}" class="align-top transition-colors hover:bg-bps-blue-50/30">
+                <td class="px-4 py-3.5">
+                  <div class="flex items-start gap-3">
+                    <span class="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold uppercase text-white {{ $doc->file ? 'bg-bps-blue-600' : 'bg-bps-orange-500' }}">
+                      {{ $doc->file?->extension ?: 'LINK' }}
+                    </span>
+                    <div class="min-w-0">
+                      <div class="font-semibold text-ink-900">{{ $doc->title }}</div>
+                      @if($doc->description)
+                        <div class="mt-0.5 line-clamp-2 text-xs text-ink-500">{{ $doc->description }}</div>
+                      @endif
+                      @if($doc->file)
+                        <div class="mt-0.5 font-mono text-[11px] text-ink-400">{{ $doc->file->original_name }}</div>
+                      @endif
+                    </div>
+                  </div>
+                </td>
+                <td class="px-4 py-3.5">
+                  @if($doc->employee || $labelPeriode)
+                    <div class="flex flex-col gap-1">
+                      @if($doc->employee)
+                        <span class="inline-flex w-fit max-w-[180px] items-center gap-1 truncate rounded-full bg-bps-green-50 px-2 py-0.5 text-[11px] font-semibold text-bps-green-700" title="{{ $doc->employee->name }}">
+                          {{ $doc->employee->name }}
+                        </span>
+                      @endif
+                      @if($labelPeriode)
+                        <span class="text-[11px] font-medium text-ink-500">Periode {{ $labelPeriode }}</span>
+                      @endif
+                    </div>
+                  @else
+                    <span class="text-xs text-ink-400">—</span>
+                  @endif
+                </td>
+                <td class="px-4 py-3.5">
+                  <div class="text-xs text-ink-600">{{ $doc->created_at?->format('d/m/Y H:i') }}</div>
+                  <div class="text-[11px] text-ink-400">{{ $doc->creator?->name ?? $doc->creator?->username ?? '-' }}</div>
+                </td>
+                <td class="px-4 py-3.5">
+                  <x-portal.document-actions
+                    :document-id="$doc->id"
+                    :title="$doc->title"
+                    :file="$doc->file"
+                    :download-url="route('module-documents.download', $doc)"
+                    :external-url="$doc->external_url"
+                    :can-manage="$this->canManage"
+                  />
+                </td>
+              </tr>
+            @endforeach
+          </tbody>
+        </table>
       </div>
+
+      @if($folderDocuments->hasPages())
+        <div>{{ $folderDocuments->links() }}</div>
+      @endif
+    @endif
+
+    @if($this->folders->isEmpty() && $folderDocuments->isEmpty())
+      @if($currentFolderId === null)
+        <div class="rounded-2xl border border-dashed border-border-300 bg-white p-8 text-center">
+          <x-heroicon-o-folder-open class="mx-auto h-10 w-10 text-ink-400" />
+          <p class="mt-2 text-sm font-semibold text-ink-700">Belum ada folder dokumen pada menu ini.</p>
+          <p class="mt-1 text-xs text-ink-500">Klik tombol <strong>Folder Baru</strong> untuk mulai mengelompokkan dokumen.</p>
+        </div>
+      @else
+        <div class="rounded-2xl border border-dashed border-border-300 bg-white p-8 text-center">
+          <x-heroicon-o-folder-open class="mx-auto h-10 w-10 text-ink-400" />
+          <p class="mt-2 text-sm font-semibold text-ink-700">Folder ini masih kosong.</p>
+          <p class="mt-1 text-xs text-ink-500">Klik <strong>Subfolder Baru</strong> atau <strong>Upload Dokumen</strong> untuk menambah isi folder.</p>
+        </div>
+      @endif
     @endif
   @endif
 
