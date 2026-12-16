@@ -15,7 +15,7 @@
     <div class="relative hidden overflow-hidden bg-gradient-to-br from-bps-blue-700 via-bps-blue-600 to-bps-green-700 p-10 text-white lg:flex lg:flex-col lg:justify-between">
       <div class="relative z-10">
         <div class="inline-flex max-w-full items-center rounded-2xl bg-white px-4 py-3 shadow-lg shadow-bps-blue-900/20 ring-1 ring-white/40">
-          <img src="{{ asset('images/brand/bagasta-logo.png') }}?v=2" alt="Logo BAGASTA" width="192" height="64" class="h-16 w-auto max-w-[230px] object-contain" />
+          <img src="{{ asset('images/brand/bagasta-logo.png') }}?v=3" alt="Logo BAGASTA" width="192" height="64" class="h-16 w-auto max-w-[230px] object-contain" />
         </div>
         <p class="mt-3 text-sm text-bps-blue-100">Satu Portal, Semua Layanan</p>
       </div>

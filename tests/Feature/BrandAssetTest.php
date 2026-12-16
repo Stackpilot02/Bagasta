@@ -10,7 +10,7 @@ class BrandAssetTest extends TestCase
     {
         $this->get('/login')
             ->assertOk()
-            ->assertSee('images/brand/bagasta-logo.png?v=2', false)
+            ->assertSee('images/brand/bagasta-logo.png?v=3', false)
             ->assertSee('images/brand/bagasta-icon.png?v=2', false)
             ->assertSee('favicon.ico?v=2', false)
             ->assertSee('apple-touch-icon.png?v=2', false);
