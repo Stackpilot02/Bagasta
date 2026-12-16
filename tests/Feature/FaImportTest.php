@@ -425,9 +425,30 @@ class FaImportTest extends TestCase
         $this->assertSame(BudgetFaImport::STATUS_ARCHIVED, $first->fresh()->status);
         $this->assertSame(BudgetFaImport::STATUS_PUBLISHED, $second->fresh()->status);
         $this->assertSame(1, BudgetFaImport::where('status', BudgetFaImport::STATUS_PUBLISHED)->where('year', 2026)->count());
+        $this->assertSame($second->id, BudgetFaImport::activeForYear(2026)?->id);
     }
 
-    public function test_duplikat_dan_aktivasi_tidak_menimpa_riwayat(): void
+    public function test_riwayat_tidak_menampilkan_tombol_jadikan_aktif(): void
+    {
+        $admin = $this->userWith('keuangan.manage');
+        $published = app(ImportFaDetailAction::class)->handle($this->upload());
+        $published->update(['status' => BudgetFaImport::STATUS_PUBLISHED, 'published_at' => now()->subMinute()]);
+        $archived = app(ImportFaDetailAction::class)->handle($this->upload());
+        $archived->update(['status' => BudgetFaImport::STATUS_ARCHIVED]);
+
+        Livewire::actingAs($admin)
+            ->test(FaImportManager::class, ['year' => 2026])
+            ->assertDontSee('Jadikan aktif')
+            ->assertSee('Lihat')
+            ->assertSee('Duplikat');
+    }
+
+    public function test_aksi_activate_sudah_dihapus(): void
+    {
+        $this->assertFalse(method_exists(FaImportManager::class, 'activate'));
+    }
+
+    public function test_duplikat_menjadi_draf_dan_terbit_baru_menjadi_aktif(): void
     {
         $admin = $this->userWith('keuangan.manage');
 
@@ -444,10 +465,12 @@ class FaImportTest extends TestCase
         $this->assertSame(BudgetFaImport::STATUS_DRAFT, BudgetFaImport::findOrFail($draftId)->status);
         $this->assertSame(2, (int) BudgetFaImport::findOrFail($draftId)->version);
 
-        $published->update(['status' => BudgetFaImport::STATUS_ARCHIVED]);
-        $component->call('activate', $published->id)->assertHasNoErrors();
-        $this->assertSame(BudgetFaImport::STATUS_PUBLISHED, $published->fresh()->status);
-        $this->assertSame(1, BudgetFaImport::where('status', BudgetFaImport::STATUS_PUBLISHED)->count());
+        $component->call('publish')->assertHasNoErrors();
+
+        $this->assertSame(BudgetFaImport::STATUS_ARCHIVED, $published->fresh()->status);
+        $this->assertSame(BudgetFaImport::STATUS_PUBLISHED, BudgetFaImport::findOrFail($draftId)->status);
+        $this->assertSame($draftId, BudgetFaImport::activeForYear(2026)?->id);
+        $this->assertSame(2, BudgetFaImport::count());
     }
 
     public function test_publikasi_menolak_total_pagu_nol(): void
