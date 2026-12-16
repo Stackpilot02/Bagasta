@@ -443,6 +443,19 @@ class FaImportTest extends TestCase
             ->assertSee('Duplikat');
     }
 
+    public function test_riwayat_menampilkan_waktu_dalam_wib(): void
+    {
+        $admin = $this->userWith('keuangan.manage');
+        $import = app(ImportFaDetailAction::class)->handle($this->upload());
+        $import->timestamps = false;
+        $import->forceFill(['created_at' => '2026-12-16 10:24:38'])->save();
+
+        Livewire::actingAs($admin)
+            ->test(FaImportManager::class, ['year' => 2026])
+            ->assertSee('16 Dec 2026 10:24')
+            ->assertDontSee('16 Dec 2026 03:24');
+    }
+
     public function test_aksi_activate_sudah_dihapus(): void
     {
         $this->assertFalse(method_exists(FaImportManager::class, 'activate'));
