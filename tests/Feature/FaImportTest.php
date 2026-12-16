@@ -6,10 +6,13 @@ use App\Domain\Finance\Actions\ImportFaDetailAction;
 use App\Domain\Finance\Exceptions\InvalidFaFileException;
 use App\Domain\Finance\Models\BudgetFaImport;
 use App\Domain\Finance\Models\BudgetFaRow;
+use App\Domain\Finance\Models\BudgetYear;
 use App\Domain\Finance\Support\RealizationAlert;
 use App\Livewire\Portal\Finance\FaImportManager;
+use App\Livewire\Portal\Finance\FinanceDashboard;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -405,11 +408,11 @@ class FaImportTest extends TestCase
     public function test_kpi_memakai_snapshot_aktif(): void
     {
         $viewer = $this->userWith('keuangan.view');
-        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
         $this->publishedImport();
 
         Livewire::actingAs($viewer)
-            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->test(FinanceDashboard::class)
             ->assertViewHas('summary', fn ($summary) => $summary['current_ceiling'] === 8521801000.0
                 && $summary['total_realizations'] === 8091567127.0
                 && $summary['remaining_budget'] === 428438873.0
@@ -420,11 +423,11 @@ class FaImportTest extends TestCase
     public function test_grafik_alert_dan_catatan_tampil(): void
     {
         $viewer = $this->userWith('keuangan.view');
-        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
         $this->publishedImport();
 
         Livewire::actingAs($viewer)
-            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->test(FinanceDashboard::class)
             ->assertViewHas('faChart', fn ($chart) => count($chart['labels']) === 19 && $chart['alert_count'] === 2)
             ->assertSee('Grafik Realisasi')
             ->assertSee('2 kegiatan memiliki realisasi di bawah 50%')
@@ -435,11 +438,11 @@ class FaImportTest extends TestCase
     public function test_tampilan_keuangan_hanya_menampilkan_impor_fa_dan_penanda_realisasi_rendah(): void
     {
         $viewer = $this->userWith('keuangan.view');
-        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
         $this->publishedImport();
 
         Livewire::actingAs($viewer)
-            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->test(FinanceDashboard::class)
             ->assertSee('Impor FA')
             ->assertSee('Perlu perhatian')
             ->assertDontSee('Rincian Kegiatan / Akun')
@@ -451,11 +454,11 @@ class FaImportTest extends TestCase
     public function test_atribut_grafik_berisi_json_yang_valid(): void
     {
         $viewer = $this->userWith('keuangan.view');
-        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
         $this->publishedImport();
 
         $html = Livewire::actingAs($viewer)
-            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->test(FinanceDashboard::class)
             ->html();
 
         preg_match('/data-chart="([^"]*)"/', $html, $matches);
@@ -470,10 +473,10 @@ class FaImportTest extends TestCase
     public function test_tanpa_snapshot_kpi_tetap_memakai_service_lama(): void
     {
         $viewer = $this->userWith('keuangan.view');
-        \App\Domain\Finance\Models\BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
+        BudgetYear::create(['year' => 2026, 'initial_ceiling' => 100000000]);
 
         Livewire::actingAs($viewer)
-            ->test(\App\Livewire\Portal\Finance\FinanceDashboard::class)
+            ->test(FinanceDashboard::class)
             ->assertViewHas('faChart', null)
             ->assertViewHas('summary', fn ($summary) => $summary['current_ceiling'] === 100000000.0);
     }
@@ -486,11 +489,11 @@ class FaImportTest extends TestCase
         return $import;
     }
 
-    private function upload(array $overrides = []): \Illuminate\Http\UploadedFile
+    private function upload(array $overrides = []): UploadedFile
     {
         $fixture = FaExcelFixture::make($overrides);
 
-        return \Illuminate\Http\UploadedFile::fake()->createWithContent('Laporan Fa(asli).xlsx', file_get_contents($fixture->getRealPath()));
+        return UploadedFile::fake()->createWithContent('Laporan Fa(asli).xlsx', file_get_contents($fixture->getRealPath()));
     }
 
     private function userWith(string $permission): User
