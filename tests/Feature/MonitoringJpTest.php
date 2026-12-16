@@ -172,6 +172,7 @@ class MonitoringJpTest extends TestCase
         $manager->givePermissionTo(['monitoring.view', 'monitoring.manage']);
 
         Livewire::actingAs($manager)->test(MonitoringIndex::class, ['itemId' => $this->item->id, 'year' => 2026])
+            ->call('showDetail')
             ->assertSee('Workshop')
             ->set('verificationValues.'.$submission->id, '12')
             ->call('approveSubmission', $submission->id)

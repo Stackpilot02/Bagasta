@@ -53,6 +53,7 @@ class MonitoringDetailTest extends TestCase
     {
         Livewire::actingAs($this->manager)
             ->test(MonitoringIndex::class, ['itemId' => $this->item->id, 'year' => 2026, 'month' => 11])
+            ->call('showDetail')
             ->assertSee('Jhoni')
             ->assertSee('Belum')
             ->call('openCorrection', $this->employee->id)
@@ -72,6 +73,7 @@ class MonitoringDetailTest extends TestCase
 
         Livewire::actingAs($this->manager)
             ->test(MonitoringIndex::class, ['itemId' => $this->item->id, 'year' => 2026, 'month' => 11])
+            ->call('showDetail')
             ->call('clearCorrection', $this->employee->id)
             ->assertSee('Belum');
 
@@ -107,6 +109,7 @@ class MonitoringDetailTest extends TestCase
 
         Livewire::actingAs($this->manager)
             ->test(MonitoringIndex::class, ['itemId' => $this->item->id, 'year' => 2026, 'month' => 11])
+            ->call('showDetail')
             ->set('search', 'Jhoni')
             ->assertSee('Jhoni')
             ->assertDontSee('Rina')
@@ -136,6 +139,7 @@ class MonitoringDetailTest extends TestCase
 
         Livewire::actingAs($this->manager)
             ->test(MonitoringIndex::class, ['itemId' => $item->id, 'year' => 2026])
+            ->call('showDetail')
             ->assertSee('Jhoni')
             ->assertSee('8 / 20 JP')
             ->assertSee('Tambah entri')
@@ -159,6 +163,7 @@ class MonitoringDetailTest extends TestCase
 
         Livewire::actingAs($this->manager)
             ->test(MonitoringIndex::class, ['itemId' => $this->item->id, 'year' => 2026, 'month' => 11])
+            ->call('showDetail')
             ->assertSee('Bukti Dokumen')
             ->assertSee('SKP November Jhoni')
             ->assertSee('https://contoh.test/skp-jhoni.pdf', false)
