@@ -801,6 +801,22 @@
                       @error('documentPeriodMonth') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
                     </div>
                   @endif
+
+                  @foreach($this->numericMonitoringItems as $jpItem)
+                    <div>
+                      <label class="mb-1 block text-xs font-semibold text-ink-700">Jumlah {{ $jpItem->unit_label ?: 'JP' }} ({{ $jpItem->name }}) *</label>
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0.01"
+                        max="1000"
+                        wire:model="documentJpValues.{{ $jpItem->id }}"
+                        placeholder="Contoh: 8"
+                        class="w-full rounded-xl border border-border-300 px-3.5 py-2 text-sm text-ink-900 focus:border-bps-blue-500 focus:outline-none focus:ring-2 focus:ring-bps-blue-500/20"
+                      />
+                      @error('documentJpValues.'.$jpItem->id) <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
+                    </div>
+                  @endforeach
                 </div>
               </div>
             @endif
