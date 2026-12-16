@@ -758,3 +758,10 @@ Kriteria keberhasilan:
 - Halaman `/monitoring?item=<slug>` (tujuan tombol **Lihat semua** pada kartu monitoring) memiliki tab **Ringkasan** (default) dan **Detail Pegawai**.
 - Tab **Ringkasan** menampilkan kartu KPI **Sudah Mengumpulkan**, **Belum Mengumpulkan**, **Menunggu Verifikasi** (khusus item angka: jumlah usulan dan total nilai) atau **Target per Pegawai** (item dokumen), serta **Capaian** (total dan rata-rata per pegawai; satuan mengikuti `unit_label` item atau `dokumen`), progress bar capaian keseluruhan, daftar **Pegawai dengan Capaian Terbanyak (Top 5)** dan **Pegawai dengan Capaian Terendah (Bottom 5)** berdasarkan nilai periode terpilih. Ranking memakai seluruh pegawai aktif tanpa filter tim/cari dan berlaku untuk item angka maupun dokumen.
 - Tab **Detail Pegawai** memuat filter tahun/bulan/tim/cari, tabel pegawai, tabel usulan menunggu verifikasi, Tambah entri, Koreksi, dan Kelola Item seperti sebelumnya. Tidak ada perubahan skema database, route, atau library baru.
+
+### 9.25 Upload Banyak Berkas ke Satu Folder Dokumen (Aditif — Desember 2026)
+
+- Form **Upload Dokumen** pada mode tambah dapat memilih hingga **20 berkas sekaligus** ke folder tujuan yang sama (maks. 25 MB per berkas, tipe berkas sama seperti sebelumnya).
+- Setiap berkas menjadi satu dokumen dengan judul otomatis dari nama berkas tanpa ekstensi (maks. 255 karakter). Judul manual tetap dipakai untuk satu berkas atau dokumen tautan; saat lebih dari satu berkas judul manual diabaikan.
+- Metadata bersama (folder tujuan, keterangan, pegawai/tahun/bulan untuk folder termonitor, dan **Jumlah JP**) berlaku untuk semua dokumen yang dibuat. Pada folder JP, setiap dokumen mendapat entri `monitoring_entries` tertaut sendiri dengan nilai JP yang sama sehingga total JP terakumulasi sesuai jumlah berkas.
+- Tautan eksternal tidak dapat digabung dengan multi-berkas; mode **Edit Dokumen** tetap mengganti satu berkas seperti sebelumnya. Tidak ada perubahan skema database, route, atau library baru.
