@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Masuk — {{ config('app.name', 'BAGASTA') }}</title>
-  <link rel="icon" type="image/png" href="{{ asset('images/brand/bagasta-icon.png') }}">
-  <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
-  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+  <link rel="icon" type="image/png" href="{{ asset('images/brand/bagasta-icon.png') }}?v=2">
+  <link rel="icon" href="{{ asset('favicon.ico') }}?v=2" sizes="any">
+  <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}?v=2">
   @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="relative h-full font-sans antialiased">
@@ -14,15 +14,10 @@
   <div class="grid min-h-full pt-1.5 lg:grid-cols-[minmax(380px,460px)_1fr]">
     <div class="relative hidden overflow-hidden bg-gradient-to-br from-bps-blue-700 via-bps-blue-600 to-bps-green-700 p-10 text-white lg:flex lg:flex-col lg:justify-between">
       <div class="relative z-10">
-        <div class="flex items-center gap-3">
-          <div class="relative flex h-11 w-11 items-center justify-center rounded-xl bg-white p-1.5 shadow-inner ring-1 ring-white/25">
-            <img src="{{ asset('images/brand/bagasta-icon.png') }}" alt="Logo BAGASTA" class="h-full w-full object-contain" />
-          </div>
-          <div>
-            <div class="text-xl font-extrabold tracking-tight">BAGASTA</div>
-            <div class="text-sm text-bps-blue-100">Satu Portal, Semua Layanan</div>
-          </div>
+        <div class="inline-flex max-w-full items-center rounded-2xl bg-white px-4 py-3 shadow-lg shadow-bps-blue-900/20 ring-1 ring-white/40">
+          <img src="{{ asset('images/brand/bagasta-logo.png') }}?v=2" alt="Logo BAGASTA" width="192" height="64" class="h-16 w-auto max-w-[230px] object-contain" />
         </div>
+        <p class="mt-3 text-sm text-bps-blue-100">Satu Portal, Semua Layanan</p>
       </div>
 
       <div class="relative z-10 max-w-sm space-y-5">
@@ -64,7 +59,7 @@
           <div class="bps-tricolor-bar h-1.5 w-full"></div>
           <div class="p-6 sm:p-8">
             <div class="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white p-1.5 ring-1 ring-bps-blue-500/15">
-              <img src="{{ asset('images/brand/bagasta-icon.png') }}" alt="Logo BAGASTA" class="h-full w-full object-contain" />
+              <img src="{{ asset('images/brand/bagasta-icon.png') }}?v=2" alt="Logo BAGASTA" class="h-full w-full object-contain" />
             </div>
             <h2 class="text-center text-xl font-extrabold text-ink-900">Masuk ke BAGASTA</h2>
             <p class="mt-1 text-center text-sm text-ink-500">Gunakan akun pegawai untuk mengakses portal.</p>
