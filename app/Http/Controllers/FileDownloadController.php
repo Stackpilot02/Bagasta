@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Domain\DocumentGenerator\Models\DocumentTemplate;
+use App\Domain\Performance\Models\PerformanceEvidence;
+use App\Domain\Performance\Models\PerformanceOutputEntryEvidence;
 use App\Domain\Shared\Models\File;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
@@ -97,5 +99,57 @@ class FileDownloadController extends Controller
         );
 
         return redirect()->away($document->external_url);
+    }
+
+    public function performanceEvidence(PerformanceEvidence $evidence): StreamedResponse
+    {
+        $user = auth()->user();
+
+        abort_unless($user->canAny(['kinerja.view_all', 'kinerja.view_own', 'file.download']), 403, 'Anda tidak memiliki akses ke file ini.');
+
+        $entry = $evidence->entry()->with('period')->first();
+
+        if (! $user->hasPermissionTo('kinerja.view_all')
+            && $entry?->period
+            && (int) $entry->period->team_leader_id !== (int) $user->employee_id) {
+            abort(403, 'Anda tidak memiliki akses ke file ini.');
+        }
+
+        if (! $evidence->file || ! Storage::disk('local')->exists($evidence->file->storage_path)) {
+            abort(404, 'File tidak ditemukan.');
+        }
+
+        return Storage::disk('local')->download(
+            $evidence->file->storage_path,
+            $evidence->file->original_name
+        );
+    }
+
+    public function performanceOutputEvidence(PerformanceOutputEntryEvidence $evidence): StreamedResponse
+    {
+        $user = auth()->user();
+
+        abort_unless($user->canAny(['kinerja.view_all', 'kinerja.view_own', 'file.download']), 403, 'Anda tidak memiliki akses ke file ini.');
+
+        $evidence->loadMissing(['entry.periodOutput.period', 'file']);
+        $periodOutput = $evidence->entry?->periodOutput;
+
+        if (! $periodOutput) {
+            abort(403, 'Anda tidak memiliki akses ke file ini.');
+        }
+
+        if (! $user->hasPermissionTo('kinerja.view_all')
+            && (int) $periodOutput->period?->team_leader_id !== (int) $user->employee_id) {
+            abort(403, 'Anda tidak memiliki akses ke file ini.');
+        }
+
+        if (! $evidence->file || ! Storage::disk($evidence->file->storage_disk)->exists($evidence->file->storage_path)) {
+            abort(404, 'File tidak ditemukan.');
+        }
+
+        return Storage::disk($evidence->file->storage_disk)->download(
+            $evidence->file->storage_path,
+            $evidence->file->original_name
+        );
     }
 }
