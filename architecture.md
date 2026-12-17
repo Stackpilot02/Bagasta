@@ -446,3 +446,12 @@ Integrasi dapat berupa:
 - scheduled sync jika memiliki kredensial dan izin.
 
 Tidak melakukan scraping aplikasi internal BPS sebagai fondasi integrasi.
+
+---
+
+## Penanganan Identitas Pengguna (Aditif - Desember 2026)
+
+- Model autentikasi kanonis project ini adalah `App\Models\User` (warisan konvensi Laravel). Model ini tidak dipindahkan ke `App\Domain\Identity` agar tetap kompatibel dengan `config/auth.php`, panel Filament, integrasi `spatie/laravel-permission`, factory, seeder, dan test yang sudah ada.
+- Data induk pegawai tetap berada di domain kepegawaian melalui `App\Domain\Employee\Models\Employee`. Akun pengguna terhubung ke pegawai melalui kolom `employee_id` pada `users` dengan relasi `User::employee()` dan `Employee::user()`.
+- Saat ini tidak ada folder `app/Domain/Identity`. Nama `Identity/` pada diagram batas modul di bagian 4 bersifat konseptual.
+- Bila kelak domain identitas dibuat sebagai folder tersendiri, pemindahan `App\Models\User` harus direncanakan bersama perubahan `config/auth.php`, panel provider, factory, seluruh referensi model, serta test terkait agar tidak menimbulkan breaking change.
