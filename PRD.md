@@ -765,3 +765,12 @@ Kriteria keberhasilan:
 - Setiap berkas menjadi satu dokumen dengan judul otomatis dari nama berkas tanpa ekstensi (maks. 255 karakter). Judul manual tetap dipakai untuk satu berkas atau dokumen tautan; saat lebih dari satu berkas judul manual diabaikan.
 - Metadata bersama (folder tujuan, keterangan, pegawai/tahun/bulan untuk folder termonitor, dan **Jumlah JP**) berlaku untuk semua dokumen yang dibuat. Pada folder JP, setiap dokumen mendapat entri `monitoring_entries` tertaut sendiri dengan nilai JP yang sama sehingga total JP terakumulasi sesuai jumlah berkas.
 - Tautan eksternal tidak dapat digabung dengan multi-berkas; mode **Edit Dokumen** tetap mengganti satu berkas seperti sebelumnya. Tidak ada perubahan skema database, route, atau library baru.
+
+### 9.26 Peningkatan Arsitektur dan Keamanan Akses (Aditif — Desember 2026)
+
+- Unduhan bukti dukung kinerja (entry dan rincian output RO) ditangani oleh `FileDownloadController` dengan nama route yang sama seperti sebelumnya; closure di `routes/web.php` diganti method controller tanpa mengubah URL maupun aturan akses.
+- Otorisasi sumber daya inti dipusatkan melalui Policy/Gate untuk berkas, folder modul, dokumen modul, bukti dukung kinerja, bukti dukung rincian output, dan akses RO periode kinerja. Aturan izin dan kepemilikan sama seperti sebelumnya; sebagai penguatan keamanan, pengguna tanpa `employee_id` dan RO tanpa PIC kini ditolak secara eksplisit.
+- Logic kompleks pada komponen Livewire diekstrak ke Service/Action domain agar dapat diuji terpisah: persuratan (generator nomor dan simpan surat), kepegawaian (statistik pegawai serta simpan/hapus dokumen pegawai), dokumen modul, monitoring (ringkasan dashboard dan simpan item), serta akses modul kinerja.
+- Penanganan identitas pengguna legacy (`App\Models\User` dan relasi ke `App\Domain\Employee\Models\Employee`) didokumentasikan secara aditif di `architecture.md`; struktur folder tidak diubah.
+- Ditambahkan unit test untuk logic inti keuangan/FA, jenis isian kinerja, kode sasaran strategis, generator dokumen, dan sumber berkas.
+- Tidak ada perubahan skema database maupun URL route; alur pengguna normal tidak berubah dan tidak ada library baru yang ditambahkan.

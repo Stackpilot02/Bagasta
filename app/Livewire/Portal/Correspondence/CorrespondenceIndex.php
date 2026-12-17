@@ -2,14 +2,14 @@
 
 namespace App\Livewire\Portal\Correspondence;
 
+use App\Domain\Correspondence\Actions\SaveLetterAction;
 use App\Domain\Correspondence\Models\BastLetter;
 use App\Domain\Correspondence\Models\DutyLetter;
 use App\Domain\Correspondence\Models\IncomingLetter;
 use App\Domain\Correspondence\Models\OutgoingLetter;
 use App\Domain\Correspondence\Models\SkLetter;
 use App\Domain\Correspondence\Models\SpdLetter;
-use App\Domain\Shared\Actions\StoreFile;
-use App\Domain\Shared\Support\FileSource;
+use App\Domain\Correspondence\Services\LetterNumberGenerator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
@@ -188,26 +188,14 @@ class CorrespondenceIndex extends Component
 
     private function generatePreviewNumber(): void
     {
-        $year = $this->letterDate ? date('Y', strtotime($this->letterDate)) : date('Y');
-        $month = $this->letterDate ? date('m', strtotime($this->letterDate)) : date('m');
+        $preview = app(LetterNumberGenerator::class)->preview(
+            $this->activeTab,
+            $this->letterDate,
+            $this->referenceCode,
+        );
 
-        if ($this->activeTab === 'outgoing') {
-            $count = OutgoingLetter::whereYear('letter_date', $year)->count() + 1;
-            $padded = str_pad((string) $count, 4, '0', STR_PAD_LEFT);
-            $ref = $this->referenceCode ?: 'KU.320';
-            $this->letterNumber = "B-{$padded}/1221/{$ref}/{$year}";
-        } elseif ($this->activeTab === 'sk') {
-            $count = SkLetter::whereYear('letter_date', $year)->count() + 1;
-            $padded = str_pad((string) $count, 3, '0', STR_PAD_LEFT);
-            $this->letterNumber = "{$padded} Tahun {$year}";
-        } elseif ($this->activeTab === 'spd') {
-            $count = SpdLetter::whereYear('letter_date', $year)->count() + 1;
-            $padded = str_pad((string) $count, 3, '0', STR_PAD_LEFT);
-            $this->letterNumber = "{$padded}/1221/SPD/{$month}/{$year}";
-        } elseif ($this->activeTab === 'duty') {
-            $count = DutyLetter::whereYear('letter_date', $year)->count() + 1;
-            $padded = str_pad((string) $count, 3, '0', STR_PAD_LEFT);
-            $this->letterNumber = "{$padded}/1221/{$month}/{$year}";
+        if ($preview !== null) {
+            $this->letterNumber = $preview;
         }
     }
 
@@ -259,120 +247,67 @@ class CorrespondenceIndex extends Component
             $this->generatePreviewNumber();
         }
 
-        $fileId = null;
-        if ($this->fileUpload) {
-            $fileModel = app(StoreFile::class)->handle(
-                $this->fileUpload,
-                'letters',
-                'persuratan',
-                FileSource::labelFor('persuratan', $this->letterTypeLabel()),
-                $this->externalUrl ?: null,
-            );
-            $fileId = $fileModel->id;
+        if (! in_array($this->activeTab, ['incoming', 'outgoing', 'sk', 'bast', 'spd', 'duty'], true)) {
+            $this->closeForm();
+
+            return;
         }
 
-        if ($this->activeTab === 'incoming') {
-            $payload = [
+        $data = match ($this->activeTab) {
+            'incoming' => [
                 'letter_number' => $this->letterNumber,
                 'letter_date' => $this->letterDate,
                 'received_date' => $this->receivedDate,
                 'sender' => $this->party,
                 'subject' => $this->subject,
-            ];
-            if ($fileId) {
-                $payload['file_id'] = $fileId;
-            }
-            if ($this->editingId) {
-                IncomingLetter::findOrFail($this->editingId)->update($payload);
-            } else {
-                if ($fileId) {
-                    $payload['file_id'] = $fileId;
-                }
-                IncomingLetter::create($payload);
-            }
-        } elseif ($this->activeTab === 'outgoing') {
-            $payload = [
+                'external_url' => $this->externalUrl,
+            ],
+            'outgoing' => [
                 'letter_number' => $this->letterNumber,
                 'letter_date' => $this->letterDate,
                 'recipient' => $this->party,
                 'subject' => $this->subject,
-            ];
-            if ($fileId) {
-                $payload['file_id'] = $fileId;
-            }
-            if ($this->editingId) {
-                OutgoingLetter::findOrFail($this->editingId)->update($payload);
-            } else {
-                OutgoingLetter::create($payload);
-            }
-        } elseif ($this->activeTab === 'sk') {
-            $payload = [
+                'external_url' => $this->externalUrl,
+            ],
+            'sk' => [
                 'letter_number' => $this->letterNumber,
                 'letter_date' => $this->letterDate,
                 'recipient' => $this->party ?: null,
                 'subject' => $this->subject,
-            ];
-            if ($fileId) {
-                $payload['file_id'] = $fileId;
-            }
-            if ($this->editingId) {
-                SkLetter::findOrFail($this->editingId)->update($payload);
-            } else {
-                SkLetter::create($payload);
-            }
-        } elseif ($this->activeTab === 'bast') {
-            $payload = [
+                'external_url' => $this->externalUrl,
+            ],
+            'bast' => [
                 'letter_number' => $this->letterNumber,
                 'letter_date' => $this->letterDate,
                 'bast_type' => $this->bastType,
                 'subject' => $this->subject,
-            ];
-            if ($fileId) {
-                $payload['file_id'] = $fileId;
-            }
-            if ($this->editingId) {
-                BastLetter::findOrFail($this->editingId)->update($payload);
-            } else {
-                BastLetter::create($payload);
-            }
-        } elseif ($this->activeTab === 'spd') {
-            $payload = [
+                'external_url' => $this->externalUrl,
+            ],
+            'spd' => [
                 'letter_number' => $this->letterNumber,
                 'letter_date' => $this->letterDate,
                 'recipient' => $this->party,
                 'departure_date' => $this->departureDate ?: null,
                 'return_date' => $this->returnDate ?: null,
                 'subject' => $this->subject,
-            ];
-            if ($fileId) {
-                $payload['file_id'] = $fileId;
-            }
-            if ($this->editingId) {
-                SpdLetter::findOrFail($this->editingId)->update($payload);
-            } else {
-                SpdLetter::create($payload);
-            }
-        } elseif ($this->activeTab === 'duty') {
-            $payload = [
+                'external_url' => $this->externalUrl,
+            ],
+            'duty' => [
                 'letter_number' => $this->letterNumber,
                 'letter_date' => $this->letterDate,
                 'employee_name' => $this->party,
                 'subject' => $this->subject,
-            ];
-            if ($fileId) {
-                $payload['file_id'] = $fileId;
-            }
-            if ($this->editingId) {
-                DutyLetter::findOrFail($this->editingId)->update($payload);
-            } else {
-                DutyLetter::create($payload);
-            }
-        }
+                'external_url' => $this->externalUrl,
+            ],
+        };
 
-        if ($this->editingId && ! $fileId) {
-            $existingFile = $this->editedLetterFile();
-            $existingFile?->update(['external_url' => $this->externalUrl ?: null]);
-        }
+        app(SaveLetterAction::class)->execute(
+            $this->activeTab,
+            $data,
+            $this->fileUpload,
+            $this->editingId,
+            auth()->id(),
+        );
 
         $this->closeForm();
         session()->flash('success', 'Data surat berhasil disimpan.');
@@ -488,33 +423,6 @@ class CorrespondenceIndex extends Component
     private function authorizeManage(): void
     {
         abort_unless(auth()->user()->hasPermissionTo('persuratan.manage'), 403, 'Akses ditolak.');
-    }
-
-    private function editedLetterFile(): ?\App\Domain\Shared\Models\File
-    {
-        $letter = match ($this->activeTab) {
-            'incoming' => IncomingLetter::find($this->editingId),
-            'outgoing' => OutgoingLetter::find($this->editingId),
-            'sk' => SkLetter::find($this->editingId),
-            'bast' => BastLetter::find($this->editingId),
-            'spd' => SpdLetter::find($this->editingId),
-            'duty' => DutyLetter::find($this->editingId),
-            default => null,
-        };
-
-        return $letter?->file;
-    }
-
-    private function letterTypeLabel(): string
-    {        return match ($this->activeTab) {
-            'incoming' => 'Surat Masuk',
-            'outgoing' => 'Surat Keluar',
-            'sk' => 'Surat Keputusan',
-            'bast' => 'BAST',
-            'spd' => 'SPD',
-            'duty' => 'Surat Tugas',
-            default => strtoupper($this->activeTab),
-        };
     }
 
     private function resetForm(): void

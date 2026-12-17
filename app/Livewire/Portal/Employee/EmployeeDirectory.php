@@ -2,20 +2,18 @@
 
 namespace App\Livewire\Portal\Employee;
 
+use App\Domain\Employee\Actions\DeleteEmployeeDocumentAction;
 use App\Domain\Employee\Actions\ImportSimpegXlsAction;
+use App\Domain\Employee\Actions\SaveEmployeeDocumentAction;
 use App\Domain\Employee\Models\Employee;
 use App\Domain\Employee\Models\EmployeeDocument;
 use App\Domain\Employee\Models\SimpegImport;
 use App\Domain\Employee\Models\Team;
-use App\Domain\Shared\Actions\StoreFile;
-use App\Domain\Shared\Support\FileSource;
+use App\Domain\Employee\Services\EmployeeStatisticsService;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
@@ -79,33 +77,8 @@ class EmployeeDirectory extends Component
             ->where('is_active', true)
             ->where('nip', '!=', '000000000000000000')
             ->get();
-        $total = $employees->count();
-        $male = $employees->where('gender', 'L')->count();
-        $female = $employees->where('gender', 'P')->count();
 
-        $gradeDistribution = $employees
-            ->countBy(fn (Employee $employee) => $employee->grade?->code ?? 'Belum diisi')
-            ->sortKeysUsing(fn (string $a, string $b) => $this->compareGradeCodes($a, $b));
-
-        $retirementProjection = $this->countByYearRanges(
-            $employees->pluck('retirement_date')->filter()->map(fn ($date) => Carbon::parse($date)->year)
-        );
-        $ageGroups = $this->countAges($employees, Carbon::today());
-        $serviceGroups = $this->countServiceYears($employees, Carbon::today());
-
-        return [
-            'total' => $total,
-            'male' => $male,
-            'female' => $female,
-            'malePercentage' => $total ? round($male / $total * 100) : 0,
-            'femalePercentage' => $total ? round($female / $total * 100) : 0,
-            'education' => $employees->filter->education->countBy('education')->sortDesc(),
-            'employmentStatus' => $employees->countBy('employment_status')->sortDesc(),
-            'gradeDistribution' => $gradeDistribution,
-            'retirementProjection' => $retirementProjection,
-            'ageGroups' => $ageGroups,
-            'serviceGroups' => $serviceGroups,
-        ];
+        return app(EmployeeStatisticsService::class)->summarize($employees, Carbon::today());
     }
 
     public function getEmployeesProperty()
@@ -125,100 +98,6 @@ class EmployeeDirectory extends Component
             })
             ->orderBy('name')
             ->paginate(15);
-    }
-
-    /**
-     * Membandingkan kode golongan ASN secara numerik agar jenjang terurut alami.
-     */
-    private function compareGradeCodes(string $a, string $b): int
-    {
-        $order = ['I' => 1, 'II' => 2, 'III' => 3, 'IV' => 4];
-        preg_match('/^(I{1,3}|IV)(?:\\/([a-e]))?$/i', $a, $matchA);
-        preg_match('/^(I{1,3}|IV)(?:\\/([a-e]))?$/i', $b, $matchB);
-
-        $rankA = $a === 'Belum diisi' ? 100 : (isset($matchA[1]) ? ($order[strtoupper($matchA[1])] ?? 99) : 99);
-        $rankB = $b === 'Belum diisi' ? 100 : (isset($matchB[1]) ? ($order[strtoupper($matchB[1])] ?? 99) : 99);
-
-        return ($rankA <=> $rankB)
-            ?: (strtolower($matchA[2] ?? '') <=> strtolower($matchB[2] ?? ''))
-            ?: (strnatcasecmp($a, $b));
-    }
-
-    /**
-     * Menghitung jumlah per kelompok usia dan masa kerja dengan label tetap.
-     *
-     * @param  Collection<int, Employee>  $employees
-     * @return Collection<string, int>
-     */
-    private function countAges($employees, Carbon $today)
-    {
-        $groups = collect(['<30' => 0, '30–39' => 0, '40–49' => 0, '50–57' => 0, '58+' => 0]);
-
-        foreach ($employees as $employee) {
-            if (! $employee->birth_date) {
-                continue;
-            }
-
-            $age = Carbon::parse($employee->birth_date)->diffInYears($today);
-            $group = match (true) {
-                $age < 30 => '<30',
-                $age < 40 => '30–39',
-                $age < 50 => '40–49',
-                $age < 58 => '50–57',
-                default => '58+',
-            };
-            $groups[$group] = $groups[$group] + 1;
-        }
-
-        return $groups;
-    }
-
-    /**
-     * @param  Collection<int, Employee>  $employees
-     * @return Collection<string, int>
-     */
-    private function countServiceYears($employees, Carbon $today)
-    {
-        $groups = collect(['<3' => 0, '3–5' => 0, '6–10' => 0, '>10' => 0]);
-
-        foreach ($employees as $employee) {
-            if (! $employee->cpns_start_date) {
-                continue;
-            }
-
-            $years = Carbon::parse($employee->cpns_start_date)->diffInYears($today);
-            $group = match (true) {
-                $years < 3 => '<3',
-                $years < 6 => '3–5',
-                $years <= 10 => '6–10',
-                default => '>10',
-            };
-            $groups[$group] = $groups[$group] + 1;
-        }
-
-        return $groups;
-    }
-
-    /**
-     * @param  Collection<int, int>  $years
-     * @return Collection<string, int>
-     */
-    private function countByYearRanges($years)
-    {
-        $ranges = collect();
-        $currentYear = Carbon::today()->year;
-
-        foreach ($years as $year) {
-            if ($year <= $currentYear) {
-                continue;
-            }
-
-            $start = $currentYear + (intdiv($year - $currentYear - 1, 5) * 5) + 1;
-            $label = $start.'-'.($start + 4);
-            $ranges[$label] = ($ranges[$label] ?? 0) + 1;
-        }
-
-        return $ranges->sortKeysUsing(fn (string $a, string $b) => (int) $a <=> (int) $b);
     }
 
     public function getDocumentEmployeeProperty(): ?Employee
@@ -432,47 +311,29 @@ class EmployeeDirectory extends Component
             'notes' => $this->documentNotes ?: null,
         ];
 
-        if ($editing) {
-            // Edit metadata saja; berkas lama tidak diganti agar dokumen yang sudah diunggah tetap utuh.
-            $editing->update($metadata);
-
-            $this->closeDocumentForm();
-            $this->dispatch('toast', message: 'Dokumen pegawai berhasil diperbarui.');
-
-            return;
-        }
-
-        $file = app(StoreFile::class)->handle(
-            $this->documentFile,
-            'employee-documents',
-            'kepegawaian',
-            FileSource::labelFor('kepegawaian', 'Dokumen Pegawai'),
+        app(SaveEmployeeDocumentAction::class)->execute(
+            $metadata,
+            $editing ? null : $this->documentFile,
+            $this->editingDocumentId,
+            $this->documentEmployeeId,
             $this->documentExternalUrl ?: null,
+            auth()->id(),
         );
 
-        EmployeeDocument::create([
-            'employee_id' => $this->documentEmployeeId,
-            ...$metadata,
-            'file_id' => $file->id,
-        ]);
-
         $this->closeDocumentForm();
-        $this->dispatch('toast', message: 'Dokumen pegawai berhasil disimpan.');
+        $this->dispatch(
+            'toast',
+            message: $editing
+                ? 'Dokumen pegawai berhasil diperbarui.'
+                : 'Dokumen pegawai berhasil disimpan.'
+        );
     }
 
     public function deleteDocument(int $id): void
     {
         abort_unless(auth()->user()->hasPermissionTo('pegawai.manage'), 403, 'Akses ditolak.');
 
-        $document = EmployeeDocument::with('file')->findOrFail($id);
-        $file = $document->file;
-
-        $document->delete();
-
-        if ($file) {
-            Storage::disk($file->storage_disk)->delete($file->storage_path);
-            $file->delete();
-        }
+        app(DeleteEmployeeDocumentAction::class)->execute($id);
 
         $this->dispatch('toast', message: 'Dokumen pegawai berhasil dihapus.');
     }

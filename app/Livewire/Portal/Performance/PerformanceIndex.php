@@ -13,6 +13,7 @@ use App\Domain\Performance\Models\PerformanceOutputEntry;
 use App\Domain\Performance\Models\PerformanceOutputEntryEvidence;
 use App\Domain\Performance\Models\PerformancePeriodOutput;
 use App\Domain\Performance\Models\StrategicTarget;
+use App\Domain\Performance\Services\PerformanceAccessService;
 use App\Domain\Performance\Support\PerformanceOutputEntryType;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Storage;
@@ -501,11 +502,7 @@ class PerformanceIndex extends Component
      */
     private function ensureCanManageEntries(?PerformancePeriodOutput $periodOutput = null): void
     {
-        if (auth()->user()->hasPermissionTo('kinerja.manage_entries')) {
-            return;
-        }
-
-        if ($periodOutput !== null && (int) $periodOutput->pic_id === (int) auth()->user()->employee_id) {
+        if (app(PerformanceAccessService::class)->canManageEntries(auth()->user(), $periodOutput)) {
             return;
         }
 
@@ -534,18 +531,7 @@ class PerformanceIndex extends Component
             abort(403, 'Anda tidak memiliki akses ke data tersebut.');
         }
 
-        if (auth()->user()->hasPermissionTo('kinerja.view_all')) {
-            return;
-        }
-
-        $employeeId = (int) auth()->user()->employee_id;
-
-        if ((int) $periodOutput->period?->team_leader_id === $employeeId) {
-            return;
-        }
-
-        // PIC berhak mengisi isian pada RO yang ditugaskan kepadanya.
-        if ((int) $periodOutput->pic_id === $employeeId) {
+        if (app(PerformanceAccessService::class)->canView(auth()->user(), $periodOutput)) {
             return;
         }
 
@@ -582,16 +568,13 @@ class PerformanceIndex extends Component
 
     private function effectiveTeamLeaderId(): ?int
     {
-        if (auth()->user()->hasPermissionTo('kinerja.view_all')) {
-            return $this->teamLeaderId;
-        }
-
-        return auth()->user()->employee_id;
+        return app(PerformanceAccessService::class)
+            ->effectiveTeamLeaderId(auth()->user(), $this->teamLeaderId);
     }
 
     private function authorizeExport(): void
     {
-        if (! auth()->user()->canAny(['kinerja.export', 'kinerja.manage_entries', 'kinerja.view_all'])) {
+        if (! app(PerformanceAccessService::class)->canExport(auth()->user())) {
             abort(403, 'Anda tidak memiliki hak akses untuk mengekspor data kinerja.');
         }
     }
