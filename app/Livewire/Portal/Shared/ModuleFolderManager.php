@@ -5,17 +5,14 @@ namespace App\Livewire\Portal\Shared;
 use App\Domain\Employee\Models\Employee;
 use App\Domain\Monitoring\Models\MonitoringEntry;
 use App\Domain\Monitoring\Models\MonitoringItem;
-use App\Domain\Shared\Actions\StoreFile;
+use App\Domain\Shared\Actions\SaveModuleDocumentAction;
 use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Models\ModuleFolder;
 use App\Domain\Shared\Services\ModuleDocumentBrowser;
-use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -520,9 +517,11 @@ class ModuleFolderManager extends Component
         }
         $isMulti = count($files) > 1;
 
+        $action = app(SaveModuleDocumentAction::class);
+
         // Isi otomatis judul dari nama berkas bila dikosongkan untuk satu berkas.
         if (blank($this->documentTitle) && count($files) === 1) {
-            $this->documentTitle = $this->autoDocumentTitle($files[0]);
+            $this->documentTitle = $action->autoDocumentTitle($files[0]);
         }
 
         $fileRules = 'file|mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,jpg,jpeg,png,zip|max:25600';
@@ -580,8 +579,6 @@ class ModuleFolderManager extends Component
             return;
         }
 
-        $folderLabel = FileSource::labelFor($this->moduleKey, $this->folderLabel((int) $this->targetFolderId));
-
         $tags = [];
         if ($tagMode !== null) {
             $tags = [
@@ -591,105 +588,22 @@ class ModuleFolderManager extends Component
             ];
         }
 
-        if ($document) {
-            $oldFile = $document->file;
-            $newFileModel = null;
-
-            if ($files !== []) {
-                $newFileModel = app(StoreFile::class)->handle(
-                    $files[0],
-                    'module-documents/'.$this->moduleKey,
-                    $this->moduleKey,
-                    $folderLabel,
-                    $this->externalUrl ?: null,
-                );
-            }
-
-            DB::transaction(function () use ($document, $newFileModel, $tags) {
-                $document->update([
-                    'module_folder_id' => $this->targetFolderId,
-                    'title' => trim($this->documentTitle),
-                    'description' => $this->documentDescription ?: null,
-                    'external_url' => $this->externalUrl ?: null,
-                    'file_id' => $newFileModel ? $newFileModel->id : $document->file_id,
-                    ...$tags,
-                ]);
-
-                $document->file?->update(['external_url' => $this->externalUrl ?: null]);
-                // Sinkronisasi entri JP harus satu transaksi dengan perubahan dokumen agar tidak ada data parsial.
-                $this->syncDocumentJpEntries($document);
-            });
-
-            if ($newFileModel && $oldFile && $oldFile->id !== $newFileModel->id) {
-                Storage::disk($oldFile->storage_disk)->delete($oldFile->storage_path);
-                $oldFile->delete();
-            }
-        } else {
-            $storedFiles = [];
-
-            try {
-                DB::transaction(function () use ($files, $tags, $isMulti, $folderLabel, &$storedFiles) {
-                    if ($files === []) {
-                        $saved = ModuleDocument::create([
-                            'module_folder_id' => $this->targetFolderId,
-                            'title' => trim($this->documentTitle),
-                            'description' => $this->documentDescription ?: null,
-                            'external_url' => $this->externalUrl ?: null,
-                            'file_id' => null,
-                            'created_by' => auth()->id(),
-                            ...$tags,
-                        ]);
-                        $this->syncDocumentJpEntries($saved);
-
-                        return;
-                    }
-
-                    foreach ($files as $file) {
-                        $stored = app(StoreFile::class)->handle(
-                            $file,
-                            'module-documents/'.$this->moduleKey,
-                            $this->moduleKey,
-                            $folderLabel,
-                            $isMulti ? null : ($this->externalUrl ?: null),
-                        );
-                        $storedFiles[] = $stored;
-
-                        $saved = ModuleDocument::create([
-                            'module_folder_id' => $this->targetFolderId,
-                            'title' => $isMulti ? $this->autoDocumentTitle($file) : trim($this->documentTitle),
-                            'description' => $this->documentDescription ?: null,
-                            'external_url' => $isMulti ? null : ($this->externalUrl ?: null),
-                            'file_id' => $stored->id,
-                            'created_by' => auth()->id(),
-                            ...$tags,
-                        ]);
-                        $this->syncDocumentJpEntries($saved);
-                    }
-                });
-            } catch (\Throwable $exception) {
-                // Record File sudah di-rollback; hapus berkas fisik yang sempat tersimpan.
-                foreach ($storedFiles as $stored) {
-                    Storage::disk($stored->storage_disk)->delete($stored->storage_path);
-                }
-
-                throw $exception;
-            }
-        }
+        $action->execute([
+            'module_key' => $this->moduleKey,
+            'module_folder_id' => (int) $this->targetFolderId,
+            'title' => $this->documentTitle,
+            'description' => $this->documentDescription,
+            'external_url' => $this->externalUrl,
+            'files' => $files,
+            'tags' => $tags,
+            'jp_values' => $this->documentJpValues,
+            'created_by' => auth()->id(),
+        ], $this->editingDocumentId);
 
         // Edit dapat mengeluarkan dokumen dari filter aktif; kembali ke halaman pertama.
         $this->resetPage();
         $this->closeDocumentModal();
         $this->dispatch('toast', message: 'Dokumen berhasil disimpan.');
-    }
-
-    /**
-     * Judul dokumen otomatis dari nama berkas tanpa ekstensi.
-     */
-    private function autoDocumentTitle(UploadedFile $file): string
-    {
-        $name = trim(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
-
-        return mb_substr($name !== '' ? $name : 'Dokumen', 0, 255);
     }
 
     public function openRenameDocument(int $documentId): void
@@ -789,68 +703,11 @@ class ModuleFolderManager extends Component
         abort_unless($this->canManage, 403, 'Akses ditolak.');
     }
 
-    private function folderLabel(int $folderId): ?string
-    {
-        $names = [];
-        $cursor = ModuleFolder::query()
-            ->where('module_key', $this->moduleKey)
-            ->find($folderId);
-        $guard = 0;
-
-        while ($cursor && $guard < 20) {
-            array_unshift($names, $cursor->name);
-            $cursor = $cursor->parent_id
-                ? ModuleFolder::query()->where('module_key', $this->moduleKey)->find($cursor->parent_id)
-                : null;
-            $guard++;
-        }
-
-        return $names === [] ? null : implode(' / ', $names);
-    }
-
     private function resetFolderForm(): void
     {
         $this->editingFolderId = null;
         $this->folderName = '';
         $this->folderDescription = null;
-    }
-
-    /**
-     * Sinkronkan entri JP terverifikasi yang tertaut ke dokumen pada folder item numerik.
-     */
-    private function syncDocumentJpEntries(ModuleDocument $document): void
-    {
-        $items = $this->numericMonitoringItemsForFolder($document->module_folder_id);
-        $itemIds = $items->pluck('id')->map(fn ($id) => (int) $id)->all();
-
-        // Hapus entri untuk item yang tidak lagi terkait (mis. dokumen dipindah keluar folder JP).
-        MonitoringEntry::query()
-            ->where('module_document_id', $document->id)
-            ->when($itemIds !== [], fn ($query) => $query->whereNotIn('monitoring_item_id', $itemIds))
-            ->delete();
-
-        foreach ($items as $item) {
-            $value = (float) ($this->documentJpValues[$item->id] ?? 0);
-            if ($value < 0.01) {
-                continue;
-            }
-
-            MonitoringEntry::updateOrCreate(
-                [
-                    'module_document_id' => $document->id,
-                    'monitoring_item_id' => $item->id,
-                ],
-                [
-                    'employee_id' => $document->employee_id,
-                    'period_year' => $document->period_year,
-                    'period_month' => $document->period_month,
-                    'title' => $document->title,
-                    'value' => $value,
-                    'source' => 'document',
-                    'recorded_by' => auth()->id(),
-                ],
-            );
-        }
     }
 
     private function resetDocumentForm(): void
