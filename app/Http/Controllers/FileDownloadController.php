@@ -7,9 +7,9 @@ use App\Domain\Performance\Models\PerformanceEvidence;
 use App\Domain\Performance\Models\PerformanceOutputEntryEvidence;
 use App\Domain\Shared\Models\File;
 use App\Domain\Shared\Models\ModuleDocument;
-use App\Domain\Shared\Models\ModuleFolder;
 use App\Domain\Shared\Support\FileSource;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -19,8 +19,7 @@ class FileDownloadController extends Controller
 {
     public function download(File $file): StreamedResponse
     {
-        abort_unless(auth()->user()->hasPermissionTo('file.download'), 403, 'Akses ditolak.');
-        abort_unless(FileSource::canView(auth()->user(), $file), 403, 'Akses ditolak.');
+        Gate::authorize('download', $file);
 
         if (! Storage::disk($file->storage_disk)->exists($file->storage_path)) {
             abort(404, 'File tidak ditemukan.');
@@ -31,8 +30,8 @@ class FileDownloadController extends Controller
 
     public function preview(File $file): BinaryFileResponse
     {
-        abort_unless(auth()->user()->hasPermissionTo('file.download'), 403, 'Akses ditolak.');
-        abort_unless(FileSource::canView(auth()->user(), $file), 403, 'Akses ditolak.');
+        Gate::authorize('preview', $file);
+
         abort_unless(Storage::disk($file->storage_disk)->exists($file->storage_path), 404, 'File tidak ditemukan.');
 
         $mime = FileSource::resolvePreviewMime($file->mime_type, $file->extension, $file->original_name);
@@ -74,15 +73,10 @@ class FileDownloadController extends Controller
     {
         $document->loadMissing(['folder', 'file']);
 
-        abort_unless(
-            $document->folder && ModuleFolder::userCanView(auth()->user(), $document->folder->module_key),
-            403,
-            'Akses ditolak.'
-        );
+        Gate::authorize('view', $document);
 
         if ($document->file_id) {
-            abort_unless(auth()->user()->hasPermissionTo('file.download'), 403, 'Akses ditolak.');
-            abort_unless(FileSource::canView(auth()->user(), $document->file), 403, 'Akses ditolak.');
+            Gate::authorize('download', $document);
 
             $file = $document->file;
             if (! $file || ! Storage::disk($file->storage_disk)->exists($file->storage_path)) {
@@ -103,53 +97,28 @@ class FileDownloadController extends Controller
 
     public function performanceEvidence(PerformanceEvidence $evidence): StreamedResponse
     {
-        $user = auth()->user();
+        Gate::authorize('download', $evidence);
 
-        abort_unless($user->canAny(['kinerja.view_all', 'kinerja.view_own', 'file.download']), 403, 'Anda tidak memiliki akses ke file ini.');
+        $file = $evidence->file;
 
-        $entry = $evidence->entry()->with('period')->first();
-
-        if (! $user->hasPermissionTo('kinerja.view_all')
-            && $entry?->period
-            && (int) $entry->period->team_leader_id !== (int) $user->employee_id) {
-            abort(403, 'Anda tidak memiliki akses ke file ini.');
-        }
-
-        if (! $evidence->file || ! Storage::disk('local')->exists($evidence->file->storage_path)) {
+        if (! $file || ! Storage::disk('local')->exists($file->storage_path)) {
             abort(404, 'File tidak ditemukan.');
         }
 
-        return Storage::disk('local')->download(
-            $evidence->file->storage_path,
-            $evidence->file->original_name
-        );
+        return Storage::disk('local')->download($file->storage_path, $file->original_name);
     }
 
     public function performanceOutputEvidence(PerformanceOutputEntryEvidence $evidence): StreamedResponse
     {
-        $user = auth()->user();
+        Gate::authorize('download', $evidence);
 
-        abort_unless($user->canAny(['kinerja.view_all', 'kinerja.view_own', 'file.download']), 403, 'Anda tidak memiliki akses ke file ini.');
+        $evidence->loadMissing('file');
+        $file = $evidence->file;
 
-        $evidence->loadMissing(['entry.periodOutput.period', 'file']);
-        $periodOutput = $evidence->entry?->periodOutput;
-
-        if (! $periodOutput) {
-            abort(403, 'Anda tidak memiliki akses ke file ini.');
-        }
-
-        if (! $user->hasPermissionTo('kinerja.view_all')
-            && (int) $periodOutput->period?->team_leader_id !== (int) $user->employee_id) {
-            abort(403, 'Anda tidak memiliki akses ke file ini.');
-        }
-
-        if (! $evidence->file || ! Storage::disk($evidence->file->storage_disk)->exists($evidence->file->storage_path)) {
+        if (! $file || ! Storage::disk($file->storage_disk)->exists($file->storage_path)) {
             abort(404, 'File tidak ditemukan.');
         }
 
-        return Storage::disk($evidence->file->storage_disk)->download(
-            $evidence->file->storage_path,
-            $evidence->file->original_name
-        );
+        return Storage::disk($file->storage_disk)->download($file->storage_path, $file->original_name);
     }
 }
