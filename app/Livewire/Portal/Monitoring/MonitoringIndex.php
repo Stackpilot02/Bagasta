@@ -6,15 +6,15 @@ use App\Domain\Audit\Services\AuditLogger;
 use App\Domain\Employee\Models\Team;
 use App\Domain\Monitoring\Actions\ApproveMonitoringSubmissionAction;
 use App\Domain\Monitoring\Actions\RejectMonitoringSubmissionAction;
+use App\Domain\Monitoring\Actions\SaveMonitoringItemAction;
 use App\Domain\Monitoring\Models\MonitoringEntry;
 use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Domain\Monitoring\Models\MonitoringOverride;
-use App\Domain\Monitoring\Models\MonitoringSubmission;
+use App\Domain\Monitoring\Services\MonitoringDashboardService;
 use App\Domain\Monitoring\Services\MonitoringProgressService;
 use App\Domain\Shared\Models\ModuleFolder;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
@@ -210,64 +210,30 @@ class MonitoringIndex extends Component
             'formIsActive' => ['boolean'],
         ]);
 
-        $folder = $data['formSourceFolderId'] ? ModuleFolder::find($data['formSourceFolderId']) : null;
+        $isEditing = $this->editingItemId !== null;
 
-        $payload = [
+        $item = app(SaveMonitoringItemAction::class)->execute([
             'name' => $data['formName'],
             'type' => $data['formType'],
             'period_type' => $data['formPeriodType'],
             'target_value' => $data['formTargetValue'],
             'unit_label' => $data['formUnitLabel'] ?: null,
-            'source_folder_id' => $folder?->id,
-            'source_module_key' => $folder?->module_key,
+            'source_folder_id' => $data['formSourceFolderId'],
             'icon' => $data['formIcon'],
             'accent' => $data['formAccent'],
             'description' => $data['formDescription'] ?: null,
             'sort_order' => $data['formSortOrder'],
             'is_active' => $data['formIsActive'],
-        ];
+        ], $this->editingItemId, auth()->id());
 
-        $audit = app(AuditLogger::class);
-
-        if ($this->editingItemId) {
-            $item = MonitoringItem::findOrFail($this->editingItemId);
-            // Slug dipertahankan agar tautan ?item=slug yang sudah dibagikan tidak rusak.
-            $item->update($payload);
-            $audit->record('monitoring.item.updated', $item);
-        } else {
-            // Urutan otomatis di akhir daftar bila pengguna tidak mengisinya.
-            if ((int) $data['formSortOrder'] === 0) {
-                $payload['sort_order'] = ((int) MonitoringItem::max('sort_order')) + 10;
-            }
-
-            $payload['slug'] = $this->uniqueSlug($data['formName']);
-            $payload['created_by'] = auth()->id();
-            $item = MonitoringItem::create($payload);
+        if (! $isEditing) {
             $this->itemId ??= $item->id;
-            $audit->record('monitoring.item.created', $item);
         }
 
         $this->showItemModal = false;
         $this->resetItemForm();
         $this->resetValidation();
         $this->dispatch('toast', message: 'Item monitoring berhasil disimpan.');
-    }
-
-    /**
-     * Membuat slug unik; dipakai hanya saat membuat item baru.
-     */
-    private function uniqueSlug(string $name): string
-    {
-        $base = Str::slug($name) ?: 'item-monitoring';
-        $slug = $base;
-        $suffix = 2;
-
-        while (MonitoringItem::query()->where('slug', $slug)->exists()) {
-            $slug = $base.'-'.$suffix;
-            $suffix++;
-        }
-
-        return $slug;
     }
 
     public function toggleItem(int $id): void
@@ -386,55 +352,7 @@ class MonitoringIndex extends Component
             ];
         }
 
-        $service = app(MonitoringProgressService::class);
-        $month = $this->monthForItem();
-        $rows = $service->rows($item, $this->year, $month);
-        $total = $rows->count();
-        $done = $rows->where('done', true)->count();
-        $summary = [
-            'total' => $total,
-            'done' => $done,
-            'percentage' => $total > 0 ? round($done / $total * 100, 1) : 0.0,
-        ];
-        $totalValue = (float) $rows->sum(fn ($row) => (float) $row['value']);
-        $averageValue = $total > 0 ? round($totalValue / $total, 2) : 0.0;
-
-        $descending = $rows->sort(function (array $left, array $right): int {
-            return ((float) $right['value'] <=> (float) $left['value'])
-                ?: strcmp($left['employee']->name, $right['employee']->name);
-        })->values();
-        $ascending = $rows->sort(function (array $left, array $right): int {
-            return ((float) $left['value'] <=> (float) $right['value'])
-                ?: strcmp($left['employee']->name, $right['employee']->name);
-        })->values();
-
-        $pendingCount = 0;
-        $pendingValue = 0.0;
-
-        if ($item->isNumeric()) {
-            // Query ringan: dashboard tidak membutuhkan relasi berkas/pegawai usulan.
-            $pending = MonitoringSubmission::query()
-                ->where('monitoring_item_id', $item->id)
-                ->pending()
-                ->where('period_year', $this->year)
-                ->when($month !== null, fn ($q) => $q->where('period_month', $month), fn ($q) => $q->whereNull('period_month'))
-                ->selectRaw('COUNT(*) as total_count, COALESCE(SUM(value), 0) as total_value')
-                ->toBase()
-                ->first();
-            $pendingCount = (int) ($pending->total_count ?? 0);
-            $pendingValue = (float) ($pending->total_value ?? 0);
-        }
-
-        return [
-            'summary' => $summary,
-            'remaining' => max(0, $summary['total'] - $summary['done']),
-            'total_value' => $totalValue,
-            'average_value' => $averageValue,
-            'pending_count' => $pendingCount,
-            'pending_value' => $pendingValue,
-            'top' => $descending->take(5),
-            'bottom' => $ascending->take(5),
-        ];
+        return app(MonitoringDashboardService::class)->data($item, $this->year, $this->monthForItem());
     }
 
     /**
