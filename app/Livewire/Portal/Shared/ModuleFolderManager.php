@@ -556,6 +556,12 @@ class ModuleFolderManager extends Component
                 'between:1,12',
                 Rule::requiredIf($tagMode === MonitoringItem::PERIOD_MONTHLY),
             ],
+        ], [
+            'fileUpload.max' => 'Ukuran berkas maksimal 25 MB.',
+            'fileUploads.*.max' => 'Ukuran berkas maksimal 25 MB.',
+            'fileUpload.mimes' => 'Tipe berkas tidak didukung. Gunakan PDF, Word, Excel, PPT, gambar, atau ZIP.',
+            'fileUploads.*.mimes' => 'Tipe berkas tidak didukung. Gunakan PDF, Word, Excel, PPT, gambar, atau ZIP.',
+            'fileUploads.max' => 'Maksimal 20 berkas dalam satu kali unggah.',
         ]);
 
         foreach ($this->numericMonitoringItemsForFolder($this->targetFolderId) as $jpItem) {

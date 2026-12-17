@@ -774,3 +774,11 @@ Kriteria keberhasilan:
 - Penanganan identitas pengguna legacy (`App\Models\User` dan relasi ke `App\Domain\Employee\Models\Employee`) didokumentasikan secara aditif di `architecture.md`; struktur folder tidak diubah.
 - Ditambahkan unit test untuk logic inti keuangan/FA, jenis isian kinerja, kode sasaran strategis, generator dokumen, dan sumber berkas.
 - Tidak ada perubahan skema database maupun URL route; alur pengguna normal tidak berubah dan tidak ada library baru yang ditambahkan.
+
+### 9.27 Penyelarasan Batas Unggah Berkas Dokumen Folder (Aditif — Desember 2026)
+
+- Validasi form dan label UI folder dokumen menerima berkas hingga **25 MB per berkas**, tetapi sebelumnya ada dua batas yang lebih rendah: aturan unggah sementara Livewire memakai default 12 MB (12288 KB), dan PHP produksi memakai `upload_max_filesize`/`post_max_size` 10 MB. Akibatnya unggahan berkas di atas 10 MB gagal dengan respons HTTP 413 dari web server sebelum validasi aplikasi berjalan, dan pengguna melihat pesan umum "The fileUploads failed to upload." Data log akses produksi 17 Desember 2026 mencatat kegagalan 413 tersebut pada unggahan folder BMN **Sertifikat Tanah Kantor dan Rumah Dinas** serta beberapa unggahan Kepegawaian.
+- `config/livewire.php` kini menyelaraskan aturan unggah sementara Livewire menjadi maksimal **25600 KB (25 MB)** agar sama dengan validasi `ModuleFolderManager`.
+- Pesan gagal unggah, ukuran berlebih, dan tipe berkas tidak didukung tersedia dalam Bahasa Indonesia melalui `lang/id/validation.php`; pesan gagal unggah mengingatkan batas 25 MB per berkas dan batas total server. Validasi folder modul menyebut batas **25 MB** dan format yang didukung, sedangkan pesan ukuran global memakai `:max KB` agar tetap akurat untuk modul lain dengan batas berbeda (10/20 MB).
+- Prasyarat hosting: `upload_max_filesize` minimal 30 MB dan `post_max_size` minimal 40 MB diatur melalui cPanel MultiPHP INI Editor / berkas INI docroot (lihat `DEPLOYMENT.md`). Bila total beberapa berkas yang dipilih melebihi `post_max_size`, unggahan tetap ditolak dengan pesan yang jelas dan pengguna dapat mengunggah dalam kelompok lebih kecil.
+- Tidak ada perubahan skema database, route, maupun library baru; validasi aplikasi tetap menolak berkas >25 MB dan lebih dari 20 berkas per unggahan.

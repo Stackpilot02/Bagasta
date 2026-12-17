@@ -139,3 +139,22 @@ Retensi: backup DB 14 hari, backup `storage/app` 28 hari.
 | Export Word kinerja, dashboard keuangan, mobile test | Manual user |
 | Audit log berjalan | Selesai (`auth.login`, `auth.login_failed`) |
 | User guide singkat | Belum |
+
+## Batas Unggah PHP (Wajib untuk Dokumen 25 MB)
+
+Validasi form folder dokumen dan aturan unggah sementara Livewire (`config/livewire.php`) menerima berkas hingga **25 MB per berkas**. Karena itu PHP produksi wajib memakai minimal:
+
+```ini
+upload_max_filesize = 30M
+post_max_size = 40M
+```
+
+Tanpa itu, nilai default hosting (10 MB) membuat LiteSpeed menolak unggahan berkas di atas 10 MB dengan **HTTP 413** sebelum Laravel/Livewire sempat menampilkan validasi aplikasi.
+
+Cara mengatur di cPanel + LiteSpeed:
+
+1. Buka **cPanel → Software → MultiPHP INI Editor**, pilih domain `bagasta.web.id`, lalu ubah **upload_max_filesize** dan **post_max_size** (atau minta penyedia hosting mengubahnya). cPanel menulis direktif ke `public/php.ini` dan `public/.user.ini`; jangan mengedit manual tanpa backup karena berkas tersebut dikelola cPanel.
+2. Pastikan `max_file_uploads` minimal 20 agar sesuai batas 20 berkas per unggahan Livewire.
+3. Verifikasi dari PHP web (mis. skrip sementara yang segera dihapus atau info dari cPanel) bahwa `upload_max_filesize` ≥ 25M dan `post_max_size` ≥ `upload_max_filesize`. Nilai CLI (`php -r`) bisa berbeda dari web server, jadi jangan hanya mengandalkan CLI.
+
+Catatan: beberapa berkas yang dipilih sekaligus dikirim Livewire dalam satu request; bila totalnya melebihi `post_max_size`, pengguna akan melihat pesan gagal unggah berbahasa Indonesia dan perlu mengunggah dalam kelompok lebih kecil.
