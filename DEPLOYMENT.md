@@ -153,8 +153,16 @@ Tanpa itu, nilai default hosting (10 MB) membuat LiteSpeed menolak unggahan berk
 
 Cara mengatur di cPanel + LiteSpeed:
 
-1. Buka **cPanel → Software → MultiPHP INI Editor**, pilih domain `bagasta.web.id`, lalu ubah **upload_max_filesize** dan **post_max_size** (atau minta penyedia hosting mengubahnya). cPanel menulis direktif ke `public/php.ini` dan `public/.user.ini`; jangan mengedit manual tanpa backup karena berkas tersebut dikelola cPanel.
-2. Pastikan `max_file_uploads` minimal 20 agar sesuai batas 20 berkas per unggahan Livewire.
-3. Verifikasi dari PHP web (mis. skrip sementara yang segera dihapus atau info dari cPanel) bahwa `upload_max_filesize` ≥ 25M dan `post_max_size` ≥ `upload_max_filesize`. Nilai CLI (`php -r`) bisa berbeda dari web server, jadi jangan hanya mengandalkan CLI.
+1. Buka **cPanel → Software → MultiPHP INI Editor**, pilih domain `bagasta.web.id` / Home Directory, lalu ubah **upload_max_filesize** menjadi `30M` dan **post_max_size** menjadi `40M` (atau minta penyedia hosting mengubahnya). cPanel menulis direktif ke `public/php.ini`, `public/.user.ini`, dan `public/.htaccess`.
+2. Pada server ini (LiteSpeed SAPI, PHP 8.4), pengujian 17 Desember 2026 membuktikan bahwa `.user.ini` dan `php.ini` docroot belum mengubah nilai web, sedangkan `php_value` di `public/.htaccess` langsung berlaku. Karena itu blok berikut dipertahankan di `public/.htaccess` dan sudah ikut di repo:
+   ```apache
+   # Batas unggah dokumen modul (diselaraskan dengan config/livewire.php)
+   <IfModule litespeed_module>
+       php_value upload_max_filesize 30M
+       php_value post_max_size 40M
+   </IfModule>
+   ```
+3. Pastikan `max_file_uploads` minimal 20 (produksi: 20) agar sesuai batas 20 berkas per unggahan Livewire.
+4. Verifikasi dari PHP web (mis. skrip sementara yang segera dihapus) bahwa `upload_max_filesize=30M` dan `post_max_size=40M`, lalu uji unggah multipart >10 MiB (mis. 15 MiB) harus mengembalikan HTTP 200 tanpa 413. Nilai CLI (`php -r`) bisa berbeda dari web server, jadi jangan hanya mengandalkan CLI. Bila cPanel/LiteSpeed menimpa `.htaccess` saat perubahan handler, tambahkan kembali blok di atas.
 
 Catatan: beberapa berkas yang dipilih sekaligus dikirim Livewire dalam satu request; bila totalnya melebihi `post_max_size`, pengguna akan melihat pesan gagal unggah berbahasa Indonesia dan perlu mengunggah dalam kelompok lebih kecil.

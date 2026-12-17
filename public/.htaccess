@@ -36,3 +36,9 @@
     Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
     Header always set Strict-Transport-Security "max-age=31536000"
 </IfModule>
+
+# Batas unggah dokumen modul (diselaraskan dengan config/livewire.php)
+<IfModule litespeed_module>
+    php_value upload_max_filesize 30M
+    php_value post_max_size 40M
+</IfModule>
