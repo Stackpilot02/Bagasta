@@ -783,3 +783,9 @@ Kriteria keberhasilan:
 - Prasyarat hosting: `upload_max_filesize` minimal 30 MB dan `post_max_size` minimal 40 MB diatur melalui cPanel MultiPHP INI Editor / berkas INI docroot (lihat `DEPLOYMENT.md`). Bila total beberapa berkas yang dipilih melebihi `post_max_size`, unggahan tetap ditolak dengan pesan yang jelas dan pengguna dapat mengunggah dalam kelompok lebih kecil.
 - Di produksi 17 Desember 2026, batas PHP web dinaikkan menjadi `upload_max_filesize=30M` dan `post_max_size=40M` melalui `php_value` di `public/.htaccess` (LiteSpeed SAPI; `.user.ini`/`php.ini` docroot tidak diterapkan oleh LiteSpeed) dan diverifikasi dengan unggahan multipart 15 MiB yang mengembalikan HTTP 200 tanpa 413.
 - Tidak ada perubahan skema database, route, maupun library baru; validasi aplikasi tetap menolak berkas >25 MB dan lebih dari 20 berkas per unggahan.
+
+### 9.28 Perbaikan Angka Kartu Arsip Digital di Dashboard Eksekutif (Aditif ? Desember 2026)
+
+- Kartu **Arsip Digital** pada Dashboard Eksekutif sebelumnya menghitung baris tabel `archives` (Arsip Dokumen lama), sedangkan menu Arsip saat ini menampilkan **Semua Berkas** dari seluruh modul melalui tabel `files`. Data produksi 17 Desember 2026 menunjukkan `archives` kosong sementara `files` berisi 398 berkas, sehingga kartu menampilkan **0** padahal menu Arsip berisi banyak berkas.
+- Aturan daftar berkas Arsip dipusatkan pada `FileSource::archiveFilesQuery($user)` dan dipakai bersama oleh menu Arsip (Semua Berkas) serta kartu **Arsip Digital**, sehingga angka kartu selalu sama dengan jumlah berkas yang dapat dilihat pengguna pada menu tersebut (termasuk pengecualian berkas transaksi Keuangan/Kinerja dan pembatasan berkas Kepegawaian).
+- Tidak ada perubahan skema database, route, maupun library baru; hak akses berkas tetap sama seperti sebelumnya.

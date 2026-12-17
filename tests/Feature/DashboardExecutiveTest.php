@@ -9,10 +9,12 @@ use App\Domain\Finance\Actions\ImportFaDetailAction;
 use App\Domain\Finance\Models\BudgetFaImport;
 use App\Domain\Finance\Models\BudgetYear;
 use App\Domain\Monitoring\Models\MonitoringItem;
+use App\Domain\Shared\Models\File;
 use App\Models\User;
 use Database\Seeders\RbacSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Tests\Support\FaExcelFixture;
 use Tests\TestCase;
 
@@ -143,5 +145,52 @@ class DashboardExecutiveTest extends TestCase
         $this->actingAs($user)->get('/')
             ->assertOk()
             ->assertViewHas('employeeComposition', fn ($c) => $c['PNS'] === 2 && $c['PPPK'] === 1);
+    }
+
+    public function test_dashboard_arsip_digital_menghitung_berkas_yang_tampil_di_menu_arsip(): void
+    {
+        $this->seed(RbacSeeder::class);
+        $user = User::where('username', 'superadmin')->firstOrFail();
+
+        $this->file('bmn', 'internal');
+        $this->file('kepegawaian', 'restricted');
+        // Berkas transaksi keuangan tidak tampil di Semua Berkas.
+        $this->file('keuangan', 'internal');
+
+        $this->actingAs($user)->get('/')
+            ->assertOk()
+            ->assertViewHas('metrics', fn ($m) => $m['archives_total'] === 2);
+    }
+
+    public function test_dashboard_arsip_digital_mengikuti_visibilitas_pengguna(): void
+    {
+        $this->seed(RbacSeeder::class);
+
+        $employee = User::factory()->create(['username' => 'pegawai-dashboard']);
+        $employee->assignRole('Pegawai');
+
+        $this->file('bmn', 'internal');
+        $this->file('kepegawaian', 'restricted');
+
+        $this->actingAs($employee)->get('/')
+            ->assertOk()
+            ->assertViewHas('metrics', fn ($m) => $m['archives_total'] === 1);
+    }
+
+    private function file(string $module, string $visibility): void
+    {
+        File::create([
+            'uuid' => (string) Str::uuid(),
+            'original_name' => $module.'-berkas.pdf',
+            'storage_disk' => 'local',
+            'storage_path' => 'uji/'.$module.'-berkas.pdf',
+            'mime_type' => 'application/pdf',
+            'extension' => 'pdf',
+            'size_bytes' => 10,
+            'uploaded_by' => User::factory()->create(['username' => 'unggah-'.Str::lower(Str::random(8))])->id,
+            'source_module' => $module,
+            'source_label' => ucfirst($module),
+            'visibility' => $visibility,
+        ]);
     }
 }

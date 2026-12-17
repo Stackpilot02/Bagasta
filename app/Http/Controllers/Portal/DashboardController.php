@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Portal;
 
 use App\Domain\Agenda\Models\AgendaEvent;
 use App\Domain\Announcement\Models\Announcement;
-use App\Domain\Archive\Models\Archive;
 use App\Domain\DocumentGenerator\Models\DocumentTemplate;
 use App\Domain\Employee\Models\Employee;
 use App\Domain\Finance\Models\BudgetFaImport;
@@ -12,6 +11,7 @@ use App\Domain\Finance\Models\BudgetYear;
 use App\Domain\Finance\Services\BudgetSummaryService;
 use App\Domain\Finance\Services\FaSummaryService;
 use App\Domain\Performance\Models\PerformanceEntry;
+use App\Domain\Shared\Support\FileSource;
 use App\Http\Controllers\Controller;
 
 class DashboardController extends Controller
@@ -26,7 +26,7 @@ class DashboardController extends Controller
                 ->where('is_active', true)
                 ->where('nip', '!=', '000000000000000000')
                 ->count(),
-            'archives_total' => Archive::query()->count(),
+            'archives_total' => FileSource::archiveFilesQuery($user)->count(),
             'templates_active' => DocumentTemplate::query()->where('is_active', true)->count(),
             'agenda_today' => AgendaEvent::query()
                 ->whereDate('starts_at', $now->toDateString())

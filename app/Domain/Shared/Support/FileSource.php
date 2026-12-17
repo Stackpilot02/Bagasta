@@ -3,8 +3,10 @@
 namespace App\Domain\Shared\Support;
 
 use App\Domain\Shared\Models\File;
+use App\Domain\Shared\Models\ModuleDocument;
 use App\Models\User;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Pusat aturan asal, visibilitas, dan pratinjau berkas.
@@ -65,6 +67,29 @@ final class FileSource
     public static function visibilityFor(string $module): string
     {
         return in_array($module, self::RESTRICTED, true) ? 'restricted' : 'internal';
+    }
+
+    /**
+     * Query berkas yang tampil di menu Arsip > Semua Berkas untuk pengguna tertentu.
+     * Dipakai bersama oleh daftar berkas dan kartu "Arsip Digital" di dashboard
+     * agar angka kartu selalu sama dengan isi menu Arsip.
+     */
+    public static function archiveFilesQuery(?Authenticatable $user): Builder
+    {
+        $query = File::query()
+            ->whereNotNull('source_module')
+            // Berkas transaksi keuangan/kinerja hanya tampil bila terdaftar sebagai dokumen folder.
+            ->where(function (Builder $q) {
+                $q->whereNotIn('source_module', self::ARCHIVE_EXCLUDED)
+                    ->orWhereIn('id', ModuleDocument::query()->whereNotNull('file_id')->select('file_id'));
+            });
+
+        if (! $user instanceof User || (! $user->hasRole('Super Admin') && ! $user->hasPermissionTo('pegawai.manage'))) {
+            $query->where('visibility', '!=', 'restricted')
+                ->whereNotIn('source_module', self::RESTRICTED);
+        }
+
+        return $query;
     }
 
     /**

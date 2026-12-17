@@ -2,8 +2,6 @@
 
 namespace App\Livewire\Portal\Archive;
 
-use App\Domain\Shared\Models\File;
-use App\Domain\Shared\Models\ModuleDocument;
 use App\Domain\Shared\Support\FileSource;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -63,23 +61,12 @@ class FileLibrary extends Component
         $dateFrom = $this->validDate($this->dateFrom);
         $dateTo = $this->validDate($this->dateTo);
 
-        return File::query()
+        return FileSource::archiveFilesQuery(auth()->user())
             ->with('uploader')
-            ->whereNotNull('source_module')
             ->when($this->search !== '', fn ($q) => $q->where('original_name', 'like', '%'.$this->search.'%'))
             ->when($this->sourceModule !== '', fn ($q) => $q->where('source_module', $this->sourceModule))
             ->when($dateFrom, fn ($q) => $q->whereDate('updated_at', '>=', $dateFrom))
             ->when($dateTo, fn ($q) => $q->whereDate('updated_at', '<=', $dateTo))
-            // Berkas transaksi keuangan/kinerja hanya tampil bila terdaftar sebagai dokumen folder.
-            ->where(function ($q) {
-                $q->whereNotIn('source_module', FileSource::ARCHIVE_EXCLUDED)
-                    ->orWhereIn('id', ModuleDocument::query()->whereNotNull('file_id')->select('file_id'));
-            })
-            ->when(
-                ! auth()->user()->hasRole('Super Admin') && ! auth()->user()->hasPermissionTo('pegawai.manage'),
-                fn ($q) => $q->where('visibility', '!=', 'restricted')
-                    ->whereNotIn('source_module', FileSource::RESTRICTED)
-            )
             ->orderBy('updated_at', $this->sort === 'asc' ? 'asc' : 'desc')
             ->paginate(max(1, min($this->perPage, 100)));
     }
