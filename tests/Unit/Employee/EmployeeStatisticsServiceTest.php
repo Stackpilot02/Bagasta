@@ -120,7 +120,7 @@ class EmployeeStatisticsServiceTest extends TestCase
 
     public function test_ringkasan_menangani_koleksi_kosong(): void
     {
-        $stats = app(EmployeeStatisticsService::class)->summarize(new Collection(), Carbon::parse('2026-12-17'));
+        $stats = app(EmployeeStatisticsService::class)->summarize(new Collection, Carbon::parse('2026-12-17'));
 
         $this->assertSame(0, $stats['total']);
         $this->assertSame(0, $stats['malePercentage']);

@@ -18,9 +18,7 @@ use InvalidArgumentException;
  */
 class SaveLetterAction
 {
-    public function __construct(private readonly StoreFile $storeFile)
-    {
-    }
+    public function __construct(private readonly StoreFile $storeFile) {}
 
     /**
      * @param  array<string, mixed>  $data

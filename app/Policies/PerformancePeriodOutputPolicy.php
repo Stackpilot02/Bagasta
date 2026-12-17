@@ -8,9 +8,7 @@ use App\Models\User;
 
 class PerformancePeriodOutputPolicy
 {
-    public function __construct(private readonly PerformanceAccessService $access)
-    {
-    }
+    public function __construct(private readonly PerformanceAccessService $access) {}
 
     public function view(User $user, PerformancePeriodOutput $periodOutput): bool
     {

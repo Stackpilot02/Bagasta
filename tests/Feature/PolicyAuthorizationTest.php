@@ -237,7 +237,7 @@ class PolicyAuthorizationTest extends TestCase
             $this->pengguna('Pegawai', $pegawaiBiasa)->can('download', $evidence)
         );
         $this->assertFalse(
-            $this->pengguna('Ketua Tim', $ketua)->can('download', new PerformanceOutputEntryEvidence())
+            $this->pengguna('Ketua Tim', $ketua)->can('download', new PerformanceOutputEntryEvidence)
         );
     }
 

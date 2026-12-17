@@ -13,9 +13,7 @@ use Illuminate\Support\Str;
  */
 class SaveMonitoringItemAction
 {
-    public function __construct(private readonly AuditLogger $audit)
-    {
-    }
+    public function __construct(private readonly AuditLogger $audit) {}
 
     /**
      * @param  array<string, mixed>  $data

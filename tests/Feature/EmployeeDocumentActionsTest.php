@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Domain\Employee\Actions\DeleteEmployeeDocumentAction;
 use App\Domain\Employee\Actions\SaveEmployeeDocumentAction;
 use App\Domain\Employee\Models\Employee;
-use App\Domain\Employee\Models\EmployeeDocument;
 use App\Domain\Shared\Models\File;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;

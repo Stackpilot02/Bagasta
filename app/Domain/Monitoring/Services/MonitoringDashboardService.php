@@ -4,6 +4,7 @@ namespace App\Domain\Monitoring\Services;
 
 use App\Domain\Monitoring\Models\MonitoringItem;
 use App\Domain\Monitoring\Models\MonitoringSubmission;
+use Illuminate\Support\Collection;
 
 /**
  * Menghitung data dashboard ringkasan per item monitoring:
@@ -11,12 +12,10 @@ use App\Domain\Monitoring\Models\MonitoringSubmission;
  */
 class MonitoringDashboardService
 {
-    public function __construct(private readonly MonitoringProgressService $progress)
-    {
-    }
+    public function __construct(private readonly MonitoringProgressService $progress) {}
 
     /**
-     * @return array{summary: array{total: int, done: int, percentage: float}, remaining: int, total_value: float, average_value: float, pending_count: int, pending_value: float, top: \Illuminate\Support\Collection, bottom: \Illuminate\Support\Collection}
+     * @return array{summary: array{total: int, done: int, percentage: float}, remaining: int, total_value: float, average_value: float, pending_count: int, pending_value: float, top: Collection, bottom: Collection}
      */
     public function data(MonitoringItem $item, int $year, ?int $month): array
     {
