@@ -157,4 +157,28 @@ class PerformanceAccessServiceTest extends TestCase
         $this->assertTrue(Gate::forUser($this->pic)->allows('manageEntries', $this->periodOutput));
         $this->assertFalse(Gate::forUser($this->pegawai)->allows('manageEntries', $this->periodOutput));
     }
+
+    public function test_identitas_tanpa_pegawai_dan_ro_tanpa_pic_ditolak(): void
+    {
+        $tanpaPegawai = $this->pengguna('tanpa_pegawai', 'Pegawai', null);
+
+        $outputKedua = PerformanceOutput::create([
+            'performance_indicator_id' => $this->periodOutput->output->performance_indicator_id,
+            'code' => 'RO-02',
+            'name' => 'Rincian Output Tanpa PIC',
+            'is_active' => true,
+        ]);
+        $roTanpaPic = PerformancePeriodOutput::create([
+            'performance_period_id' => $this->periodOutput->performance_period_id,
+            'performance_output_id' => $outputKedua->id,
+            'pic_id' => null,
+        ]);
+
+        $service = app(PerformanceAccessService::class);
+
+        $this->assertFalse($service->canView($tanpaPegawai, $roTanpaPic));
+        $this->assertFalse($service->canManageEntries($tanpaPegawai, $roTanpaPic));
+        $this->assertFalse(Gate::forUser($tanpaPegawai)->allows('view', $roTanpaPic));
+        $this->assertFalse(Gate::forUser($tanpaPegawai)->allows('manageEntries', $roTanpaPic));
+    }
 }
